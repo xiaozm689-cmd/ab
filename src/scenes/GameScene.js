@@ -250,6 +250,8 @@ export class GameScene extends Phaser.Scene {
       simulated.vy+=this.gravity*dt;
       simulated.x+=simulated.vx*dt;
       simulated.y+=simulated.vy*dt;
+      if(simulated.x<simulated.r+3){simulated.x=simulated.r+3;simulated.vx=Math.abs(simulated.vx)*.72;}
+      else if(simulated.x>this.w-simulated.r-3){simulated.x=this.w-simulated.r-3;simulated.vx=-Math.abs(simulated.vx)*.72;}
       this.resolveCollisions(simulated,oldX,oldY,false);
       points.push({x:simulated.x,y:simulated.y});
       if(Math.hypot(simulated.x-oldX,simulated.y-oldY)>0.1 &&
