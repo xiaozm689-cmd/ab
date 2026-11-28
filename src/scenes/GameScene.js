@@ -8,7 +8,7 @@ export class GameScene extends Phaser.Scene {
     super('GameScene');
     this.score=0; this.dragging=false; this.trail=[]; this.particles=[];
     this.flying=false; this.scored=false; this.gravity=980;
-    this.maxPull=190; this.launchGain=5.15;
+    this.maxPull=205; this.launchGain=6.15;
   }
 
   create(){
@@ -52,7 +52,7 @@ export class GameScene extends Phaser.Scene {
     if(p.len<10){this.dragging=false;this.pointer=null;return;}
     const strength=p.power/this.maxPull;
     // Gentle ramp-up at low pull, predictable power near full pull.
-    const response=.18+.82*Math.pow(strength,.92);
+    const response=.22+.78*Math.pow(strength,.88);
     const speed=this.maxPull*this.launchGain*response;
     this.ball.vx=p.dx/Math.max(p.len,1)*speed;
     this.ball.vy=p.dy/Math.max(p.len,1)*speed;
@@ -88,7 +88,7 @@ export class GameScene extends Phaser.Scene {
     // Backboard: collide with its lower edge when the ball is travelling upward.
     const board={l:h.x-h.w*.72,r:h.x+h.w*.72,y:h.y-40};
     if(b.vy<0 && oldY-b.r>=board.y && b.y-b.r<=board.y && b.x+b.r>board.l && b.x-b.r<board.r){
-      b.y=board.y+b.r; b.vy=Math.abs(b.vy)*.52; b.vx*=.86;
+      b.y=board.y+b.r; b.vy=Math.abs(b.vy)*.72; b.vx*=.92;
       this.impact(clamp(b.x,board.l,board.r),board.y,11);
     }
 
@@ -100,8 +100,8 @@ export class GameScene extends Phaser.Scene {
         const nx=dx/dist,ny=dy/dist,dot=b.vx*nx+b.vy*ny;
         if(dot<0){
           b.x=rx+nx*(b.r+3);b.y=h.y+ny*(b.r+3);
-          b.vx-=1.42*dot*nx;b.vy-=1.42*dot*ny;
-          b.vx*=.94;b.vy*=.94;this.impact(rx,h.y,6);
+          b.vx-=1.62*dot*nx;b.vy-=1.62*dot*ny;
+          b.vx*=.97;b.vy*=.97;this.impact(rx,h.y,8);
         }
       }
     }
