@@ -72,48 +72,89 @@ export class GameScene extends Phaser.Scene {
     this.draw();
   }
 
-  moveBall(dt){
-    const b=this.ball,h=this.hoop,oldX=b.x,oldY=b.y;
-    b.vy+=this.gravity*dt;
-    b.x+=b.vx*dt; b.y+=b.vy*dt;
-    b.rot+=b.vx*dt*.009;
+  getCollisionGeometry(){
+    const h=this.hoop;
+    const left=h.x-h.w*.52,right=h.x+h.w*.52;
+    const topY=h.y+5,bottomY=h.y+38;
+    return {
+      board:{l:h.x-h.w*.72,r:h.x+h.w*.72,y:h.y-40},
+      rims:[{x:left,y:h.y,r:3},{x:right,y:h.y,r:3}],
+      net:[
+        {ax:left,ay:topY,bx:h.x-h.w*.30,by:bottomY},
+        {ax:right,ay:topY,bx:h.x+h.w*.30,by:bottomY},
+        {ax:h.x-h.w*.30,ay:bottomY,bx:h.x+h.w*.30,by:bottomY},
+        {ax:h.x-h.w*.30,ay:bottomY,bx:h.x,by:bottomY+3},
+        {ax:h.x+h.w*.30,ay:bottomY,bx:h.x,by:bottomY+3}
+      ]
+    };
+  }
 
-    this.trail.push({x:b.x,y:b.y});
-    if(this.trail.length>9)this.trail.shift();
+  resolveSegment(ball,s,emit=false){
+    const sx=s.bx-s.ax,sy=s.by-s.ay;
+    const len2=sx*sx+sy*sy;
+    const t=clamp(((ball.x-s.ax)*sx+(ball.y-s.ay)*sy)/len2,0,1);
+    const px=s.ax+t*sx,py=s.ay+t*sy;
+    let dx=ball.x-px,dy=ball.y-py,dist=Math.hypot(dx,dy);
+    const minDist=ball.r+1.5;
+    if(dist>=minDist)return false;
+    if(dist<.001){dx=0;dy=-1;dist=1;}
+    const nx=dx/dist,ny=dy/dist,dot=ball.vx*nx+ball.vy*ny;
+    ball.x=px+nx*minDist;ball.y=py+ny*minDist;
+    if(dot<0){
+      ball.vx-=1.48*dot*nx;ball.vy-=1.48*dot*ny;
+      ball.vx*=.91;ball.vy*=.91;
+      if(emit)this.impact(px,py,5);
+    }
+    return true;
+  }
 
-    // Side walls have a soft, energy-losing rebound.
-    if(b.x<b.r+3){b.x=b.r+3;b.vx=Math.abs(b.vx)*.72;this.impact(b.x,b.y,7);}
-    else if(b.x>this.w-b.r-3){b.x=this.w-b.r-3;b.vx=-Math.abs(b.vx)*.72;this.impact(b.x,b.y,7);}
-
-    // Backboard: collide with its lower edge when the ball is travelling upward.
-    const board={l:h.x-h.w*.72,r:h.x+h.w*.72,y:h.y-40};
-    if(b.vy<0 && oldY-b.r>=board.y && b.y-b.r<=board.y && b.x+b.r>board.l && b.x-b.r<board.r){
-      b.y=board.y+b.r; b.vy=Math.abs(b.vy)*.72; b.vx*=.92;
-      this.impact(clamp(b.x,board.l,board.r),board.y,11);
+  resolveCollisions(ball,oldX,oldY,emit=false){
+    const geo=this.getCollisionGeometry(),h=this.hoop;
+    const board=geo.board;
+    if(ball.vy<0 && oldY-ball.r>=board.y && ball.y-ball.r<=board.y &&
+      ball.x+ball.r>board.l && ball.x-ball.r<board.r){
+      ball.y=board.y+ball.r;ball.vy=Math.abs(ball.vy)*.72;ball.vx*=.92;
+      if(emit)this.impact(clamp(ball.x,board.l,board.r),board.y,11);
     }
 
-    // Rim contact points with a small amount of bounce and damping.
-    const left=h.x-h.w*.52,right=h.x+h.w*.52;
-    for(const rx of [left,right]){
-      const dx=b.x-rx,dy=b.y-h.y,dist=Math.hypot(dx,dy);
-      if(dist<b.r+3 && dist>0){
-        const nx=dx/dist,ny=dy/dist,dot=b.vx*nx+b.vy*ny;
+    for(const rim of geo.rims){
+      const dx=ball.x-rim.x,dy=ball.y-rim.y,dist=Math.hypot(dx,dy);
+      const minDist=ball.r+rim.r;
+      if(dist<minDist && dist>.001){
+        const nx=dx/dist,ny=dy/dist,dot=ball.vx*nx+ball.vy*ny;
+        ball.x=rim.x+nx*minDist;ball.y=rim.y+ny*minDist;
         if(dot<0){
-          b.x=rx+nx*(b.r+3);b.y=h.y+ny*(b.r+3);
-          b.vx-=1.62*dot*nx;b.vy-=1.62*dot*ny;
-          b.vx*=.97;b.vy*=.97;this.impact(rx,h.y,8);
+          ball.vx-=1.62*dot*nx;ball.vy-=1.62*dot*ny;
+          ball.vx*=.97;ball.vy*=.97;
+          if(emit)this.impact(rim.x,rim.y,8);
         }
       }
     }
 
-    // Score only when the centre passes down through the open cylinder.
+    // The net sides and its lower edge also act as soft collision surfaces.
+    for(const segment of geo.net)this.resolveSegment(ball,segment,emit);
+  }
+
+  moveBall(dt){
+    const b=this.ball,oldX=b.x,oldY=b.y,h=this.hoop;
+    b.vy+=this.gravity*dt;
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    b.rot+=b.vx*dt*.009;
+    this.trail.push({x:b.x,y:b.y});
+    if(this.trail.length>9)this.trail.shift();
+
+    if(b.x<b.r+3){b.x=b.r+3;b.vx=Math.abs(b.vx)*.72;this.impact(b.x,b.y,7);}
+    else if(b.x>this.w-b.r-3){b.x=this.w-b.r-3;b.vx=-Math.abs(b.vx)*.72;this.impact(b.x,b.y,7);}
+
+    this.resolveCollisions(b,oldX,oldY,true);
+
+    const left=h.x-h.w*.52,right=h.x+h.w*.52;
     if(!this.scored && oldY<h.y && b.y>=h.y && b.vy>0 &&
       b.x>left+b.r*.52 && b.x<right-b.r*.52){
       this.scored=true;this.score++;
       this.scoreNode.textContent=String(this.score);
       this.pop('漂亮');this.impact(b.x,h.y+5,18);
     }
-
     if(b.y>this.h+b.r*2 || (this.scored&&b.y>h.y+105) ||
       (Math.abs(b.vx)+Math.abs(b.vy)<38&&b.y>this.h*.6))this.finish();
   }
@@ -165,6 +206,14 @@ export class GameScene extends Phaser.Scene {
       g.lineBetween(h.x+i*h.w*.12,h.y+24,h.x+i*h.w*.07,h.y+34);
     }
     g.lineStyle(1,0x8f816d,.22);g.lineBetween(h.x-h.w*.32,h.y+34,h.x+h.w*.32,h.y+34);
+    // Visible collision outlines: board edge, rim contact circles and net collision lines.
+    const geo=this.getCollisionGeometry();
+    g.lineStyle(2,0x6d6d63,.62);g.lineBetween(geo.board.l,geo.board.y,geo.board.r,geo.board.y);
+    g.lineStyle(1.5,0x9b624b,.58);
+    for(const rim of geo.rims)g.strokeCircle(rim.x,rim.y,b.r+rim.r);
+    g.lineStyle(1.8,0x777469,.5);
+    for(const segment of geo.net)g.lineBetween(segment.ax,segment.ay,segment.bx,segment.by);
+
 
     for(let i=1;i<this.trail.length;i++){
       const a=i/this.trail.length;
@@ -188,19 +237,37 @@ export class GameScene extends Phaser.Scene {
     const g=this.g,p=this.getPull();
     if(p.len<1)return;
     const strength=p.power/this.maxPull;
-    const response=.18+.82*Math.pow(strength,.92);
+    const response=.22+.78*Math.pow(strength,.88);
     const speed=this.maxPull*this.launchGain*response;
-    let x=this.ball.x,y=this.ball.y;
-    let vx=p.dx/Math.max(p.len,1)*speed,vy=p.dy/Math.max(p.len,1)*speed;
-    const dt=.045;
-    g.lineStyle(1.5,INK,.48);
-    for(let i=0;i<25;i++){
-      const nx=x+vx*dt,ny=y+vy*dt+.5*this.gravity*dt*dt;
-      if(i%2===0)g.lineBetween(x,y,nx,ny);
-      x=nx;y=ny;vy+=this.gravity*dt;
+    const simulated={x:this.ball.x,y:this.ball.y,
+      vx:p.dx/Math.max(p.len,1)*speed,
+      vy:p.dy/Math.max(p.len,1)*speed,r:this.ball.r};
+    const points=[{x:simulated.x,y:simulated.y}];
+    let hit=false;
+    const dt=1/120;
+    for(let i=0;i<420;i++){
+      const oldX=simulated.x,oldY=simulated.y;
+      simulated.vy+=this.gravity*dt;
+      simulated.x+=simulated.vx*dt;
+      simulated.y+=simulated.vy*dt;
+      this.resolveCollisions(simulated,oldX,oldY,false);
+      points.push({x:simulated.x,y:simulated.y});
+      if(Math.hypot(simulated.x-oldX,simulated.y-oldY)>0.1 &&
+        (simulated.x<simulated.r+3 || simulated.x>this.w-simulated.r-3))hit=true;
+      if(simulated.y>this.h+simulated.r*2)break;
+      if(i>0 && Math.hypot(simulated.x-oldX,simulated.y-oldY)<.15)break;
     }
+
+    // Draw the predicted flight path, including its rebound segments.
+    for(let i=1;i<points.length;i++){
+      const a=i/points.length;
+      g.lineStyle(1.6,INK,.12+.42*(1-a));
+      g.lineBetween(points[i-1].x,points[i-1].y,points[i].x,points[i].y);
+    }
+    const end=points[points.length-1];
+    g.fillStyle(RIM,.7);g.fillCircle(end.x,end.y,3.2);
     g.fillStyle(INK,.3);g.fillCircle(this.pointer.x,this.pointer.y,2.5);
-    // Subtle pull-strength indicator.
-    g.lineStyle(2,RIM,.32);g.beginPath();g.arc(this.ball.x,this.ball.y,this.ball.r+7,-Math.PI/2,-Math.PI/2+Math.PI*2*strength,false);g.strokePath();
+    g.lineStyle(2,RIM,.32);
+    g.beginPath();g.arc(this.ball.x,this.ball.y,this.ball.r+7,-Math.PI/2,-Math.PI/2+Math.PI*2*strength,false);g.strokePath();
   }
 }
