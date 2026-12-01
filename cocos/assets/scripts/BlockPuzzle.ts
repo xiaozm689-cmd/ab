@@ -312,7 +312,8 @@ export class BlockPuzzle extends Component {
     const buttonW = 82;
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * (buttonW + 14);
-      g.fillColor = i === 2 && !this.completed ? new Color(154, 174, 194, 255) : new Color(36, 139, 218, 255);
+      const nextAvailable = this.completed && this.levelIndex < LEVELS.length - 1;
+      g.fillColor = i === 2 && !nextAvailable ? new Color(154, 174, 194, 255) : new Color(36, 139, 218, 255);
       g.strokeColor = new Color(255, 255, 255, 255);
       g.lineWidth = 2;
       g.roundRect(x - buttonW / 2, y - 18, buttonW, 36, 12);
