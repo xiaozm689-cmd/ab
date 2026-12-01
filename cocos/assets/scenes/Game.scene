@@ -302,7 +302,7 @@
     "_id": "CBRootUI000000000001"
   },
   {
-    "__type__": "b7d6f28a-6b13-4a4e-9c18-7f0c5e2a91d4",
+    "__type__": "BlockPuzzle",
     "_name": "",
     "_objFlags": 0,
     "node": {
