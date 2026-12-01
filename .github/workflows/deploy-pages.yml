@@ -1,4 +1,4 @@
-name: Build and deploy Phaser 3 basketball game
+name: Build and deploy Color Block puzzle game
 on:
   push:
     branches: [main]
