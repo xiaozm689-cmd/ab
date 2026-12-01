@@ -335,11 +335,11 @@ export class GameScene extends Phaser.Scene {
 
   isAtExit(p) {
     if (p.axis === 'h') {
-      if (p.x + p.len <= 0) return this.gateFor(p, 'left', p.y);
-      if (p.x >= this.level.cols) return this.gateFor(p, 'right', p.y);
+      if (p.x < 0) return this.gateFor(p, 'left', p.y);
+      if (p.x + p.len > this.level.cols) return this.gateFor(p, 'right', p.y);
     } else {
-      if (p.y + p.len <= 0) return this.gateFor(p, 'top', p.x);
-      if (p.y >= this.level.rows) return this.gateFor(p, 'bottom', p.x);
+      if (p.y < 0) return this.gateFor(p, 'top', p.x);
+      if (p.y + p.len > this.level.rows) return this.gateFor(p, 'bottom', p.x);
     }
     return false;
   }
