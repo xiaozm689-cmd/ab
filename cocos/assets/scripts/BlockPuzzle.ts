@@ -4,11 +4,17 @@ const { ccclass } = _decorator;
 type Axis = 'h' | 'v';
 type ExitSide = 'left' | 'right' | 'top' | 'bottom';
 type Piece = { id: string; color: string; x: number; y: number; len: number; axis: Axis; exit: ExitSide; };
-type Level = { cols: number; rows: number; seconds: number; pieces: Piece[]; };
+type Gate = { side: ExitSide; lane: number; color: string; };
+type Level = { cols: number; rows: number; seconds: number; pieces: Piece[]; gates: Gate[]; };
 
 const LEVELS: Level[] = [
   {
     cols: 5, rows: 5, seconds: 100,
+    gates: [
+      { side: 'left', lane: 0, color: '#F04E58' }, { side: 'top', lane: 0, color: '#258DEB' },
+      { side: 'right', lane: 2, color: '#36B96D' }, { side: 'bottom', lane: 2, color: '#F5B83D' },
+      { side: 'left', lane: 4, color: '#9662D8' },
+    ],
     pieces: [
       { id: 'red', color: '#F04E58', x: 1, y: 0, len: 2, axis: 'h', exit: 'left' },
       { id: 'blue', color: '#258DEB', x: 0, y: 1, len: 2, axis: 'v', exit: 'top' },
@@ -19,6 +25,11 @@ const LEVELS: Level[] = [
   },
   {
     cols: 6, rows: 6, seconds: 115,
+    gates: [
+      { side: 'left', lane: 1, color: '#F04E58' }, { side: 'top', lane: 1, color: '#258DEB' },
+      { side: 'bottom', lane: 4, color: '#36B96D' }, { side: 'right', lane: 4, color: '#F5B83D' },
+      { side: 'left', lane: 5, color: '#9662D8' }, { side: 'top', lane: 5, color: '#F18A35' },
+    ],
     pieces: [
       { id: 'red', color: '#F04E58', x: 2, y: 1, len: 2, axis: 'h', exit: 'left' },
       { id: 'blue', color: '#258DEB', x: 1, y: 0, len: 2, axis: 'v', exit: 'top' },
@@ -30,6 +41,12 @@ const LEVELS: Level[] = [
   },
   {
     cols: 7, rows: 7, seconds: 135,
+    gates: [
+      { side: 'left', lane: 2, color: '#F04E58' }, { side: 'top', lane: 1, color: '#258DEB' },
+      { side: 'top', lane: 4, color: '#9662D8' }, { side: 'right', lane: 4, color: '#F5B83D' },
+      { side: 'bottom', lane: 5, color: '#36B96D' }, { side: 'left', lane: 6, color: '#32C7D5' },
+      { side: 'right', lane: 0, color: '#F18A35' },
+    ],
     pieces: [
       { id: 'red', color: '#F04E58', x: 2, y: 2, len: 2, axis: 'h', exit: 'left' },
       { id: 'blue', color: '#258DEB', x: 1, y: 0, len: 3, axis: 'v', exit: 'top' },
@@ -225,19 +242,18 @@ export class BlockPuzzle extends Component {
 
   private drawGates() {
     const g = this.graphics;
-    for (const p of this.pieces) {
-      const color = hex(p.color);
-      const lane = p.axis === 'h' ? p.y : p.x;
-      const x = p.exit === 'left' ? this.boardLeft - 8 :
-        p.exit === 'right' ? this.boardLeft + this.boardWidth + 8 :
-        this.boardLeft + (lane + 0.5) * this.cell;
-      const y = p.exit === 'top' ? this.boardTop + 8 :
-        p.exit === 'bottom' ? this.boardTop - this.boardHeight - 8 :
-        this.boardTop - (lane + 0.5) * this.cell;
+    for (const gate of this.level.gates) {
+      const color = hex(gate.color);
+      const x = gate.side === 'left' ? this.boardLeft - 8 :
+        gate.side === 'right' ? this.boardLeft + this.boardWidth + 8 :
+        this.boardLeft + (gate.lane + 0.5) * this.cell;
+      const y = gate.side === 'top' ? this.boardTop + 8 :
+        gate.side === 'bottom' ? this.boardTop - this.boardHeight - 8 :
+        this.boardTop - (gate.lane + 0.5) * this.cell;
       g.fillColor = color;
       g.strokeColor = new Color(255, 255, 255, 230);
       g.lineWidth = 2;
-      if (p.exit === 'left' || p.exit === 'right') {
+      if (gate.side === 'left' || gate.side === 'right') {
         g.roundRect(x - 5, y - this.cell * 0.28, 10, this.cell * 0.56, 5);
       } else {
         g.roundRect(x - this.cell * 0.28, y - 5, this.cell * 0.56, 10, 5);
@@ -359,10 +375,13 @@ export class BlockPuzzle extends Component {
   }
 
   private wouldExit(p: Piece, x: number, y: number) {
-    if (p.exit === 'left') return x < 0 && p.axis === 'h';
-    if (p.exit === 'right') return x + p.len > this.level.cols && p.axis === 'h';
-    if (p.exit === 'top') return y < 0 && p.axis === 'v';
-    return y + p.len > this.level.rows && p.axis === 'v';
+    let side: ExitSide | null = null;
+    let lane = 0;
+    if (p.exit === 'left' && x < 0 && p.axis === 'h') { side = 'left'; lane = y; }
+    else if (p.exit === 'right' && x + p.len > this.level.cols && p.axis === 'h') { side = 'right'; lane = y; }
+    else if (p.exit === 'top' && y < 0 && p.axis === 'v') { side = 'top'; lane = x; }
+    else if (p.exit === 'bottom' && y + p.len > this.level.rows && p.axis === 'v') { side = 'bottom'; lane = x; }
+    return !!side && this.level.gates.some(g => g.side === side && g.lane === lane && g.color.toLowerCase() === p.color.toLowerCase());
   }
 
   private collides(p: Piece, x: number, y: number) {
@@ -381,12 +400,7 @@ export class BlockPuzzle extends Component {
     return cells;
   }
 
-  private isAtExit(p: Piece) {
-    if (p.exit === 'left') return p.x < 0;
-    if (p.exit === 'right') return p.x + p.len > this.level.cols;
-    if (p.exit === 'top') return p.y < 0;
-    return p.y + p.len > this.level.rows;
-  }
+  private isAtExit(p: Piece) { return this.wouldExit(p, p.x, p.y); }
 
   private handleControl(x: number, y: number) {
     const size = view.getVisibleSize();
