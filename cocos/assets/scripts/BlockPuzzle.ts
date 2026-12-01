@@ -1,0 +1,391 @@
+import { _decorator, Component, Node, Graphics, Color, UITransform, Label, Vec2, Vec3, view, tween, UIOpacity } from 'cc';
+const { ccclass } = _decorator;
+
+type Axis = 'h' | 'v';
+type ExitSide = 'left' | 'right' | 'top' | 'bottom';
+type Piece = { id: string; color: string; x: number; y: number; len: number; axis: Axis; exit: ExitSide; };
+type Level = { cols: number; rows: number; seconds: number; pieces: Piece[]; };
+
+const LEVELS: Level[] = [
+  {
+    cols: 5, rows: 5, seconds: 100,
+    pieces: [
+      { id: 'red', color: '#F04E58', x: 1, y: 0, len: 2, axis: 'h', exit: 'left' },
+      { id: 'blue', color: '#258DEB', x: 0, y: 1, len: 2, axis: 'v', exit: 'top' },
+      { id: 'green', color: '#36B96D', x: 3, y: 2, len: 2, axis: 'h', exit: 'right' },
+      { id: 'yellow', color: '#F5B83D', x: 2, y: 2, len: 2, axis: 'v', exit: 'bottom' },
+      { id: 'purple', color: '#9662D8', x: 0, y: 4, len: 2, axis: 'h', exit: 'left' },
+    ],
+  },
+  {
+    cols: 6, rows: 6, seconds: 115,
+    pieces: [
+      { id: 'red', color: '#F04E58', x: 2, y: 1, len: 2, axis: 'h', exit: 'left' },
+      { id: 'blue', color: '#258DEB', x: 1, y: 0, len: 2, axis: 'v', exit: 'top' },
+      { id: 'green', color: '#36B96D', x: 4, y: 2, len: 2, axis: 'v', exit: 'bottom' },
+      { id: 'yellow', color: '#F5B83D', x: 3, y: 4, len: 2, axis: 'h', exit: 'right' },
+      { id: 'purple', color: '#9662D8', x: 0, y: 5, len: 2, axis: 'h', exit: 'left' },
+      { id: 'orange', color: '#F18A35', x: 5, y: 0, len: 2, axis: 'v', exit: 'top' },
+    ],
+  },
+  {
+    cols: 7, rows: 7, seconds: 135,
+    pieces: [
+      { id: 'red', color: '#F04E58', x: 2, y: 2, len: 2, axis: 'h', exit: 'left' },
+      { id: 'blue', color: '#258DEB', x: 1, y: 0, len: 3, axis: 'v', exit: 'top' },
+      { id: 'purple', color: '#9662D8', x: 4, y: 1, len: 2, axis: 'v', exit: 'top' },
+      { id: 'yellow', color: '#F5B83D', x: 3, y: 4, len: 2, axis: 'h', exit: 'right' },
+      { id: 'green', color: '#36B96D', x: 5, y: 4, len: 2, axis: 'v', exit: 'bottom' },
+      { id: 'cyan', color: '#32C7D5', x: 0, y: 6, len: 2, axis: 'h', exit: 'left' },
+      { id: 'orange', color: '#F18A35', x: 4, y: 0, len: 2, axis: 'h', exit: 'right' },
+    ],
+  },
+];
+
+const hex = (s: string) => {
+  const n = parseInt(s.replace('#', ''), 16);
+  return new Color((n >> 16) & 255, (n >> 8) & 255, n & 255, 255);
+};
+
+@ccclass('BlockPuzzle')
+export class BlockPuzzle extends Component {
+  private levelIndex = 0;
+  private level!: Level;
+  private pieces: Piece[] = [];
+  private cell = 52;
+  private boardLeft = 0;
+  private boardTop = 0;
+  private boardWidth = 0;
+  private boardHeight = 0;
+  private graphics!: Graphics;
+  private hud!: Label;
+  private status!: Label;
+  private timer = 0;
+  private paused = false;
+  private selected: Piece | null = null;
+  private startPointer = new Vec2();
+  private startCell = 0;
+  private startX = 0;
+  private startY = 0;
+  private moving = false;
+
+  onLoad() {
+    if (!this.node.getComponent(UITransform)) this.node.addComponent(UITransform);
+    this.graphics = this.node.addComponent(Graphics);
+    this.hud = this.makeLabel('Level 1', 25, new Color(30, 75, 130), 0, 0);
+    this.status = this.makeLabel('', 18, new Color(50, 80, 115), 0, -38);
+    this.node.on(Node.EventType.TOUCH_START, this.onTouchStart, this);
+    this.node.on(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
+    this.node.on(Node.EventType.TOUCH_END, this.onTouchEnd, this);
+    this.node.on(Node.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+    this.loadLevel(0);
+  }
+
+  onDestroy() {
+    this.node.off(Node.EventType.TOUCH_START, this.onTouchStart, this);
+    this.node.off(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
+    this.node.off(Node.EventType.TOUCH_END, this.onTouchEnd, this);
+    this.node.off(Node.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+  }
+
+  update(dt: number) {
+    if (this.paused || this.pieces.length === 0) return;
+    this.timer = Math.max(0, this.timer - dt);
+    this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer);
+    if (this.timer <= 0) {
+      this.paused = true;
+      this.status.string = 'Time up — tap RESET to try again';
+    }
+  }
+
+  private makeLabel(text: string, size: number, color: Color, x: number, y: number) {
+    const n = new Node('Label');
+    n.setParent(this.node);
+    n.setPosition(x, y, 0);
+    const ui = n.addComponent(UITransform);
+    ui.setContentSize(420, 42);
+    const label = n.addComponent(Label);
+    label.string = text;
+    label.fontSize = size;
+    label.lineHeight = size + 6;
+    label.color = color;
+    label.horizontalAlign = Label.HorizontalAlign.CENTER;
+    label.verticalAlign = Label.VerticalAlign.CENTER;
+    return label;
+  }
+
+  private loadLevel(index: number) {
+    this.levelIndex = index;
+    const source = LEVELS[index];
+    this.level = { ...source, pieces: source.pieces.map(p => ({ ...p })) };
+    this.pieces = this.level.pieces;
+    this.timer = this.level.seconds;
+    this.paused = false;
+    this.selected = null;
+    this.layout();
+    this.hud.string = 'LEVEL  ' + (index + 1) + '   •   ' + this.pieces.length + ' BLOCKS';
+    this.status.string = 'Time  ' + this.formatTime(this.timer);
+    this.draw();
+  }
+
+  private layout() {
+    const size = view.getVisibleSize();
+    const maxBoardW = size.width - 36;
+    const maxBoardH = size.height * 0.60;
+    this.cell = Math.floor(Math.min(maxBoardW / this.level.cols, maxBoardH / this.level.rows));
+    this.cell = Math.max(30, Math.min(68, this.cell));
+    this.boardWidth = this.cell * this.level.cols;
+    this.boardHeight = this.cell * this.level.rows;
+    this.boardLeft = -this.boardWidth / 2;
+    this.boardTop = this.boardHeight / 2 - 12;
+    this.hud.node.setPosition(0, size.height * 0.39, 0);
+    this.status.node.setPosition(0, size.height * 0.39 - 38, 0);
+  }
+
+  private draw() {
+    const g = this.graphics;
+    g.clear();
+    const left = this.boardLeft;
+    const top = this.boardTop;
+    const w = this.boardWidth;
+    const h = this.boardHeight;
+
+    g.fillColor = new Color(225, 237, 250, 255);
+    g.strokeColor = new Color(91, 121, 158, 255);
+    g.lineWidth = 4;
+    g.roundRect(left - 9, top - h - 9, w + 18, h + 18, 18);
+    g.fill(); g.stroke();
+
+    g.fillColor = new Color(244, 248, 253, 255);
+    g.roundRect(left, top - h, w, h, 10);
+    g.fill();
+
+    g.strokeColor = new Color(210, 222, 237, 255);
+    g.lineWidth = 1;
+    for (let c = 1; c < this.level.cols; c++) {
+      const x = left + c * this.cell;
+      g.moveTo(x, top); g.lineTo(x, top - h);
+    }
+    for (let r = 1; r < this.level.rows; r++) {
+      const y = top - r * this.cell;
+      g.moveTo(left, y); g.lineTo(left + w, y);
+    }
+    g.stroke();
+
+    for (const p of this.pieces) this.drawPiece(p, p === this.selected);
+    this.drawGates();
+    this.drawControls();
+  }
+
+  private drawPiece(p: Piece, selected: boolean) {
+    const g = this.graphics;
+    const x = this.boardLeft + p.x * this.cell + 3;
+    const yTop = this.boardTop - p.y * this.cell - 3;
+    const w = (p.axis === 'h' ? p.len : 1) * this.cell - 6;
+    const h = (p.axis === 'v' ? p.len : 1) * this.cell - 6;
+    const base = hex(p.color);
+    const dark = new Color(Math.floor(base.r * 0.68), Math.floor(base.g * 0.68), Math.floor(base.b * 0.68), 255);
+    const light = new Color(Math.min(255, base.r + 50), Math.min(255, base.g + 50), Math.min(255, base.b + 50), 255);
+    g.fillColor = new Color(35, 58, 86, 60);
+    g.roundRect(x + 2, yTop - h - 3, w, h, 9); g.fill();
+    g.fillColor = base;
+    g.strokeColor = selected ? new Color(255, 255, 255, 255) : dark;
+    g.lineWidth = selected ? 4 : 2;
+    g.roundRect(x, yTop - h, w, h, 9); g.fill(); g.stroke();
+
+    const across = p.axis === 'h' ? p.len : 1;
+    const along = p.axis === 'v' ? p.len : 1;
+    for (let a = 0; a < across; a++) {
+      for (let b = 0; b < along; b++) {
+        const cx = x + (a + 0.5) * this.cell;
+        const cy = yTop - (b + 0.5) * this.cell;
+        const radius = Math.max(4, this.cell * 0.12);
+        g.fillColor = dark;
+        g.circle(cx + 1, cy - 2, radius + 1); g.fill();
+        g.fillColor = light;
+        g.circle(cx - 1, cy + 1, radius); g.fill();
+        g.fillColor = new Color(255, 255, 255, 70);
+        g.circle(cx - 2, cy + 3, Math.max(2, radius * 0.35)); g.fill();
+      }
+    }
+  }
+
+  private drawGates() {
+    const g = this.graphics;
+    for (const p of this.pieces) {
+      const color = hex(p.color);
+      const lane = p.axis === 'h' ? p.y : p.x;
+      const x = p.exit === 'left' ? this.boardLeft - 8 :
+        p.exit === 'right' ? this.boardLeft + this.boardWidth + 8 :
+        this.boardLeft + (lane + 0.5) * this.cell;
+      const y = p.exit === 'top' ? this.boardTop + 8 :
+        p.exit === 'bottom' ? this.boardTop - this.boardHeight - 8 :
+        this.boardTop - (lane + 0.5) * this.cell;
+      g.fillColor = color;
+      g.strokeColor = new Color(255, 255, 255, 230);
+      g.lineWidth = 2;
+      if (p.exit === 'left' || p.exit === 'right') {
+        g.roundRect(x - 5, y - this.cell * 0.28, 10, this.cell * 0.56, 5);
+      } else {
+        g.roundRect(x - this.cell * 0.28, y - 5, this.cell * 0.56, 10, 5);
+      }
+      g.fill(); g.stroke();
+    }
+  }
+
+  private drawControls() {
+    const g = this.graphics;
+    const size = view.getVisibleSize();
+    const y = -size.height * 0.40;
+    const buttonW = 82;
+    const labels = ['RESET', this.paused ? 'RESUME' : 'PAUSE', 'NEXT'];
+    for (let i = 0; i < labels.length; i++) {
+      const x = (i - 1) * (buttonW + 14);
+      g.fillColor = new Color(36, 139, 218, 255);
+      g.strokeColor = new Color(255, 255, 255, 255);
+      g.lineWidth = 2;
+      g.roundRect(x - buttonW / 2, y - 18, buttonW, 36, 12);
+      g.fill(); g.stroke();
+    }
+    // Labels are rendered as simple HUD text in the status line for this prototype.
+  }
+
+  private onTouchStart(event: any) {
+    if (this.paused) {
+      const p = this.toLocal(event);
+      const size = view.getVisibleSize();
+      if (p.y < -size.height * 0.34) this.handleControl(p.x, p.y);
+      return;
+    }
+    const point = this.toLocal(event);
+    if (point.y < -view.getVisibleSize().height * 0.34) {
+      this.handleControl(point.x, point.y);
+      return;
+    }
+    const cell = this.pointToCell(point);
+    if (!cell) return;
+    const piece = this.pieces.find(p => this.containsCell(p, cell.x, cell.y));
+    if (!piece) return;
+    this.selected = piece;
+    this.startPointer.set(point.x, point.y);
+    this.startCell = piece.axis === 'h' ? cell.x : cell.y;
+    this.startX = piece.x; this.startY = piece.y;
+    this.moving = true;
+    this.draw();
+  }
+
+  private onTouchMove(event: any) {
+    if (!this.moving || !this.selected) return;
+    const point = this.toLocal(event);
+    const delta = this.selected.axis === 'h' ? point.x - this.startPointer.x : this.startPointer.y - point.y;
+    const cells = Math.round(delta / this.cell);
+    const targetX = this.startX + (this.selected.axis === 'h' ? cells : 0);
+    const targetY = this.startY + (this.selected.axis === 'v' ? cells : 0);
+    const valid = this.findFurthestValid(this.selected, targetX, targetY);
+    this.selected.x = valid.x; this.selected.y = valid.y;
+    this.draw();
+  }
+
+  private onTouchEnd() {
+    if (!this.moving || !this.selected) return;
+    const p = this.selected;
+    this.moving = false;
+    if (this.isAtExit(p)) {
+      this.pieces = this.pieces.filter(item => item.id !== p.id);
+      this.selected = null;
+      if (this.pieces.length === 0) {
+        this.status.string = 'LEVEL COMPLETE!';
+        this.paused = true;
+        this.draw();
+        return;
+      }
+      this.status.string = 'Nice!  ' + this.pieces.length + ' left';
+    } else {
+      this.selected = null;
+    }
+    this.draw();
+  }
+
+  private toLocal(event: any) {
+    const ui = event.getUILocation();
+    const out = new Vec3();
+    this.node.getComponent(UITransform)!.convertToNodeSpaceAR(new Vec3(ui.x, ui.y, 0), out);
+    return new Vec2(out.x, out.y);
+  }
+
+  private pointToCell(point: Vec2): { x: number; y: number } | null {
+    const x = Math.floor((point.x - this.boardLeft) / this.cell);
+    const y = Math.floor((this.boardTop - point.y) / this.cell);
+    if (x < 0 || y < 0 || x >= this.level.cols || y >= this.level.rows) return null;
+    return { x, y };
+  }
+
+  private containsCell(p: Piece, x: number, y: number) {
+    if (p.axis === 'h') return y === p.y && x >= p.x && x < p.x + p.len;
+    return x === p.x && y >= p.y && y < p.y + p.len;
+  }
+
+  private findFurthestValid(p: Piece, tx: number, ty: number) {
+    let x = this.startX, y = this.startY;
+    const dx = p.axis === 'h' ? Math.sign(tx - x) : 0;
+    const dy = p.axis === 'v' ? Math.sign(ty - y) : 0;
+    const steps = Math.abs((p.axis === 'h' ? tx - x : ty - y));
+    for (let i = 0; i < steps; i++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx + (p.axis === 'h' ? p.len : 1) > this.level.cols ||
+          ny + (p.axis === 'v' ? p.len : 1) > this.level.rows) {
+        // Permit one final step outside only when it is the matching exit.
+        if (this.wouldExit(p, nx, ny)) return { x: nx, y: ny };
+        break;
+      }
+      if (this.collides(p, nx, ny)) break;
+      x = nx; y = ny;
+    }
+    return { x, y };
+  }
+
+  private wouldExit(p: Piece, x: number, y: number) {
+    if (p.exit === 'left') return x < 0 && p.axis === 'h';
+    if (p.exit === 'right') return x + p.len > this.level.cols && p.axis === 'h';
+    if (p.exit === 'top') return y < 0 && p.axis === 'v';
+    return y + p.len > this.level.rows && p.axis === 'v';
+  }
+
+  private collides(p: Piece, x: number, y: number) {
+    for (const other of this.pieces) {
+      if (other.id === p.id) continue;
+      const a = this.cellsFor(p, x, y);
+      const b = this.cellsFor(other, other.x, other.y);
+      for (const ca of a) for (const cb of b) if (ca.x === cb.x && ca.y === cb.y) return true;
+    }
+    return false;
+  }
+
+  private cellsFor(p: Piece, x: number, y: number) {
+    const cells: { x: number; y: number }[] = [];
+    for (let i = 0; i < p.len; i++) cells.push({ x: x + (p.axis === 'h' ? i : 0), y: y + (p.axis === 'v' ? i : 0) });
+    return cells;
+  }
+
+  private isAtExit(p: Piece) {
+    if (p.exit === 'left') return p.x < 0;
+    if (p.exit === 'right') return p.x + p.len > this.level.cols;
+    if (p.exit === 'top') return p.y < 0;
+    return p.y + p.len > this.level.rows;
+  }
+
+  private handleControl(x: number, y: number) {
+    const size = view.getVisibleSize();
+    if (y > -size.height * 0.34) return;
+    const index = Math.round(x / 96) + 1;
+    if (index === 0) this.loadLevel(this.levelIndex);
+    else if (index === 1) this.paused = !this.paused;
+    else if (index === 2 && this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+    this.draw();
+  }
+
+  private formatTime(value: number) {
+    const total = Math.ceil(value);
+    return Math.floor(total / 60).toString().padStart(2, '0') + ':' + (total % 60).toString().padStart(2, '0');
+  }
+}
