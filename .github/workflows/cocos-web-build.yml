@@ -64,6 +64,13 @@ jobs:
             throw 'Build completed but build/web-mobile/index.html was not found.'
           }
 
+          # Add a visible browser-side diagnostic if the scene never starts.
+          Copy-Item (Join-Path $project 'web-runtime-debug.js') (Join-Path $buildDir 'runtime-debug.js') -Force
+          $indexPath = Join-Path $buildDir 'index.html'
+          $html = Get-Content -Path $indexPath -Raw
+          $html = $html.Replace('<script src="src/polyfills.bundle.js"', '<script src="runtime-debug.js"></script>' + [Environment]::NewLine + '<script src="src/polyfills.bundle.js"')
+          Set-Content -Path $indexPath -Value $html -Encoding utf8
+
       - name: Upload Cocos build log
         if: always()
         uses: actions/upload-artifact@v4
