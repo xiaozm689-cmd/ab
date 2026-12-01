@@ -68,12 +68,18 @@ export class BlockPuzzle extends Component {
   private startX = 0;
   private startY = 0;
   private moving = false;
+  private controlLabels: Label[] = [];
 
   onLoad() {
     if (!this.node.getComponent(UITransform)) this.node.addComponent(UITransform);
     this.graphics = this.node.addComponent(Graphics);
     this.hud = this.makeLabel('Level 1', 25, new Color(30, 75, 130), 0, 0);
     this.status = this.makeLabel('', 18, new Color(50, 80, 115), 0, -38);
+    this.controlLabels = [
+      this.makeLabel('RESET', 14, new Color(255, 255, 255), 0, 0),
+      this.makeLabel('PAUSE', 14, new Color(255, 255, 255), 0, 0),
+      this.makeLabel('NEXT', 14, new Color(255, 255, 255), 0, 0),
+    ];
     this.node.on(Node.EventType.TOUCH_START, this.onTouchStart, this);
     this.node.on(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
     this.node.on(Node.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -140,6 +146,9 @@ export class BlockPuzzle extends Component {
     this.boardTop = this.boardHeight / 2 - 12;
     this.hud.node.setPosition(0, size.height * 0.39, 0);
     this.status.node.setPosition(0, size.height * 0.39 - 38, 0);
+    for (let i = 0; i < this.controlLabels.length; i++) {
+      this.controlLabels[i].node.setPosition((i - 1) * 96, -size.height * 0.40, 0);
+    }
   }
 
   private draw() {
@@ -379,8 +388,9 @@ export class BlockPuzzle extends Component {
     if (y > -size.height * 0.34) return;
     const index = Math.round(x / 96) + 1;
     if (index === 0) this.loadLevel(this.levelIndex);
-    else if (index === 1) this.paused = !this.paused;
+    else if (index === 1) { this.paused = !this.paused; this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer); }
     else if (index === 2 && this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+    this.controlLabels[1].string = this.paused ? 'RESUME' : 'PAUSE';
     this.draw();
   }
 
