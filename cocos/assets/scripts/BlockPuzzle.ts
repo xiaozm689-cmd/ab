@@ -187,6 +187,7 @@ export class BlockPuzzle extends Component {
 
   private layout() {
     const size = view.getVisibleSize();
+    this.node.getComponent(UITransform)!.setContentSize(size.width, size.height);
     const maxBoardW = size.width - 36;
     const maxBoardH = size.height * 0.60;
     this.cell = Math.floor(Math.min(maxBoardW / this.level.cols, maxBoardH / this.level.rows));
@@ -361,6 +362,7 @@ export class BlockPuzzle extends Component {
     this.moving = false;
     if (this.isAtExit(p)) {
       this.pieces = this.pieces.filter(item => item.id !== p.id);
+      this.hud.string = 'LEVEL  ' + (this.levelIndex + 1) + '   •   ' + this.pieces.length + ' BLOCKS';
       this.selected = null;
       if (this.pieces.length === 0) {
         this.status.string = this.levelIndex === LEVELS.length - 1 ? 'ALL LEVELS CLEARED!' : 'LEVEL COMPLETE!';
