@@ -12,29 +12,29 @@ const LEVELS: Level[] = [
     cols: 5, rows: 5, seconds: 100,
     gates: [
       { side: 'left', lane: 0, color: '#F04E58' }, { side: 'top', lane: 0, color: '#258DEB' },
-      { side: 'right', lane: 2, color: '#36B96D' }, { side: 'bottom', lane: 2, color: '#F5B83D' },
+      { side: 'right', lane: 3, color: '#36B96D' }, { side: 'bottom', lane: 2, color: '#F5B83D' },
       { side: 'left', lane: 4, color: '#9662D8' },
     ],
     pieces: [
       { id: 'red', color: '#F04E58', x: 1, y: 0, len: 2, axis: 'h' },
       { id: 'blue', color: '#258DEB', x: 0, y: 1, len: 2, axis: 'v' },
-      { id: 'green', color: '#36B96D', x: 3, y: 2, len: 2, axis: 'h' },
+      { id: 'green', color: '#36B96D', x: 3, y: 3, len: 2, axis: 'h' },
       { id: 'yellow', color: '#F5B83D', x: 2, y: 2, len: 2, axis: 'v' },
-      { id: 'purple', color: '#9662D8', x: 0, y: 4, len: 2, axis: 'h', exit: 'left' },
+      { id: 'purple', color: '#9662D8', x: 0, y: 4, len: 2, axis: 'h' },
     ],
   },
   {
     cols: 6, rows: 6, seconds: 115,
     gates: [
       { side: 'left', lane: 1, color: '#F04E58' }, { side: 'top', lane: 1, color: '#258DEB' },
-      { side: 'bottom', lane: 4, color: '#36B96D' }, { side: 'right', lane: 4, color: '#F5B83D' },
+      { side: 'bottom', lane: 3, color: '#36B96D' }, { side: 'right', lane: 4, color: '#F5B83D' },
       { side: 'left', lane: 5, color: '#9662D8' }, { side: 'top', lane: 5, color: '#F18A35' },
     ],
     pieces: [
       { id: 'red', color: '#F04E58', x: 2, y: 1, len: 2, axis: 'h', exit: 'left' },
-      { id: 'blue', color: '#258DEB', x: 1, y: 0, len: 2, axis: 'v', exit: 'top' },
-      { id: 'green', color: '#36B96D', x: 4, y: 2, len: 2, axis: 'v', exit: 'bottom' },
-      { id: 'yellow', color: '#F5B83D', x: 3, y: 4, len: 2, axis: 'h', exit: 'right' },
+      { id: 'blue', color: '#258DEB', x: 1, y: 0, len: 2, axis: 'v' },
+      { id: 'green', color: '#36B96D', x: 3, y: 2, len: 3, axis: 'v' },
+      { id: 'yellow', color: '#F5B83D', x: 1, y: 4, len: 2, axis: 'h' },
       { id: 'purple', color: '#9662D8', x: 0, y: 5, len: 2, axis: 'h', exit: 'left' },
       { id: 'orange', color: '#F18A35', x: 5, y: 0, len: 2, axis: 'v', exit: 'top' },
     ],
@@ -123,8 +123,8 @@ export class BlockPuzzle extends Component {
     this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer);
     if (this.timer <= 0) {
       this.paused = true;
-      this.controlLabels[1].string = 'RESUME';
-      this.status.string = 'Time up — tap RESET to try again';
+      this.controlLabels[1].string = 'PAUSE';
+      this.status.string = 'TIME UP — TAP RESET';
     }
   }
 
@@ -312,7 +312,7 @@ export class BlockPuzzle extends Component {
     const buttonW = 82;
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * (buttonW + 14);
-      g.fillColor = new Color(36, 139, 218, 255);
+      g.fillColor = i === 2 && !this.completed ? new Color(154, 174, 194, 255) : new Color(36, 139, 218, 255);
       g.strokeColor = new Color(255, 255, 255, 255);
       g.lineWidth = 2;
       g.roundRect(x - buttonW / 2, y - 18, buttonW, 36, 12);
@@ -448,12 +448,22 @@ export class BlockPuzzle extends Component {
 
   private handleControl(x: number, y: number) {
     const size = view.getVisibleSize();
-    if (y > -size.height * 0.34) return;
-    const index = Math.round(x / 96) + 1;
-    if (index === 0) this.loadLevel(this.levelIndex);
-    else if (index === 1) { this.paused = !this.paused; this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer); }
-    else if (index === 2 && this.completed && this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
-    this.controlLabels[1].string = this.paused ? 'RESUME' : 'PAUSE';
+    const buttonY = -size.height * 0.40;
+    if (Math.abs(y - buttonY) > 28) return;
+    const centers = [-96, 0, 96];
+    const index = centers.findIndex(center => Math.abs(x - center) <= 41);
+    if (index === 0) {
+      this.loadLevel(this.levelIndex);
+      return;
+    }
+    if (index === 1 && !this.completed && this.timer > 0) {
+      this.paused = !this.paused;
+      this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer);
+      this.controlLabels[1].string = this.paused ? 'RESUME' : 'PAUSE';
+    } else if (index === 2 && this.completed && this.levelIndex < LEVELS.length - 1) {
+      this.loadLevel(this.levelIndex + 1);
+      return;
+    }
     this.draw();
   }
 
