@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Graphics, Color, UITransform, Label, Vec2, Vec3, view, tween, UIOpacity } from 'cc';
+import { _decorator, Component, Node, Graphics, Color, UITransform, Label, Vec2, Vec3, view, input, Input } from 'cc';
 const { ccclass } = _decorator;
 
 type Axis = 'h' | 'v';
@@ -68,6 +68,7 @@ export class BlockPuzzle extends Component {
   private startX = 0;
   private startY = 0;
   private moving = false;
+  private completed = false;
   private controlLabels: Label[] = [];
 
   onLoad() {
@@ -80,18 +81,18 @@ export class BlockPuzzle extends Component {
       this.makeLabel('PAUSE', 14, new Color(255, 255, 255), 0, 0),
       this.makeLabel('NEXT', 14, new Color(255, 255, 255), 0, 0),
     ];
-    this.node.on(Node.EventType.TOUCH_START, this.onTouchStart, this);
-    this.node.on(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
-    this.node.on(Node.EventType.TOUCH_END, this.onTouchEnd, this);
-    this.node.on(Node.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+    input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
+    input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
+    input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+    input.on(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
     this.loadLevel(0);
   }
 
   onDestroy() {
-    this.node.off(Node.EventType.TOUCH_START, this.onTouchStart, this);
-    this.node.off(Node.EventType.TOUCH_MOVE, this.onTouchMove, this);
-    this.node.off(Node.EventType.TOUCH_END, this.onTouchEnd, this);
-    this.node.off(Node.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+    input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
+    input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
+    input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+    input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
   }
 
   update(dt: number) {
@@ -127,10 +128,13 @@ export class BlockPuzzle extends Component {
     this.pieces = this.level.pieces;
     this.timer = this.level.seconds;
     this.paused = false;
+    this.completed = false;
     this.selected = null;
     this.layout();
     this.hud.string = 'LEVEL  ' + (index + 1) + '   •   ' + this.pieces.length + ' BLOCKS';
     this.status.string = 'Time  ' + this.formatTime(this.timer);
+    this.controlLabels[1].string = 'PAUSE';
+    this.controlLabels[2].string = this.levelIndex < LEVELS.length - 1 ? 'NEXT' : 'DONE';
     this.draw();
   }
 
@@ -247,8 +251,7 @@ export class BlockPuzzle extends Component {
     const size = view.getVisibleSize();
     const y = -size.height * 0.40;
     const buttonW = 82;
-    const labels = ['RESET', this.paused ? 'RESUME' : 'PAUSE', 'NEXT'];
-    for (let i = 0; i < labels.length; i++) {
+    for (let i = 0; i < 3; i++) {
       const x = (i - 1) * (buttonW + 14);
       g.fillColor = new Color(36, 139, 218, 255);
       g.strokeColor = new Color(255, 255, 255, 255);
@@ -256,7 +259,7 @@ export class BlockPuzzle extends Component {
       g.roundRect(x - buttonW / 2, y - 18, buttonW, 36, 12);
       g.fill(); g.stroke();
     }
-    // Labels are rendered as simple HUD text in the status line for this prototype.
+    // Button captions are separate Cocos Label nodes.
   }
 
   private onTouchStart(event: any) {
@@ -305,6 +308,8 @@ export class BlockPuzzle extends Component {
       if (this.pieces.length === 0) {
         this.status.string = 'LEVEL COMPLETE!';
         this.paused = true;
+        this.completed = true;
+        this.controlLabels[2].string = this.levelIndex < LEVELS.length - 1 ? 'NEXT' : 'DONE';
         this.draw();
         return;
       }
@@ -389,7 +394,7 @@ export class BlockPuzzle extends Component {
     const index = Math.round(x / 96) + 1;
     if (index === 0) this.loadLevel(this.levelIndex);
     else if (index === 1) { this.paused = !this.paused; this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer); }
-    else if (index === 2 && this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+    else if (index === 2 && this.completed && this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
     this.controlLabels[1].string = this.paused ? 'RESUME' : 'PAUSE';
     this.draw();
   }
