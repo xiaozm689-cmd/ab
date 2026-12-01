@@ -175,6 +175,10 @@ export class BlockPuzzle extends Component {
   private draw() {
     const g = this.graphics;
     g.clear();
+    const visible = view.getVisibleSize();
+    g.fillColor = new Color(219, 237, 253, 255);
+    g.rect(-visible.width / 2, -visible.height / 2, visible.width, visible.height);
+    g.fill();
     const left = this.boardLeft;
     const top = this.boardTop;
     const w = this.boardWidth;
