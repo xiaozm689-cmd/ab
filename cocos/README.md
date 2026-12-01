@@ -1,6 +1,6 @@
 # Color Block Exit Puzzle — Cocos Creator
 
-This folder is the Cocos Creator 3.8.x source project for the new mobile puzzle game. The original Phaser basketball project is preserved on `main`; this work is isolated on branch `cocos-color-block`.
+This folder is the Cocos Creator 3.8.x source project for the new mobile puzzle game. It contains the required `package.json` project marker and `assets` folder. The original Phaser basketball project is preserved on `main`; this work is isolated on branch `cocos-color-block`.
 
 ## Open in Cocos Creator
 
@@ -8,9 +8,11 @@ This folder is the Cocos Creator 3.8.x source project for the new mobile puzzle 
 2. Use **Open Project** and select this `cocos` folder.
 3. Create a scene named `Game.scene` (2D).
 4. Keep the default Canvas and add an empty child node named `GameRoot`.
-5. Attach `assets/scripts/BlockPuzzle.ts` to `GameRoot`.
+5. Wait for Cocos to import the TypeScript script, then attach `assets/scripts/BlockPuzzle.ts` to `GameRoot`.
 6. Save the scene and set it as the project's start scene.
 7. Build for **Web Mobile** to produce the browser-playable build.
+
+If the editor does not recognize the project immediately, use Cocos Creator 3.8.x (not 2.x) and open the `cocos` folder itself, not the repository root.
 
 The component creates the board, pieces, exits, HUD, timer, and touch interaction at runtime using Cocos nodes and Graphics. No external art assets are required for the first playable prototype.
 
