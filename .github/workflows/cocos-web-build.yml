@@ -1,4 +1,4 @@
-name: Build and deploy Cocos Creator game
+name: Build and deploy Cocos Creator game # validate class-name scene binding
 on:
   push:
     branches: [cocos-color-block]
