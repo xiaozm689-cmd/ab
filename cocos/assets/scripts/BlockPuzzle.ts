@@ -3,7 +3,7 @@ const { ccclass } = _decorator;
 
 type Axis = 'h' | 'v';
 type ExitSide = 'left' | 'right' | 'top' | 'bottom';
-type Piece = { id: string; color: string; x: number; y: number; len: number; axis: Axis; exit: ExitSide; };
+type Piece = { id: string; color: string; x: number; y: number; len: number; axis: Axis; };
 type Gate = { side: ExitSide; lane: number; color: string; };
 type Level = { cols: number; rows: number; seconds: number; pieces: Piece[]; gates: Gate[]; };
 
@@ -16,10 +16,10 @@ const LEVELS: Level[] = [
       { side: 'left', lane: 4, color: '#9662D8' },
     ],
     pieces: [
-      { id: 'red', color: '#F04E58', x: 1, y: 0, len: 2, axis: 'h', exit: 'left' },
-      { id: 'blue', color: '#258DEB', x: 0, y: 1, len: 2, axis: 'v', exit: 'top' },
-      { id: 'green', color: '#36B96D', x: 3, y: 2, len: 2, axis: 'h', exit: 'right' },
-      { id: 'yellow', color: '#F5B83D', x: 2, y: 2, len: 2, axis: 'v', exit: 'bottom' },
+      { id: 'red', color: '#F04E58', x: 1, y: 0, len: 2, axis: 'h' },
+      { id: 'blue', color: '#258DEB', x: 0, y: 1, len: 2, axis: 'v' },
+      { id: 'green', color: '#36B96D', x: 3, y: 2, len: 2, axis: 'h' },
+      { id: 'yellow', color: '#F5B83D', x: 2, y: 2, len: 2, axis: 'v' },
       { id: 'purple', color: '#9662D8', x: 0, y: 4, len: 2, axis: 'h', exit: 'left' },
     ],
   },
@@ -147,7 +147,8 @@ export class BlockPuzzle extends Component {
   private loadLevel(index: number) {
     this.levelIndex = index;
     const source = LEVELS[index];
-    this.level = { ...source, pieces: source.pieces.map(p => ({ ...p })) };
+    this.level = { ...source, pieces: source.pieces.map(p => ({ ...p })), gates: source.gates.map(g => ({ ...g })) };
+    this.validateLevel(this.level);
     this.pieces = this.level.pieces;
     this.timer = this.level.seconds;
     this.paused = false;
@@ -159,6 +160,29 @@ export class BlockPuzzle extends Component {
     this.controlLabels[1].string = 'PAUSE';
     this.controlLabels[2].string = this.levelIndex < LEVELS.length - 1 ? 'NEXT' : 'DONE';
     this.draw();
+  }
+
+  private validateLevel(level: Level) {
+    const occupied = new Set<string>();
+    for (const p of level.pieces) {
+      if (p.len < 1 || (p.axis === 'h' && (p.x < 0 || p.x + p.len > level.cols || p.y < 0 || p.y >= level.rows)) ||
+          (p.axis === 'v' && (p.y < 0 || p.y + p.len > level.rows || p.x < 0 || p.x >= level.cols))) {
+        throw new Error('Invalid piece bounds: ' + p.id);
+      }
+      for (let i = 0; i < p.len; i++) {
+        const x = p.x + (p.axis === 'h' ? i : 0);
+        const y = p.y + (p.axis === 'v' ? i : 0);
+        const key = x + ',' + y;
+        if (occupied.has(key)) throw new Error('Overlapping piece cell: ' + key);
+        occupied.add(key);
+      }
+      const hasMatchingGate = level.gates.some(g =>
+        g.color.toLowerCase() === p.color.toLowerCase() &&
+        ((p.axis === 'h' && (g.side === 'left' || g.side === 'right') && g.lane === p.y) ||
+         (p.axis === 'v' && (g.side === 'top' || g.side === 'bottom') && g.lane === p.x))
+      );
+      if (!hasMatchingGate) throw new Error('No matching exit gate for piece: ' + p.id);
+    }
   }
 
   private layout() {
@@ -232,6 +256,10 @@ export class BlockPuzzle extends Component {
     g.strokeColor = selected ? new Color(255, 255, 255, 255) : dark;
     g.lineWidth = selected ? 4 : 2;
     g.roundRect(x, yTop - h, w, h, 9); g.fill(); g.stroke();
+    g.strokeColor = new Color(255, 255, 255, 95);
+    g.lineWidth = 1.5;
+    g.moveTo(x + 8, yTop - 5); g.lineTo(x + w - 8, yTop - 5);
+    g.stroke();
 
     const across = p.axis === 'h' ? p.len : 1;
     const along = p.axis === 'v' ? p.len : 1;
@@ -246,6 +274,10 @@ export class BlockPuzzle extends Component {
         g.circle(cx - 1, cy + 1, radius); g.fill();
         g.fillColor = new Color(255, 255, 255, 70);
         g.circle(cx - 2, cy + 3, Math.max(2, radius * 0.35)); g.fill();
+        g.strokeColor = new Color(255, 255, 255, 85);
+        g.lineWidth = 1;
+        g.arc(cx - 1, cy + 1, radius - 1, 0.35, 2.55, false);
+        g.stroke();
       }
     }
   }
@@ -331,7 +363,7 @@ export class BlockPuzzle extends Component {
       this.pieces = this.pieces.filter(item => item.id !== p.id);
       this.selected = null;
       if (this.pieces.length === 0) {
-        this.status.string = 'LEVEL COMPLETE!';
+        this.status.string = this.levelIndex === LEVELS.length - 1 ? 'ALL LEVELS CLEARED!' : 'LEVEL COMPLETE!';
         this.paused = true;
         this.completed = true;
         this.controlLabels[2].string = this.levelIndex < LEVELS.length - 1 ? 'NEXT' : 'DONE';
