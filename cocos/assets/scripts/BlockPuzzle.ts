@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Graphics, Color, UITransform, Label, Vec2, Vec3, view, input, Input } from 'cc';
+import { _decorator, Component, Node, Graphics, Color, UITransform, Label, Vec2, view, input, Input } from 'cc';
 const { ccclass } = _decorator;
 
 type Axis = 'h' | 'v';
@@ -81,7 +81,6 @@ export class BlockPuzzle extends Component {
   private paused = false;
   private selected: Piece | null = null;
   private startPointer = new Vec2();
-  private startCell = 0;
   private startX = 0;
   private startY = 0;
   private moving = false;
@@ -98,6 +97,9 @@ export class BlockPuzzle extends Component {
       this.makeLabel('PAUSE', 14, new Color(255, 255, 255), 0, 0),
       this.makeLabel('NEXT', 14, new Color(255, 255, 255), 0, 0),
     ];
+    input.on(Input.EventType.MOUSE_DOWN, this.onTouchStart, this);
+    input.on(Input.EventType.MOUSE_MOVE, this.onTouchMove, this);
+    input.on(Input.EventType.MOUSE_UP, this.onTouchEnd, this);
     input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
     input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
     input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -106,6 +108,9 @@ export class BlockPuzzle extends Component {
   }
 
   onDestroy() {
+    input.off(Input.EventType.MOUSE_DOWN, this.onTouchStart, this);
+    input.off(Input.EventType.MOUSE_MOVE, this.onTouchMove, this);
+    input.off(Input.EventType.MOUSE_UP, this.onTouchEnd, this);
     input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
     input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
     input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -118,6 +123,7 @@ export class BlockPuzzle extends Component {
     this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer);
     if (this.timer <= 0) {
       this.paused = true;
+      this.controlLabels[1].string = 'RESUME';
       this.status.string = 'Time up — tap RESET to try again';
     }
   }
@@ -300,7 +306,6 @@ export class BlockPuzzle extends Component {
     if (!piece) return;
     this.selected = piece;
     this.startPointer.set(point.x, point.y);
-    this.startCell = piece.axis === 'h' ? cell.x : cell.y;
     this.startX = piece.x; this.startY = piece.y;
     this.moving = true;
     this.draw();
@@ -342,9 +347,8 @@ export class BlockPuzzle extends Component {
 
   private toLocal(event: any) {
     const ui = event.getUILocation();
-    const out = new Vec3();
-    this.node.getComponent(UITransform)!.convertToNodeSpaceAR(new Vec3(ui.x, ui.y, 0), out);
-    return new Vec2(out.x, out.y);
+    const size = view.getVisibleSize();
+    return new Vec2(ui.x - size.width / 2, ui.y - size.height / 2);
   }
 
   private pointToCell(point: Vec2): { x: number; y: number } | null {
@@ -381,11 +385,13 @@ export class BlockPuzzle extends Component {
   private wouldExit(p: Piece, x: number, y: number) {
     let side: ExitSide | null = null;
     let lane = 0;
-    if (p.exit === 'left' && x < 0 && p.axis === 'h') { side = 'left'; lane = y; }
-    else if (p.exit === 'right' && x + p.len > this.level.cols && p.axis === 'h') { side = 'right'; lane = y; }
-    else if (p.exit === 'top' && y < 0 && p.axis === 'v') { side = 'top'; lane = x; }
-    else if (p.exit === 'bottom' && y + p.len > this.level.rows && p.axis === 'v') { side = 'bottom'; lane = x; }
-    return !!side && this.level.gates.some(g => g.side === side && g.lane === lane && g.color.toLowerCase() === p.color.toLowerCase());
+    if (p.axis === 'h' && x < 0) { side = 'left'; lane = y; }
+    else if (p.axis === 'h' && x + p.len > this.level.cols) { side = 'right'; lane = y; }
+    else if (p.axis === 'v' && y < 0) { side = 'top'; lane = x; }
+    else if (p.axis === 'v' && y + p.len > this.level.rows) { side = 'bottom'; lane = x; }
+    return !!side && this.level.gates.some(g =>
+      g.side === side && g.lane === lane && g.color.toLowerCase() === p.color.toLowerCase()
+    );
   }
 
   private collides(p: Piece, x: number, y: number) {
