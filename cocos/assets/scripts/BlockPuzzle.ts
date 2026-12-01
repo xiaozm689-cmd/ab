@@ -88,6 +88,8 @@ export class BlockPuzzle extends Component {
   private controlLabels: Label[] = [];
 
   onLoad() {
+    (window as any).__COLOR_BLOCK_SCENE_READY__ = true;
+    console.info('[ColorBlock] BlockPuzzle onLoad reached');
     if (!this.node.getComponent(UITransform)) this.node.addComponent(UITransform);
     this.graphics = this.node.addComponent(Graphics);
     this.hud = this.makeLabel('Level 1', 25, new Color(30, 75, 130), 0, 0);
