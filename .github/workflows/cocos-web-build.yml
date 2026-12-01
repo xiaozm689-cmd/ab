@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     defaults:
       run:
         shell: pwsh
@@ -35,17 +36,41 @@ jobs:
           "COCOS_CREATOR_EXE=$($creator.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build Web Mobile
+        timeout-minutes: 25
         run: |
           $project = (Resolve-Path './cocos').Path
           $buildDir = Join-Path $project 'build/web-mobile'
           New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
-          $args = @('--project', $project, '--build', 'platform=web-mobile;debug=true;buildPath=./build')
-          $process = Start-Process -FilePath $env:COCOS_CREATOR_EXE -ArgumentList $args -Wait -PassThru
-          if ($process.ExitCode -ne 36) { throw "Cocos Creator build failed with exit code $($process.ExitCode). Expected 36 for success." }
+          $log = Join-Path $env:RUNNER_TEMP 'cocos-build.log'
+          $buildOptions = "platform=web-mobile;debug=true;buildPath=./build;logDest=$log"
+          $args = @('--project', $project, '--build', $buildOptions)
+          $process = Start-Process -FilePath $env:COCOS_CREATOR_EXE -ArgumentList $args -PassThru
+          $deadline = (Get-Date).AddMinutes(20)
+          while (-not $process.HasExited -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 10
+            $process.Refresh()
+          }
+          if (-not $process.HasExited) {
+            taskkill.exe /PID $process.Id /T /F | Out-Null
+            if (Test-Path $log) { Get-Content $log -Tail 200 }
+            throw 'Cocos Creator build exceeded 20 minutes and was terminated. See cocos-build.log artifact.'
+          }
+          if ($process.ExitCode -ne 36) {
+            if (Test-Path $log) { Get-Content $log -Tail 200 }
+            throw "Cocos Creator build failed with exit code $($process.ExitCode). Expected 36 for success."
+          }
           if (-not (Test-Path (Join-Path $buildDir 'index.html'))) {
             Get-ChildItem -Path (Join-Path $project 'build') -Recurse | Select-Object FullName
             throw 'Build completed but build/web-mobile/index.html was not found.'
           }
+
+      - name: Upload Cocos build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cocos-build-log
+          path: ${{ runner.temp }}/cocos-build.log
+          if-no-files-found: warn
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
