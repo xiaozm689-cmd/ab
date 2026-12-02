@@ -114,7 +114,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.footerTop = h - 144;
     this.listBottom = this.footerTop - 8;
     this.listHeight = Math.max(120, this.listBottom - this.listTop);
-    this.rowHeight = 72;
+    this.rowHeight = this.listHeight / 3;
     this.totalListHeight = PROVINCES.length * this.rowHeight;
     this.scrollOffset = Phaser.Math.Clamp(this.scrollOffset, 0, Math.max(0, this.totalListHeight - this.listHeight));
 
@@ -177,45 +177,49 @@ export class LevelSelectScene extends Phaser.Scene {
       const y = this.listTop + i * this.rowHeight - this.scrollOffset;
       if (y + this.rowHeight < this.listTop || y > this.listBottom) continue;
       const selected = this.selectedProvince === item.name;
-      const intensity = item.heat >= 1000 ? 1 : item.heat >= 100 ? 0.65 : item.heat > 0 ? 0.35 : 0;
-      const x = 20, rw = w - 40;
-      // Each province is represented by a simple wooden tabletop; no collectible props.
-      // Festive banquet table: red cloth, gold edging and a central runner.
-      this.listG.fillStyle(0x55231F, 0.22);
-      this.listG.fillRoundedRect(x + 2, y + 8, rw, 54, 12);
-      this.listG.fillStyle(selected ? 0xA92F2B : 0x8F2927, 1);
-      this.listG.fillRoundedRect(x, y, rw, 52, 10);
-      this.listG.lineStyle(2, 0xE8BD70, 1);
-      this.listG.strokeRoundedRect(x + 2, y + 2, rw - 4, 48, 8);
-      this.listG.fillStyle(0xD8A64E, 0.9);
-      this.listG.fillRoundedRect(x + 8, y + 7, rw - 16, 3, 1.5);
-      this.listG.fillStyle(0xD8A64E, 0.5);
-      this.listG.fillRoundedRect(x + 8, y + 42, rw - 16, 2, 1);
+      const d = Math.min(138, w * 0.38, this.rowHeight - 12);
+      const cx = Math.max(d / 2 + 14, w * 0.25);
+      const cy = y + this.rowHeight / 2;
+      // One large round banquet table per province, stacked vertically.
+      this.listG.fillStyle(0x55231F, 0.24);
+      this.listG.fillCircle(cx + 2, cy + 6, d / 2);
+      this.listG.fillStyle(selected ? 0xB83B34 : 0x922D2A, 1);
+      this.listG.fillCircle(cx, cy, d / 2);
+      this.listG.lineStyle(4, 0xE8BD70, 1);
+      this.listG.strokeCircle(cx, cy, d / 2 - 2);
+      this.listG.lineStyle(1, 0xF5D99B, 0.9);
+      this.listG.strokeCircle(cx, cy, d / 2 - 8);
+      this.listG.fillStyle(0xD8A64E, 0.28);
+      this.listG.fillCircle(cx, cy, d * 0.27);
       if (selected) {
-        this.listG.lineStyle(2, 0x3289E8, 1);
-        this.listG.strokeRoundedRect(x, y, rw, 50, 10);
+        this.listG.lineStyle(3, 0x3289E8, 1);
+        this.listG.strokeCircle(cx, cy, d / 2 + 2);
       }
+
       const rankColor = i === 0 ? '#FFE9A8' : i === 1 ? '#E6EDF5' : i === 2 ? '#F3D0A7' : '#FFF8EC';
-      const label = this.add.text(x + 20, y + 25, String(i + 1), {
-        fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold',
-        color: rankColor, stroke: '#704827', strokeThickness: 2
+      const fruitList = (this.provinceFruits[item.name] || []).slice(-6);
+      const fruitLines = fruitList.length > 3
+        ? fruitList.slice(0, 3).map(f => f.emoji).join(' ') + '\\n' + fruitList.slice(3).map(f => f.emoji).join(' ')
+        : fruitList.map(f => f.emoji).join(' ');
+      const fruit = this.add.text(cx, cy, fruitLines || '🍎  🍊', {
+        fontFamily: 'Arial, sans-serif', fontSize: Math.max(15, Math.min(22, d * 0.19)) + 'px',
+        align: 'center', color: '#FFFFFF', lineSpacing: 4
       }).setOrigin(0.5).setDepth(5);
-      const name = this.add.text(x + 48, y + 25, SHORT[item.name] || item.name, {
-        fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold',
-        color: '#FFFFFF', stroke: '#704827', strokeThickness: 2
+      const infoX = cx + d / 2 + 16;
+      const rank = this.add.text(infoX, cy - 23, '第' + (i + 1) + '名', {
+        fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: 'bold',
+        color: rankColor
       }).setOrigin(0, 0.5).setDepth(5);
-      const fruitList = this.provinceFruits[item.name] || [];
-      const fruitText = fruitList.slice(-6).map(f => f.emoji).join(' ');
-      const fruit = this.add.text(x + 124, y + 26, fruitText, {
-        fontFamily: 'Arial, sans-serif', fontSize: '18px',
-        color: '#FFFFFF'
+      const name = this.add.text(infoX, cy, SHORT[item.name] || item.name, {
+        fontFamily: 'Arial, sans-serif', fontSize: '19px', fontStyle: 'bold',
+        color: '#26364A'
       }).setOrigin(0, 0.5).setDepth(5);
-      const heat = this.add.text(x + rw - 15, y + 25, item.heat.toLocaleString('zh-CN') + ' 热度', {
+      const heat = this.add.text(infoX, cy + 25, item.heat.toLocaleString('zh-CN') + ' 热度', {
         fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold',
-        color: '#FFF8E8', stroke: '#704827', strokeThickness: 2
-      }).setOrigin(1, 0.5).setDepth(5);
+        color: '#77879A'
+      }).setOrigin(0, 0.5).setDepth(5);
       this.tableLabels = this.tableLabels || [];
-      this.tableLabels.push(label, name, fruit, heat);
+      this.tableLabels.push(fruit, rank, name, heat);
     }
     this.tableHitX = 12;
     this.tableHitW = w - 24;
