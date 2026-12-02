@@ -4,7 +4,8 @@ const STORAGE = {
   wallet: 'colorblock_heat_wallet',
   provinces: 'colorblock_province_heat',
   fruits: 'colorblock_province_fruits',
-  selected: 'colorblock_selected_province'
+  selected: 'colorblock_selected_province',
+  inventory: 'colorblock_fruit_inventory'
 };
 
 const PROVINCES = [
@@ -35,6 +36,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.dragStartY = null;
     this.dragStartOffset = 0;
     this.didDrag = false;
+    this.selectedFruitIndex = null;
+    this.inventoryHitRects = [];
   }
 
   create() {
@@ -42,6 +45,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.wallet = this.readNumber(STORAGE.wallet, this.testMode ? 100 : 0);
     this.provinceHeat = this.readObject(STORAGE.provinces);
     this.provinceFruits = this.readObject(STORAGE.fruits);
+    this.fruitInventory = this.readArray(STORAGE.inventory);
     this.selectedProvince = localStorage.getItem(STORAGE.selected) || null;
     if (this.testMode && localStorage.getItem(STORAGE.wallet) === null) {
       localStorage.setItem(STORAGE.wallet, String(this.wallet));
@@ -49,7 +53,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.bg = this.add.graphics();
     this.startIconG = this.add.graphics().setDepth(20);
-    this.rewardFruitText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '28px' }).setOrigin(0.5).setDepth(30);
+    this.inventoryG = this.add.graphics().setDepth(25);
+    this.inventoryTexts = [];
+    this.rewardFruitText = null;
     this.startGameHit = null;
     this.headerG = this.add.graphics().setDepth(10);
     this.listG = this.add.graphics().setDepth(2);
@@ -104,6 +110,13 @@ export class LevelSelectScene extends Phaser.Scene {
     catch { return {}; }
   }
 
+  readArray(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch { return []; }
+  }
+
   getRankedProvinces() {
     return PROVINCES.map((name, index) => ({
       name, index, heat: Math.max(0, Number(this.provinceHeat[name] || 0))
@@ -139,11 +152,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.clearTableLabels();
     this.drawTables(w);
+    this.drawFruitInventory(w);
     this.startIconG.clear();
-    let latestFruit = null;
-    try { latestFruit = JSON.parse(localStorage.getItem('colorblock_latest_reward_fruit') || 'null'); } catch { latestFruit = null; }
     const sx = w - 34, sy = 34;
-    this.rewardFruitText?.setText(latestFruit?.emoji || '').setPosition(w - 88, 34).setVisible(!!latestFruit?.emoji);
     this.startIconG.fillStyle(0xFFFFFF, 0.96);
     this.startIconG.fillCircle(sx, sy, 23);
     this.startIconG.lineStyle(2, 0xD9B56D, 1);
@@ -151,6 +162,41 @@ export class LevelSelectScene extends Phaser.Scene {
     this.startIconG.fillStyle(0x2F9B68, 1);
     this.startIconG.fillTriangle(sx - 6, sy - 10, sx - 6, sy + 10, sx + 11, sy);
     this.startGameHit = { x: sx, y: sy, r: 27 };
+  }
+
+  drawFruitInventory(w) {
+    this.inventoryG.clear();
+    this.inventoryTexts.forEach(t => t.destroy());
+    this.inventoryTexts = [];
+    this.inventoryHitRects = [];
+    const maxCols = Math.max(1, Math.floor((w - 112) / 38));
+    const rows = Math.ceil(this.fruitInventory.length / maxCols);
+    this.inventoryBottom = this.fruitInventory.length ? 18 + rows * 38 : 0;
+    this.fruitInventory.forEach((fruit, index) => {
+      const col = index % maxCols;
+      const row = Math.floor(index / maxCols);
+      const x = 20 + col * 38;
+      const y = 30 + row * 38;
+      const selected = this.selectedFruitIndex === index;
+      this.inventoryG.fillStyle(selected ? 0xDCEBFF : 0xFFFFFF, 0.98);
+      this.inventoryG.fillCircle(x, y, 16);
+      this.inventoryG.lineStyle(selected ? 2.5 : 1, selected ? 0x3289E8 : 0xD7DEE8, 1);
+      this.inventoryG.strokeCircle(x, y, 16);
+      const label = this.add.text(x, y, fruit.emoji || '🍎', {
+        fontFamily: 'Arial, sans-serif', fontSize: '23px'
+      }).setOrigin(0.5).setDepth(27);
+      this.inventoryTexts.push(label);
+      this.inventoryHitRects.push({ x, y, r: 19, index });
+    });
+    if (this.fruitInventory.length) {
+      this.inventoryHint = this.inventoryHint || this.add.text(0, 0, '选择水果，再点击桌子放入', {
+        fontFamily: 'Arial, sans-serif', fontSize: '10px', color: '#536174',
+        backgroundColor: '#FFFFFF', padding: { x: 5, y: 2 }
+      }).setDepth(27);
+      this.inventoryHint.setPosition(18, this.inventoryBottom + 2).setVisible(true);
+    } else if (this.inventoryHint) {
+      this.inventoryHint.setVisible(false);
+    }
   }
 
   drawTables(w) {
@@ -241,6 +287,13 @@ export class LevelSelectScene extends Phaser.Scene {
     this.dragStartY = null;
     if (this.didDrag) return;
     const x = pointer.x, y = pointer.y, w = this.scale.width, h = this.scale.height;
+    const fruitHit = this.inventoryHitRects.find(item => Math.hypot(x - item.x, y - item.y) <= item.r);
+    if (fruitHit) {
+      this.selectedFruitIndex = this.selectedFruitIndex === fruitHit.index ? null : fruitHit.index;
+      this.layout();
+      return;
+    }
+    if (y <= this.inventoryBottom + 18 && this.fruitInventory.length) return;
     if (this.startGameHit && Math.hypot(x - this.startGameHit.x, y - this.startGameHit.y) <= this.startGameHit.r) {
       this.scene.start('GameScene', { levelIndex: 0 });
       return;
@@ -249,6 +302,13 @@ export class LevelSelectScene extends Phaser.Scene {
       const index = Math.floor((y - this.listTop + this.scrollOffset) / this.rowHeight);
       const item = this.getRankedProvinces()[index];
       if (item) {
+        if (this.selectedFruitIndex !== null && this.fruitInventory[this.selectedFruitIndex]) {
+          const fruit = this.fruitInventory.splice(this.selectedFruitIndex, 1)[0];
+          this.provinceFruits[item.name] = [...(this.provinceFruits[item.name] || []), fruit];
+          localStorage.setItem(STORAGE.fruits, JSON.stringify(this.provinceFruits));
+          localStorage.setItem(STORAGE.inventory, JSON.stringify(this.fruitInventory));
+          this.selectedFruitIndex = null;
+        }
         this.selectedProvince = item.name;
         localStorage.setItem(STORAGE.selected, item.name);
         this.clearTableLabels();
