@@ -54,6 +54,23 @@ export class GameScene extends Phaser.Scene {
     this.layout();
   }
 
+  update(time, delta) {
+    const blend = 1 - Math.exp(-Math.max(0, delta) / 42);
+    let changed = false;
+    for (const p of this.pieces) {
+      const tx = Number.isFinite(p.visualTargetX) ? p.visualTargetX : p.x;
+      const ty = Number.isFinite(p.visualTargetY) ? p.visualTargetY : p.y;
+      const rx = Number.isFinite(p.renderX) ? p.renderX : p.x;
+      const ry = Number.isFinite(p.renderY) ? p.renderY : p.y;
+      const nx = rx + (tx - rx) * blend;
+      const ny = ry + (ty - ry) * blend;
+      if (Math.abs(nx - rx) > 0.0005 || Math.abs(ny - ry) > 0.0005) changed = true;
+      p.renderX = Math.abs(tx - nx) < 0.002 ? tx : nx;
+      p.renderY = Math.abs(ty - ny) < 0.002 ? ty : ny;
+    }
+    if (changed) this.draw();
+  }
+
   loadLevel(index) {
     this.levelIndex = index;
     const source = LEVELS[index];
@@ -317,6 +334,7 @@ export class GameScene extends Phaser.Scene {
     const targetX = this.selected.x + (primary === 'x' ? cells : 0);
     const targetY = this.selected.y + (primary === 'y' ? cells : 0);
     const moved = this.moveSelected(targetX, targetY);
+    let acceptedMove = moved;
     if (moved) {
       if (primary === 'x') this.dragPointer.x += cells * dragStep;
       else this.dragPointer.y += cells * dragStep;
@@ -329,10 +347,24 @@ export class GameScene extends Phaser.Scene {
           ? this.moveSelected(this.selected.x, this.selected.y + sideCells)
           : this.moveSelected(this.selected.x + sideCells, this.selected.y);
         if (sideMoved) {
+          acceptedMove = true;
           if (primary === 'x') this.dragPointer.y += sideCells * dragStep;
           else this.dragPointer.x += sideCells * dragStep;
           this.dragAxis = primary === 'x' ? 'y' : 'x';
         }
+      }
+    }
+    if (this.selected) {
+      const p = this.selected;
+      if (acceptedMove && this.dragAxis === 'x') {
+        p.visualTargetX = p.x + Phaser.Math.Clamp((pointer.x - this.dragPointer.x) / this.cell, -0.42, 0.42);
+        p.visualTargetY = p.y;
+      } else if (acceptedMove && this.dragAxis === 'y') {
+        p.visualTargetX = p.x;
+        p.visualTargetY = p.y + Phaser.Math.Clamp((pointer.y - this.dragPointer.y) / this.cell, -0.42, 0.42);
+      } else {
+        p.visualTargetX = p.x;
+        p.visualTargetY = p.y;
       }
     }
     this.draw();
@@ -499,24 +531,13 @@ export class GameScene extends Phaser.Scene {
         this.bumpPiece(p, sx, sy);
         break;
       }
-      const fromX = Number.isFinite(p.renderX) ? p.renderX : p.x;
-      const fromY = Number.isFinite(p.renderY) ? p.renderY : p.y;
+      if (!Number.isFinite(p.renderX)) p.renderX = p.x;
+      if (!Number.isFinite(p.renderY)) p.renderY = p.y;
       p.x = nx;
       p.y = ny;
+      p.visualTargetX = nx;
+      p.visualTargetY = ny;
       movedAny = true;
-
-      // Smoothly settle each grid step instead of snapping the block instantly.
-      if (this.tweens) this.tweens.killTweensOf(p);
-      p.renderX = fromX;
-      p.renderY = fromY;
-      this.tweens.add({
-        targets: p,
-        renderX: nx,
-        renderY: ny,
-        duration: 105,
-        ease: 'Cubic.easeOut',
-        onUpdate: () => this.draw()
-      });
 
       // The moment the block starts entering its matching gate, pull it in.
       // It does not need to travel all the way beyond the board.
@@ -530,12 +551,8 @@ export class GameScene extends Phaser.Scene {
 
   settlePiece(p) {
     if (!p) return;
-    this.tweens.killTweensOf(p);
-    const fromX = Number.isFinite(p.renderX) ? p.renderX : p.x;
-    const fromY = Number.isFinite(p.renderY) ? p.renderY : p.y;
-    p.renderX = fromX;
-    p.renderY = fromY;
-    this.tweens.add({ targets: p, renderX: p.x, renderY: p.y, duration: 80, ease: 'Back.easeOut', onUpdate: () => this.draw() });
+    p.visualTargetX = p.x;
+    p.visualTargetY = p.y;
   }
 
   bumpPiece(p, dx, dy) {
