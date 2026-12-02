@@ -121,32 +121,6 @@ export class LevelSelectScene extends Phaser.Scene {
     return id;
   }
 
-  async detectHomeProvinceOnEntry() {
-    if (!navigator.geolocation) {
-      this.showLocationFailure();
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(async position => {
-      try {
-        const { latitude, longitude } = position.coords;
-        const response = await fetch(
-          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`
-        );
-        if (!response.ok) throw new Error('reverse geocode failed');
-        const data = await response.json();
-        const province = this.resolveProvince(data);
-        if (!province) throw new Error('province not recognized');
-        this.homeProvince = province;
-        this.locatedProvince = province;
-        localStorage.setItem(STORAGE.homeProvince, province);
-      } catch (error) {
-        this.showLocationFailure();
-      }
-    }, () => this.showLocationFailure(), {
-      enableHighAccuracy: false, timeout: 12000, maximumAge: 300000
-    });
-  }
-
   readNumber(key, fallback = 0) {
     const n = Number(localStorage.getItem(key));
     return Number.isFinite(n) && n >= 0 ? n : fallback;
