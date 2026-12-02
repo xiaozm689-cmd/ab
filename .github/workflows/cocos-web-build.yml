@@ -83,7 +83,7 @@ jobs:
           if (-not $html.Contains($needle)) { throw 'Could not find Cocos polyfills script tag for diagnostic injection.' }
           $inlineDiagnostic = '<script>' + [Environment]::NewLine + $debugScript + [Environment]::NewLine + '</script>' + [Environment]::NewLine
           $html = $html.Replace($needle, $inlineDiagnostic + $needle)
-          if (-not $html.Contains('诊断脚本已加载')) { throw 'Startup diagnostic injection verification failed.' }
+          if (-not $html.Contains('Color Block 持续诊断')) { throw 'Startup diagnostic injection verification failed.' }
           Set-Content -Path $indexPath -Value $html -Encoding utf8
 
       - name: Upload Cocos build log
