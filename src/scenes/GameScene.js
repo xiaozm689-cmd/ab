@@ -142,7 +142,7 @@ export class GameScene extends Phaser.Scene {
     this.buttonY = h - 88;
     this.buttons = [
       { x: w / 2 - 82, label: '重置', action: 'reset' },
-      { x: w / 2 + 82, label: this.levelIndex < LEVELS.length - 1 ? '下一关' : '完成', action: 'next' }
+      { x: w / 2 + 82, label: this.levelIndex < LEVELS.length - 1 ? '下一关' : '再来一轮', action: 'next' }
     ];
     this.draw();
   }
@@ -277,8 +277,8 @@ export class GameScene extends Phaser.Scene {
   onDown(pointer) {
     if (pointer.y > this.buttonY - 28 && pointer.y < this.buttonY + 28) {
       const button = this.buttons.find(b => Math.abs(pointer.x - b.x) < 60);
-      if (button?.action === 'reset') this.loadLevel(this.levelIndex);
-      else if (button?.action === 'next' && this.completed && this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+      if (button?.action === 'reset') this.loadLevel(0);
+      else if (button?.action === 'next' && this.completed) this.loadLevel((this.levelIndex + 1) % LEVELS.length);
       return;
     }
     if (this.completed) return;
@@ -312,7 +312,7 @@ export class GameScene extends Phaser.Scene {
       this.moves++;
       if (this.pieces.length === 0) {
         this.completed = true;
-        this.message.setText(this.levelIndex === LEVELS.length - 1 ? '全部通关！' : '关卡完成！点击「下一关」继续');
+        this.message.setText(this.levelIndex === LEVELS.length - 1 ? '本轮完成！点击「再来一轮」从第一关开始' : '关卡完成！点击「下一关」继续');
       } else {
         this.message.setText('漂亮！继续清除其他积木');
       }
