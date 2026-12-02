@@ -88,10 +88,14 @@ export class BlockPuzzle extends Component {
   private controlLabels: Label[] = [];
 
   onLoad() {
+    (window as any).__COLOR_BLOCK_STAGE__ = 'onLoad entered';
+    (window as any).__COLOR_BLOCK_UPDATE_COUNT__ = 0;
+    (window as any).__COLOR_BLOCK_DRAW_COUNT__ = 0;
     (window as any).__COLOR_BLOCK_SCENE_READY__ = true;
     console.info('[ColorBlock] BlockPuzzle onLoad reached');
     if (!this.node.getComponent(UITransform)) this.node.addComponent(UITransform);
     this.graphics = this.node.addComponent(Graphics);
+    (window as any).__COLOR_BLOCK_STAGE__ = 'Graphics component added';
     this.hud = this.makeLabel('Level 1', 25, new Color(30, 75, 130), 0, 0);
     this.status = this.makeLabel('', 18, new Color(50, 80, 115), 0, -38);
     this.controlLabels = [
@@ -107,6 +111,7 @@ export class BlockPuzzle extends Component {
     input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
     input.on(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
     this.loadLevel(0);
+    (window as any).__COLOR_BLOCK_STAGE__ = 'loadLevel(0) completed';
   }
 
   onDestroy() {
@@ -120,6 +125,7 @@ export class BlockPuzzle extends Component {
   }
 
   update(dt: number) {
+    (window as any).__COLOR_BLOCK_UPDATE_COUNT__ = ((window as any).__COLOR_BLOCK_UPDATE_COUNT__ || 0) + 1;
     if (this.paused || this.pieces.length === 0) return;
     this.timer = Math.max(0, this.timer - dt);
     this.status.string = this.paused ? 'PAUSED' : 'Time  ' + this.formatTime(this.timer);
@@ -242,6 +248,8 @@ export class BlockPuzzle extends Component {
     for (const p of this.pieces) this.drawPiece(p, p === this.selected);
     this.drawGates();
     this.drawControls();
+    (window as any).__COLOR_BLOCK_DRAW_COUNT__ = ((window as any).__COLOR_BLOCK_DRAW_COUNT__ || 0) + 1;
+    (window as any).__COLOR_BLOCK_STAGE__ = 'draw completed';
   }
 
   private drawPiece(p: Piece, selected: boolean) {
