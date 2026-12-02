@@ -1,310 +1,313 @@
-[
-  {
-    "cols": 6,
-    "rows": 6,
-    "gates": [
-      {
-        "side": "top",
-        "lane": 2,
-        "length": 2,
-        "color": "#F05263"
-      },
-      {
-        "side": "left",
-        "lane": 0,
-        "length": 2,
-        "color": "#3289E8"
-      },
-      {
-        "side": "right",
-        "lane": 0,
-        "length": 2,
-        "color": "#32B978"
-      }
-    ],
-    "pieces": [
-      {
-        "id": "domino-2-0",
-        "color": "#3289E8",
-        "x": 2,
-        "y": 0,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-0",
-        "color": "#32B978",
-        "x": 4,
-        "y": 0,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-2-1",
-        "color": "#3289E8",
-        "x": 2,
-        "y": 1,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-1",
-        "color": "#32B978",
-        "x": 4,
-        "y": 1,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-2",
-        "color": "#3289E8",
-        "x": 0,
-        "y": 2,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "square-2-2",
-        "color": "#32B978",
-        "x": 2,
-        "y": 2,
-        "shape": "square",
-        "size": 2
-      },
-      {
-        "id": "domino-4-2",
-        "color": "#F05263",
-        "x": 4,
-        "y": 2,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-3",
-        "color": "#3289E8",
-        "x": 0,
-        "y": 3,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-3",
-        "color": "#F05263",
-        "x": 4,
-        "y": 3,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-4",
-        "color": "#32B978",
-        "x": 0,
-        "y": 4,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-2-4",
-        "color": "#F05263",
-        "x": 2,
-        "y": 4,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-4",
-        "color": "#3289E8",
-        "x": 4,
-        "y": 4,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-5",
-        "color": "#32B978",
-        "x": 0,
-        "y": 5,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-2-5",
-        "color": "#F05263",
-        "x": 2,
-        "y": 5,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-5",
-        "color": "#3289E8",
-        "x": 4,
-        "y": 5,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "square-0-0",
-        "color": "#F05263",
-        "x": 0,
-        "y": 0,
-        "shape": "square",
-        "size": 2
-      }
-    ]
-  },
-  {
-    "cols": 6,
-    "rows": 6,
-    "gates": [
-      {
-        "side": "top",
-        "lane": 2,
-        "length": 2,
-        "color": "#F05263"
-      },
-      {
-        "side": "left",
-        "lane": 0,
-        "length": 2,
-        "color": "#3289E8"
-      },
-      {
-        "side": "right",
-        "lane": 0,
-        "length": 2,
-        "color": "#32B978"
-      }
-    ],
-    "pieces": [
-      {
-        "id": "domino-2-0",
-        "color": "#3289E8",
-        "x": 2,
-        "y": 0,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-0",
-        "color": "#32B978",
-        "x": 4,
-        "y": 0,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-2-1",
-        "color": "#3289E8",
-        "x": 2,
-        "y": 1,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-1",
-        "color": "#32B978",
-        "x": 4,
-        "y": 1,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-2",
-        "color": "#3289E8",
-        "x": 0,
-        "y": 2,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "square-2-2",
-        "color": "#32B978",
-        "x": 2,
-        "y": 2,
-        "shape": "square",
-        "size": 2
-      },
-      {
-        "id": "domino-4-2",
-        "color": "#F05263",
-        "x": 4,
-        "y": 2,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-3",
-        "color": "#3289E8",
-        "x": 0,
-        "y": 3,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-3",
-        "color": "#F05263",
-        "x": 4,
-        "y": 3,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-4",
-        "color": "#32B978",
-        "x": 0,
-        "y": 4,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-2-4",
-        "color": "#F05263",
-        "x": 2,
-        "y": 4,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-4",
-        "color": "#3289E8",
-        "x": 4,
-        "y": 4,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-0-5",
-        "color": "#32B978",
-        "x": 0,
-        "y": 5,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-2-5",
-        "color": "#F05263",
-        "x": 2,
-        "y": 5,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "domino-4-5",
-        "color": "#3289E8",
-        "x": 4,
-        "y": 5,
-        "len": 2,
-        "axis": "h"
-      },
-      {
-        "id": "square-0-0",
-        "color": "#F05263",
-        "x": 0,
-        "y": 0,
-        "shape": "square",
-        "size": 2
-      }
-    ]
-  }
-]
+{
+  "totalLevels": 2,
+  "levels": [
+    {
+      "cols": 6,
+      "rows": 6,
+      "gates": [
+        {
+          "side": "top",
+          "lane": 2,
+          "length": 2,
+          "color": "#F05263"
+        },
+        {
+          "side": "left",
+          "lane": 0,
+          "length": 2,
+          "color": "#3289E8"
+        },
+        {
+          "side": "right",
+          "lane": 0,
+          "length": 2,
+          "color": "#32B978"
+        }
+      ],
+      "pieces": [
+        {
+          "id": "domino-2-0",
+          "color": "#3289E8",
+          "x": 2,
+          "y": 0,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-0",
+          "color": "#32B978",
+          "x": 4,
+          "y": 0,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-2-1",
+          "color": "#3289E8",
+          "x": 2,
+          "y": 1,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-1",
+          "color": "#32B978",
+          "x": 4,
+          "y": 1,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-2",
+          "color": "#3289E8",
+          "x": 0,
+          "y": 2,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "square-2-2",
+          "color": "#32B978",
+          "x": 2,
+          "y": 2,
+          "shape": "square",
+          "size": 2
+        },
+        {
+          "id": "domino-4-2",
+          "color": "#F05263",
+          "x": 4,
+          "y": 2,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-3",
+          "color": "#3289E8",
+          "x": 0,
+          "y": 3,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-3",
+          "color": "#F05263",
+          "x": 4,
+          "y": 3,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-4",
+          "color": "#32B978",
+          "x": 0,
+          "y": 4,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-2-4",
+          "color": "#F05263",
+          "x": 2,
+          "y": 4,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-4",
+          "color": "#3289E8",
+          "x": 4,
+          "y": 4,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-5",
+          "color": "#32B978",
+          "x": 0,
+          "y": 5,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-2-5",
+          "color": "#F05263",
+          "x": 2,
+          "y": 5,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-5",
+          "color": "#3289E8",
+          "x": 4,
+          "y": 5,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "square-0-0",
+          "color": "#F05263",
+          "x": 0,
+          "y": 0,
+          "shape": "square",
+          "size": 2
+        }
+      ]
+    },
+    {
+      "cols": 6,
+      "rows": 6,
+      "gates": [
+        {
+          "side": "top",
+          "lane": 2,
+          "length": 2,
+          "color": "#F05263"
+        },
+        {
+          "side": "left",
+          "lane": 0,
+          "length": 2,
+          "color": "#3289E8"
+        },
+        {
+          "side": "right",
+          "lane": 0,
+          "length": 2,
+          "color": "#32B978"
+        }
+      ],
+      "pieces": [
+        {
+          "id": "domino-2-0",
+          "color": "#3289E8",
+          "x": 2,
+          "y": 0,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-0",
+          "color": "#32B978",
+          "x": 4,
+          "y": 0,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-2-1",
+          "color": "#3289E8",
+          "x": 2,
+          "y": 1,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-1",
+          "color": "#32B978",
+          "x": 4,
+          "y": 1,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-2",
+          "color": "#3289E8",
+          "x": 0,
+          "y": 2,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "square-2-2",
+          "color": "#32B978",
+          "x": 2,
+          "y": 2,
+          "shape": "square",
+          "size": 2
+        },
+        {
+          "id": "domino-4-2",
+          "color": "#F05263",
+          "x": 4,
+          "y": 2,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-3",
+          "color": "#3289E8",
+          "x": 0,
+          "y": 3,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-3",
+          "color": "#F05263",
+          "x": 4,
+          "y": 3,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-4",
+          "color": "#32B978",
+          "x": 0,
+          "y": 4,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-2-4",
+          "color": "#F05263",
+          "x": 2,
+          "y": 4,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-4",
+          "color": "#3289E8",
+          "x": 4,
+          "y": 4,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-0-5",
+          "color": "#32B978",
+          "x": 0,
+          "y": 5,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-2-5",
+          "color": "#F05263",
+          "x": 2,
+          "y": 5,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "domino-4-5",
+          "color": "#3289E8",
+          "x": 4,
+          "y": 5,
+          "len": 2,
+          "axis": "h"
+        },
+        {
+          "id": "square-0-0",
+          "color": "#F05263",
+          "x": 0,
+          "y": 0,
+          "shape": "square",
+          "size": 2
+        }
+      ]
+    }
+  ]
+}
