@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { vibrateShort } from '../platform/runtime.js';
+import { vibrateShort, playPop } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
 import LEVELS from '../data/levels.json';
 
@@ -19,6 +19,8 @@ export class GameScene extends Phaser.Scene {
     this.dragStart = null;
     this.completed = false;
     this.g = null;
+    this.combo = 0;
+    this.lastConsumeAt = 0;
   }
 
   create() {
@@ -62,6 +64,10 @@ export class GameScene extends Phaser.Scene {
     this.moves = 0;
     this.selected = null;
     this.dragStart = null;
+    this.dragPointer = null;
+    this.dragAxis = null;
+    this.combo = 0;
+    this.lastConsumeAt = 0;
     this.completed = false;
     this.message.setText('上下左右拖动方块，让它从同色出口离开');
     this.layout();
@@ -279,6 +285,7 @@ export class GameScene extends Phaser.Scene {
     this.dragStart = { px: piece.x, py: piece.y };
     // Track the latest pointer position so a single drag can change direction.
     this.dragPointer = { x: pointer.x, y: pointer.y };
+    this.dragAxis = null;
     this.draw();
   }
 
@@ -286,23 +293,40 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer || !pointer.isDown) return;
     const dx = pointer.x - this.dragPointer.x;
     const dy = pointer.y - this.dragPointer.y;
+    const dragStep = this.cell * 0.56;
+    const absX = Math.abs(dx), absY = Math.abs(dy);
+    if (Math.max(absX, absY) < dragStep) return;
 
-    // Move incrementally from the current position instead of recalculating
-    // from the drag origin. This lets the player bend around blocks in one drag.
-    // A little less than one cell of finger travel is enough to move a
-    // block. This reduces the stiff, "must drag exactly one full tile" feel.
-    const dragStep = this.cell * 0.72;
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      const cells = Math.trunc(dx / dragStep);
-      if (cells !== 0) {
-        this.moveSelected(this.selected.x + cells, this.selected.y);
-        this.dragPointer.x += cells * dragStep;
-      }
-    } else {
-      const cells = Math.trunc(dy / dragStep);
-      if (cells !== 0) {
-        this.moveSelected(this.selected.x, this.selected.y + cells);
-        this.dragPointer.y += cells * dragStep;
+    // Lock the dominant axis briefly to prevent diagonal jitter, but allow
+    // a natural turn as soon as the finger clearly changes direction.
+    if (!this.dragAxis || Math.max(absX, absY) > this.cell * 0.85) {
+      this.dragAxis = absX >= absY ? 'x' : 'y';
+    }
+    const primary = this.dragAxis;
+    const primaryDelta = primary === 'x' ? dx : dy;
+    const secondaryDelta = primary === 'x' ? dy : dx;
+    const cells = Math.trunc(primaryDelta / dragStep);
+    if (!cells) return;
+
+    const targetX = this.selected.x + (primary === 'x' ? cells : 0);
+    const targetY = this.selected.y + (primary === 'y' ? cells : 0);
+    const moved = this.moveSelected(targetX, targetY);
+    if (moved) {
+      if (primary === 'x') this.dragPointer.x += cells * dragStep;
+      else this.dragPointer.y += cells * dragStep;
+    } else if (Math.abs(secondaryDelta) >= this.cell * 0.3) {
+      // Corner forgiveness: if the main direction is blocked, accept a
+      // meaningful perpendicular swipe instead of making the player restart.
+      const sideCells = Math.trunc(secondaryDelta / dragStep);
+      if (sideCells) {
+        const sideMoved = primary === 'x'
+          ? this.moveSelected(this.selected.x, this.selected.y + sideCells)
+          : this.moveSelected(this.selected.x + sideCells, this.selected.y);
+        if (sideMoved) {
+          if (primary === 'x') this.dragPointer.y += sideCells * dragStep;
+          else this.dragPointer.x += sideCells * dragStep;
+          this.dragAxis = primary === 'x' ? 'y' : 'x';
+        }
       }
     }
     this.draw();
@@ -314,6 +338,9 @@ export class GameScene extends Phaser.Scene {
     const start = this.dragStart;
     this.selected = null;
     this.dragStart = null;
+    this.dragPointer = null;
+    this.dragAxis = null;
+    this.settlePiece(piece);
     if (this.isAtExit(piece)) {
       const { w, h } = this.pieceSize(piece);
       const side = piece.x + w <= 0 ? 'left'
@@ -383,6 +410,10 @@ export class GameScene extends Phaser.Scene {
 
     this.pieces = this.pieces.filter(piece => piece.id !== p.id);
     this.moves++;
+    const now = this.time.now;
+    this.combo = now - this.lastConsumeAt < 1800 ? this.combo + 1 : 1;
+    this.lastConsumeAt = now;
+    playPop(1 + Math.min(8, this.combo - 1) * 0.055);
     const unlockedNextGate = this.level.sequentialGates && this.level.gates.length > 0;
     if (unlockedNextGate) this.gateStage = (this.gateStage + 1) % this.level.gates.length;
     if (this.pieces.length === 0) {
@@ -396,6 +427,7 @@ export class GameScene extends Phaser.Scene {
       this.message.setText('漂亮！方块被出口吸入了');
     }
     vibrateShort();
+    this.emitGateBurst(startX, startY, color, side);
     this.draw();
 
     this.tweens.add({
@@ -405,7 +437,7 @@ export class GameScene extends Phaser.Scene {
       scaleX: 0.08,
       scaleY: 0.08,
       alpha: 0,
-      duration: 190,
+      duration: 230,
       ease: 'Cubic.easeIn',
       onComplete: () => {
         visual.destroy();
@@ -426,6 +458,8 @@ export class GameScene extends Phaser.Scene {
 
   moveSelected(targetX, targetY) {
     const p = this.selected;
+    if (!p) return false;
+    let movedAny = false;
     const others = this.pieces.filter(other => other !== p);
     let dx = targetX - p.x, dy = targetY - p.y;
     if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
@@ -455,11 +489,15 @@ export class GameScene extends Phaser.Scene {
           break;
         }
       }
-      if (blocked) break;
+      if (blocked) {
+        this.bumpPiece(p, sx, sy);
+        break;
+      }
       const fromX = Number.isFinite(p.renderX) ? p.renderX : p.x;
       const fromY = Number.isFinite(p.renderY) ? p.renderY : p.y;
       p.x = nx;
       p.y = ny;
+      movedAny = true;
 
       // Smoothly settle each grid step instead of snapping the block instantly.
       if (this.tweens) this.tweens.killTweensOf(p);
@@ -469,8 +507,8 @@ export class GameScene extends Phaser.Scene {
         targets: p,
         renderX: nx,
         renderY: ny,
-        duration: 62,
-        ease: 'Quad.easeOut',
+        duration: 105,
+        ease: 'Cubic.easeOut',
         onUpdate: () => this.draw()
       });
 
@@ -478,7 +516,39 @@ export class GameScene extends Phaser.Scene {
       // It does not need to travel all the way beyond the board.
       if (side) {
         this.consumePieceAtGate(p, side);
-        return;
+        return true;
       }
     }
-  }}
+    return movedAny;
+  }
+
+  settlePiece(p) {
+    if (!p) return;
+    this.tweens.killTweensOf(p);
+    const fromX = Number.isFinite(p.renderX) ? p.renderX : p.x;
+    const fromY = Number.isFinite(p.renderY) ? p.renderY : p.y;
+    p.renderX = fromX;
+    p.renderY = fromY;
+    this.tweens.add({ targets: p, renderX: p.x, renderY: p.y, duration: 80, ease: 'Back.easeOut', onUpdate: () => this.draw() });
+  }
+
+  bumpPiece(p, dx, dy) {
+    if (!p) return;
+    this.tweens.killTweensOf(p, 'squashX');
+    p.squashX = dx ? 0.94 : 1.04;
+    p.squashY = dy ? 0.94 : 1.04;
+    this.tweens.add({ targets: p, squashX: 1, squashY: 1, duration: 115, ease: 'Back.easeOut', onUpdate: () => this.draw() });
+    vibrateShort();
+  }
+
+  emitGateBurst(x, y, color, side) {
+    const vectors = side === 'left' || side === 'right'
+      ? [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]
+      : [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+    for (const [vx, vy] of vectors) {
+      const particle = this.add.circle(x, y, Phaser.Math.Between(2, 4), color, 0.95).setDepth(30);
+      const distance = Phaser.Math.Between(12, 26);
+      this.tweens.add({ targets: particle, x: x + vx * distance, y: y + vy * distance, alpha: 0, scale: 0.2, duration: 260, ease: 'Cubic.easeOut', onComplete: () => particle.destroy() });
+    }
+  }
+}
