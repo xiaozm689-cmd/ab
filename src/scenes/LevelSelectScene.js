@@ -13,6 +13,9 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create() {
+    this.input.enabled = true;
+    this.cardZones = [];
+    this.cardTexts = [];
     this.g = this.add.graphics();
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
       fontFamily: T.family, fontSize: T.titleSize, fontStyle: 'bold',
@@ -25,6 +28,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.hint = this.add.text(0, 0, '选择一个关卡开始挑战', {
       fontFamily: T.family, fontSize: T.messageSize, color: C.messageText
     }).setOrigin(0.5);
+    this.scale.off('resize', this.layout, this);
     this.scale.on('resize', this.layout, this);
     this.layout();
   }
@@ -86,7 +90,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
       if (enabled) {
         const zone = this.add.zone(x, y, cardW, cardH).setInteractive({ useHandCursor: true });
-        zone.on('pointerdown', () => this.scene.start('GameScene', { levelIndex: n === 10 ? 4 : n - 1 }));
+        zone.on('pointerup', () => this.scene.start('GameScene', { levelIndex: n === 10 ? 4 : n - 1 }));
         this.cardZones.push(zone);
       }
     }
