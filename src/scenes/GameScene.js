@@ -374,12 +374,13 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < count; i++) {
       const nx = x + stepX, ny = y + stepY;
       let exit = null;
-      // A matching block is consumed as soon as its leading edge enters
-      // the gate, not after the whole block has cleared the board.
-      if (dx < 0 && nx < 0) exit = 'left';
-      else if (dx > 0 && nx + w > this.level.cols) exit = 'right';
-      else if (dy < 0 && ny < 0) exit = 'top';
-      else if (dy > 0 && ny + h > this.level.rows) exit = 'bottom';
+      // Detect the gate from the candidate bounds, not only the current
+      // pointer direction. This keeps gate detection active while the
+      // player adjusts alignment after a small initial wall penetration.
+      if (nx < 0) exit = 'left';
+      else if (nx + w > this.level.cols) exit = 'right';
+      else if (ny < 0) exit = 'top';
+      else if (ny + h > this.level.rows) exit = 'bottom';
 
       if (exit) {
         const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
