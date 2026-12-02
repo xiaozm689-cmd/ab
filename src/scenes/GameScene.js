@@ -322,16 +322,16 @@ export class GameScene extends Phaser.Scene {
   onMove(pointer) {
     if (this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
     const p = this.selected;
-    const previous = this.lastDragPointer || { x: pointer.x, y: pointer.y };
-    const dx = (pointer.x - previous.x) / this.cell;
-    const dy = (pointer.y - previous.y) / this.cell;
     this.lastDragPointer = { x: pointer.x, y: pointer.y };
 
-    // Free pixel-space dragging, swept in small increments so the piece
-    // cannot tunnel through walls, other blocks, or fixed obstacles.
+    // Recompute the desired position from the drag's absolute pointer offset.
+    // If a collision stopped the block, moving back into a free path lets it
+    // catch up to the finger instead of losing the blocked pointer movement.
+    const desiredX = this.dragStart.px + (pointer.x - this.dragStart.pointerX) / this.cell;
+    const desiredY = this.dragStart.py + (pointer.y - this.dragStart.pointerY) / this.cell;
     const currentX = Number.isFinite(p.visualTargetX) ? p.visualTargetX : p.x;
     const currentY = Number.isFinite(p.visualTargetY) ? p.visualTargetY : p.y;
-    const moved = this.applyFreeDragAxis(p, currentX, currentY, dx, dy);
+    const moved = this.applyFreeDragAxis(p, currentX, currentY, desiredX - currentX, desiredY - currentY);
     if (moved?.exit) {
       p.x = moved.x; p.y = moved.y;
       this.consumePieceAtGate(p, moved.exit);
@@ -361,13 +361,13 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < count; i++) {
       const nx = x + stepX, ny = y + stepY;
       let exit = null;
-      if (nx + w < 0) exit = 'left';
-      else if (nx > this.level.cols) exit = 'right';
-      else if (ny + h < 0) exit = 'top';
-      else if (ny > this.level.rows) exit = 'bottom';
+      // A matching block is consumed as soon as its leading edge enters
+      // the gate, not after the whole block has cleared the board.
+      if (dx < 0 && nx < 0) exit = 'left';
+      else if (dx > 0 && nx + w > this.level.cols) exit = 'right';
+      else if (dy < 0 && ny < 0) exit = 'top';
+      else if (dy > 0 && ny + h > this.level.rows) exit = 'bottom';
 
-      // Trigger immediately once the whole piece clears the rim through a
-      // matching gate whose full opening covers the piece's complete span.
       if (exit) {
         const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
         const laneEnd = exit === 'left' || exit === 'right' ? ny + h : nx + w;
@@ -388,8 +388,13 @@ export class GameScene extends Phaser.Scene {
       const blocked = blockers.some(other => {
         const size = other.shape === 'square'
           ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
-        return nx < other.x + size.w - 0.001 && nx + w > other.x + 0.001 &&
-          ny < other.y + size.h - 0.001 && ny + h > other.y + 0.001;
+        // Permit a tiny visual edge probe into every blocker, including
+        // other movable pieces; deeper overlap remains a hard collision.
+        const edgeBleed = 0.12;
+        return nx < other.x + size.w - edgeBleed &&
+          nx + w > other.x + edgeBleed &&
+          ny < other.y + size.h - edgeBleed &&
+          ny + h > other.y + edgeBleed;
       });
       if (blocked) break;
       x = nx;
@@ -405,11 +410,11 @@ export class GameScene extends Phaser.Scene {
     // Include the final pointer position in case pointerup arrived without
     // a matching pointermove event.
     if (Number.isFinite(pointer?.x) && Number.isFinite(pointer?.y) && this.lastDragPointer) {
-      const finalDx = (pointer.x - this.lastDragPointer.x) / this.cell;
-      const finalDy = (pointer.y - this.lastDragPointer.y) / this.cell;
+      const desiredX = start.px + (pointer.x - start.pointerX) / this.cell;
+      const desiredY = start.py + (pointer.y - start.pointerY) / this.cell;
       const fx = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
       const fy = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
-      const moved = this.applyFreeDragAxis(piece, fx, fy, finalDx, finalDy);
+      const moved = this.applyFreeDragAxis(piece, fx, fy, desiredX - fx, desiredY - fy);
       if (moved.exit) {
         piece.x = moved.x; piece.y = moved.y;
         this.consumePieceAtGate(piece, moved.exit);
