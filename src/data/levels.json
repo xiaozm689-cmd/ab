@@ -462,6 +462,152 @@
     ]
   },
   {
+    "levelNumber": 4,
+    "cols": 6,
+    "rows": 6,
+    "gates": [
+      {
+        "side": "left",
+        "lane": 2,
+        "length": 2,
+        "color": "#3289E8"
+      },
+      {
+        "side": "right",
+        "lane": 2,
+        "length": 2,
+        "color": "#32B978"
+      },
+      {
+        "side": "bottom",
+        "lane": 4,
+        "length": 2,
+        "color": "#F05263"
+      }
+    ],
+    "obstacles": [
+      {
+        "id": "wall-a",
+        "x": 0,
+        "y": 0,
+        "shape": "square",
+        "size": 2
+      },
+      {
+        "id": "wall-b",
+        "x": 4,
+        "y": 0,
+        "shape": "square",
+        "size": 2
+      },
+      {
+        "id": "wall-c",
+        "x": 2,
+        "y": 4,
+        "shape": "square",
+        "size": 2
+      }
+    ],
+    "pieces": [
+      {
+        "id": "d-top-a",
+        "color": "#F05263",
+        "x": 2,
+        "y": 0,
+        "len": 2,
+        "axis": "v"
+      },
+      {
+        "id": "d-top-b",
+        "color": "#3289E8",
+        "x": 3,
+        "y": 0,
+        "len": 2,
+        "axis": "v"
+      },
+      {
+        "id": "d-r2-a",
+        "color": "#3289E8",
+        "x": 0,
+        "y": 2,
+        "len": 2,
+        "axis": "h"
+      },
+      {
+        "id": "d-r2-b",
+        "color": "#32B978",
+        "x": 2,
+        "y": 2,
+        "len": 2,
+        "axis": "h"
+      },
+      {
+        "id": "d-r2-c",
+        "color": "#F05263",
+        "x": 4,
+        "y": 2,
+        "len": 2,
+        "axis": "h"
+      },
+      {
+        "id": "d-r3-a",
+        "color": "#32B978",
+        "x": 0,
+        "y": 3,
+        "len": 2,
+        "axis": "h"
+      },
+      {
+        "id": "d-r3-b",
+        "color": "#F05263",
+        "x": 2,
+        "y": 3,
+        "len": 2,
+        "axis": "h"
+      },
+      {
+        "id": "d-r3-c",
+        "color": "#3289E8",
+        "x": 4,
+        "y": 3,
+        "len": 2,
+        "axis": "h"
+      },
+      {
+        "id": "d-bot-a",
+        "color": "#3289E8",
+        "x": 0,
+        "y": 4,
+        "len": 2,
+        "axis": "v"
+      },
+      {
+        "id": "d-bot-b",
+        "color": "#32B978",
+        "x": 1,
+        "y": 4,
+        "len": 2,
+        "axis": "v"
+      },
+      {
+        "id": "d-bot-c",
+        "color": "#F05263",
+        "x": 4,
+        "y": 4,
+        "len": 2,
+        "axis": "v"
+      },
+      {
+        "id": "d-bot-d",
+        "color": "#3289E8",
+        "x": 5,
+        "y": 4,
+        "len": 2,
+        "axis": "v"
+      }
+    ]
+  },
+  {
     "cols": 6,
     "rows": 6,
     "gates": [
