@@ -487,12 +487,42 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: shard, x: x + Math.cos(angle) * this.cell * 0.7, y: y + Math.sin(angle) * this.cell * 0.7, alpha: 0, scale: 0.2, rotation: angle + 1.5, duration: 360, ease: 'Cubic.easeOut', onComplete: () => shard.destroy() });
     }
     if (this.pieces.length === 0) {
+      this.grantBanquetFruit();
       this.completed = true;
       this.isPaused = true;
       this.message.setText('关卡完成！');
       this.showPauseOverlay();
     }
     this.draw();
+  }
+
+  grantBanquetFruit() {
+    // One random fruit is earned after each complete set of nine levels.
+    if ((this.levelIndex + 1) % 9 !== 0) return;
+    const province = localStorage.getItem('colorblock_selected_province');
+    if (!province) return;
+    const fruits = [
+      { name: '苹果', emoji: '🍎' }, { name: '橘子', emoji: '🍊' },
+      { name: '葡萄', emoji: '🍇' }, { name: '西瓜', emoji: '🍉' },
+      { name: '香蕉', emoji: '🍌' }, { name: '草莓', emoji: '🍓' },
+      { name: '菠萝', emoji: '🍍' }, { name: '猕猴桃', emoji: '🥝' },
+      { name: '桃子', emoji: '🍑' }, { name: '梨', emoji: '🍐' }
+    ];
+    const fruit = fruits[Math.floor(Math.random() * fruits.length)];
+    let collection = {};
+    try {
+      collection = JSON.parse(localStorage.getItem('colorblock_province_fruits') || '{}') || {};
+    } catch { collection = {}; }
+    collection[province] = [...(collection[province] || []), fruit];
+    localStorage.setItem('colorblock_province_fruits', JSON.stringify(collection));
+    const toast = this.add.text(this.scale.width / 2, this.scale.height * 0.18,
+      '🎉 获得' + fruit.emoji + fruit.name + '！已摆上' + province + '的席桌', {
+        fontFamily: TYPE.family, fontSize: '15px', fontStyle: 'bold',
+        color: '#FFFFFF', backgroundColor: '#9B302B',
+        padding: { x: 12, y: 9 }, align: 'center'
+      }).setOrigin(0.5).setDepth(70);
+    this.tweens.add({ targets: toast, alpha: 0, y: toast.y - 22,
+      delay: 2200, duration: 450, onComplete: () => toast.destroy() });
   }
 
   drawTopIcons() {
