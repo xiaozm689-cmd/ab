@@ -132,18 +132,23 @@ export class GameScene extends Phaser.Scene {
 
   drawGates() {
     const g = this.g;
-    const visibleGates = this.level.sequentialGates ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
-    for (const gate of visibleGates) {
-      const color = Phaser.Display.Color.HexStringToColor(gate.color).color;
+    const visibleGates = this.level.gates;
+    for (let gateIndex = 0; gateIndex < visibleGates.length; gateIndex++) {
+      const gate = visibleGates[gateIndex];
+      const isActive = !this.level.sequentialGates || gateIndex === this.gateStage;
+      const color = isActive
+        ? Phaser.Display.Color.HexStringToColor(gate.color).color
+        : 0xAEB8C6;
+      const alpha = isActive ? 1 : 0.38;
       const span = (gate.length || 2) * this.cell;
       if (gate.side === 'left' || gate.side === 'right') {
         const x = gate.side === 'left' ? this.boardX - 4 : this.boardX + this.boardW - 4;
         const y = this.boardY + gate.lane * this.cell + this.cell * 0.08;
-        g.fillStyle(color, 0.16);
+        g.fillStyle(color, isActive ? 0.16 : 0.08);
         g.fillRoundedRect(x - 6, y, 12, span - this.cell * 0.16, 6);
-        g.fillStyle(color, 1);
+        g.fillStyle(color, alpha);
         g.fillRoundedRect(x - 3, y + 4, 6, span - this.cell * 0.16 - 8, 3);
-        g.lineStyle(2, color, 0.95);
+        g.lineStyle(2, color, isActive ? 0.95 : 0.45);
         const midY = y + span / 2 - this.cell * 0.08;
         g.lineBetween(gate.side === 'left' ? x - 11 : x + 5, midY,
           gate.side === 'left' ? x - 5 : x + 11, midY);
