@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { VISUAL } from '../theme/visual.js';
-import { drawLevelSelectBackground } from '../assets/board-renderers.js';
+import { drawLevelSelectBackground } from '../assets/assets.js';
 import LEVELS from '../data/levels.json';
 
 const C = VISUAL.colors;
