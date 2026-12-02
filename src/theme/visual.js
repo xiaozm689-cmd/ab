@@ -19,7 +19,14 @@ export const VISUAL = Object.freeze({
     buttonBorder: 0xD7E0EA,
     buttonText: 0x34465D,
     buttonDisabledText: 0xA3AFBD,
-    pieceShadow: 0x7D8CA0
+    pieceShadow: 0x7D8CA0,
+    titleText: '#8291A5',
+    subtitleText: '#26364A',
+    levelText: '#718198',
+    messageText: '#7D8CA0',
+    footerText: '#98A5B5',
+    buttonTextHex: '#34465D',
+    buttonDisabledTextHex: '#A3AFBD'
   }),
   piecePalette: Object.freeze({
     red: '#F05263',
