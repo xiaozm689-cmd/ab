@@ -174,12 +174,12 @@ export class GameScene extends Phaser.Scene {
         const y = this.boardY + gate.lane * this.cell + this.cell * 0.08;
         if (isActive) {
           g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x - 6, y, 12, span, 6);
+          g.fillRoundedRect(x - 6, y, 12, span - this.cell * 0.16, 6);
         }
         g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x - 4, y + 2, 8, span - 4, 4);
+        g.fillRoundedRect(x - 3, y + 4, 6, span - this.cell * 0.16 - 8, 3);
         g.lineStyle(2, color, lineAlpha);
-        const midY = y + span / 2;
+        const midY = y + span / 2 - this.cell * 0.08;
         g.lineBetween(gate.side === 'left' ? x - 11 : x + 5, midY,
           gate.side === 'left' ? x - 5 : x + 11, midY);
       } else {
@@ -187,12 +187,12 @@ export class GameScene extends Phaser.Scene {
         const y = gate.side === 'top' ? this.boardY - 4 : this.boardY + this.boardH - 4;
         if (isActive) {
           g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x, y - 6, span, 12, 6);
+          g.fillRoundedRect(x, y - 6, span - this.cell * 0.16, 12, 6);
         }
         g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x + 2, y - 4, span - 4, 8, 4);
+        g.fillRoundedRect(x + 4, y - 3, span - this.cell * 0.16 - 8, 6, 3);
         g.lineStyle(2, color, lineAlpha);
-        const midX = x + span / 2;
+        const midX = x + span / 2 - this.cell * 0.08;
         g.lineBetween(midX, y - 11, midX, y - 5);
       }
     }
@@ -358,12 +358,12 @@ export class GameScene extends Phaser.Scene {
       ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
     let x = fromX, y = fromY;
 
-    const clearOfBlocks = (testX, testY) => !blockers.some(other => {
+    const clearOfBlocks = (testX, testY, minOverlap = edgeBleed) => !blockers.some(other => {
       const size = other.shape === 'square'
         ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
       const overlapX = Math.min(testX + w, other.x + size.w) - Math.max(testX, other.x);
       const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
-      return overlapX > edgeBleed && overlapY > edgeBleed;
+      return overlapX > minOverlap && overlapY > minOverlap;
     });
     const canOccupy = (testX, testY) =>
       testX >= -edgeBleed && testY >= -edgeBleed &&
@@ -395,7 +395,7 @@ export class GameScene extends Phaser.Scene {
         });
 
         if (fits) {
-          if (!clearOfBlocks(nx, ny)) break;
+          // The 90%-alignment rule permits a tiny corner overlap at the gate lip.\n          // Ignore only that sub-0.22-cell sliver; real blockers still stop the piece.\n          if (!clearOfBlocks(nx, ny, 0.22)) break;
           const enteredDepth = exit === 'left' ? -nx
             : exit === 'right' ? nx + w - this.level.cols
             : exit === 'top' ? -ny : ny + h - this.level.rows;
@@ -535,7 +535,7 @@ export class GameScene extends Phaser.Scene {
       g.side === side &&
       g.color.toLowerCase() === color &&
       laneStart >= g.lane &&
-      laneEnd <= g.lane + (g.length || 2) - 1
+      laneEnd <= g.lane + 2 - 1
     );
   }
 
