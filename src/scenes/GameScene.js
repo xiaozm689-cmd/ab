@@ -415,17 +415,10 @@ export class GameScene extends Phaser.Scene {
 
         // The edge blocks only the component that pushes through it.
         // Keep the other free component following the pointer.
-        const xFirst = Math.abs(stepX) >= Math.abs(stepY);
-        const axes = xFirst ? ['x', 'y'] : ['y', 'x'];
-        for (const axis of axes) {
-          if (axis === 'x') {
-            const candidateX = x + stepX;
-            if (canOccupy(candidateX, y)) x = candidateX;
-          } else {
-            const candidateY = y + stepY;
-            if (canOccupy(x, candidateY)) y = candidateY;
-          }
-        }
+        const candidateX = x + stepX;
+        if (canOccupy(candidateX, y)) x = candidateX;
+        const candidateY = y + stepY;
+        if (canOccupy(x, candidateY)) y = candidateY;
         continue;
       }
 
@@ -439,17 +432,10 @@ export class GameScene extends Phaser.Scene {
       } else {
         // Resolve the free axis only. This is collision sliding, not corner
         // forgiveness: no extra turn or snap is introduced during dragging.
-        const xFirst = Math.abs(stepX) >= Math.abs(stepY);
-        const axes = xFirst ? ['x', 'y'] : ['y', 'x'];
-        for (const axis of axes) {
-          if (axis === 'x') {
-            const candidateX = x + stepX;
-            if (canOccupy(candidateX, y)) x = candidateX;
-          } else {
-            const candidateY = y + stepY;
-            if (canOccupy(x, candidateY)) y = candidateY;
-          }
-        }
+        const candidateX = x + stepX;
+        if (canOccupy(candidateX, y)) x = candidateX;
+        const candidateY = y + stepY;
+        if (canOccupy(x, candidateY)) y = candidateY;
       }
     }
     return { x, y };
@@ -459,50 +445,29 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
-    // Include the final pointer position in case pointerup arrived without
-    // a matching pointermove event.
-    if (Number.isFinite(pointer?.x) && Number.isFinite(pointer?.y) && this.lastDragPointer) {
-      const desiredX = start.px + (pointer.x - start.pointerX) / this.cell;
-      const desiredY = start.py + (pointer.y - start.pointerY) / this.cell;
-      const fx = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
-      const fy = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
-      const moved = this.applyFreeDragAxis(piece, fx, fy, desiredX - fx, desiredY - fy);
-      if (moved.exit) {
-        piece.x = moved.x; piece.y = moved.y;
-        this.consumePieceAtGate(piece, moved.exit);
-        return;
-      }
-      piece.visualTargetX = moved.x;
-      piece.visualTargetY = moved.y;
-    }
+
+    // Pointer movement (including gate detection/consumption) is handled
+    // during pointermove only. Releasing never performs another exit test.
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
-    const dx = freeX - start.px;
-    const dy = freeY - start.py;
-    const cellsX = Math.round(dx);
-    const cellsY = Math.round(dy);
-    const primary = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-    const primaryCells = primary === 'x' ? cellsX : cellsY;
-    const secondaryCells = primary === 'x' ? cellsY : cellsX;
+    const cellsX = Math.round(freeX - start.px);
+    const cellsY = Math.round(freeY - start.py);
 
-    // Restore the integer logical origin; release is the only time the
-    // free drag is quantized and corner forgiveness is considered.
+    // Restore the logical origin, then snap each axis independently.
+    // A blocked axis stays at its original coordinate; the other axis
+    // is still allowed to complete its own grid snap.
     piece.x = start.px;
     piece.y = start.py;
     piece.visualTargetX = start.px;
     piece.visualTargetY = start.py;
     this.selected = piece;
-    if (primaryCells !== 0) {
-      if (primary === 'x') this.moveSelected(start.px + primaryCells, start.py);
-      else this.moveSelected(start.px, start.py + primaryCells);
-    }
-    const primaryReached = primary === 'x'
-      ? piece.x === start.px + primaryCells : piece.y === start.py + primaryCells;
-    if ((!primaryReached || primaryCells === 0) && Math.abs(primary === 'x' ? dy : dx) >= 0.3 &&
-        secondaryCells !== 0) {
-      if (primary === 'x') this.moveSelected(piece.x, start.py + secondaryCells);
-      else this.moveSelected(start.px + secondaryCells, piece.y);
-    }
+
+    const { w, h } = this.pieceSize(piece);
+    const targetX = Phaser.Math.Clamp(start.px + cellsX, 0, this.level.cols - w);
+    const targetY = Phaser.Math.Clamp(start.py + cellsY, 0, this.level.rows - h);
+
+    if (cellsX !== 0) this.moveSelectedAxis(targetX, start.py, 'x');
+    if (cellsY !== 0) this.moveSelectedAxis(piece.x, targetY, 'y');
 
     this.selected = null;
     this.dragStart = null;
@@ -511,14 +476,6 @@ export class GameScene extends Phaser.Scene {
     this.lastDragPointer = null;
     this.settlePiece(piece);
 
-    const side = piece.x < 0 ? 'left'
-      : piece.x + this.pieceSize(piece).w > this.level.cols ? 'right'
-      : piece.y < 0 ? 'top'
-      : piece.y + this.pieceSize(piece).h > this.level.rows ? 'bottom' : null;
-    if (side && this.isAtExit(piece)) {
-      this.consumePieceAtGate(piece, side);
-      return;
-    }
     if (start && (piece.x !== start.px || piece.y !== start.py)) this.moves++;
     this.message.setText('上下左右移动，寻找同色出口');
     this.draw();
@@ -623,38 +580,34 @@ export class GameScene extends Phaser.Scene {
     return false;
   }
 
-  moveSelected(targetX, targetY) {
+  moveSelectedAxis(targetX, targetY, axis) {
     const p = this.selected;
     if (!p) return false;
-    let movedAny = false;
     const others = this.pieces.filter(other => other !== p);
-    let dx = targetX - p.x, dy = targetY - p.y;
-    if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
-    else dx = 0;
+    const dx = axis === 'x' ? targetX - p.x : 0;
+    const dy = axis === 'y' ? targetY - p.y : 0;
     const steps = Math.abs(dx || dy);
     const sx = Math.sign(dx), sy = Math.sign(dy);
     const { w, h } = this.pieceSize(p);
+    let movedAny = false;
+
     for (let step = 0; step < steps; step++) {
       const nx = p.x + sx, ny = p.y + sy;
-      let side = null;
-      if (nx < 0) side = 'left';
-      else if (nx + w > this.level.cols) side = 'right';
-      else if (ny < 0) side = 'top';
-      else if (ny + h > this.level.rows) side = 'bottom';
-      if (side) {
-        const laneStart = side === 'left' || side === 'right' ? ny : nx;
-        const laneEnd = side === 'left' || side === 'right' ? ny + h - 1 : nx + w - 1;
-        if (!this.gateFor(p, side, laneStart, laneEnd)) {
-          this.bumpPiece(p, sx, sy);
-          break;
-        }
+
+      // Board edges are blockers during snapping. Exit handling belongs
+      // exclusively to the live drag path, never to pointer release.
+      if (nx < 0 || ny < 0 || nx + w > this.level.cols || ny + h > this.level.rows) {
+        this.bumpPiece(p, sx, sy);
+        break;
       }
+
       let blocked = false;
       for (const other of [...others, ...(this.level.obstacles || [])]) {
         const size = other.shape === 'square'
           ? { w: other.size || 2, h: other.size || 2 }
           : this.pieceSize(other);
-        if (nx < other.x + size.w && nx + w > other.x && ny < other.y + size.h && ny + h > other.y) {
+        if (nx < other.x + size.w && nx + w > other.x &&
+            ny < other.y + size.h && ny + h > other.y) {
           blocked = true;
           break;
         }
@@ -663,14 +616,13 @@ export class GameScene extends Phaser.Scene {
         this.bumpPiece(p, sx, sy);
         break;
       }
+
       if (!Number.isFinite(p.renderX)) p.renderX = p.x;
       if (!Number.isFinite(p.renderY)) p.renderY = p.y;
       p.x = nx;
       p.y = ny;
       p.visualTargetX = nx;
       p.visualTargetY = ny;
-      // Remember a valid gate entry, but defer absorption until pointer release.
-      this.pendingExitSide = side;
       movedAny = true;
     }
     return movedAny;
