@@ -19,6 +19,8 @@ export class GameScene extends Phaser.Scene {
     this.selected = null;
     this.dragStart = null;
     this.completed = false;
+    this.rewardGranted = false;
+    this.rewardFruit = null;
     this.g = null;
     this.combo = 0;
     this.lastConsumeAt = 0;
@@ -153,6 +155,8 @@ export class GameScene extends Phaser.Scene {
     this.combo = 0;
     this.lastConsumeAt = 0;
     this.completed = false;
+    this.rewardGranted = false;
+    this.rewardFruit = null;
     this.timeRemaining = this.timeLimit;
     this.countdownAccumulator = 0;
     this.freezeRemainingMs = 0;
@@ -493,36 +497,35 @@ export class GameScene extends Phaser.Scene {
       this.isPaused = true;
       this.message.setText('关卡完成！');
       this.showPauseOverlay();
+      if (this.levelIndex === 1) {
+        this.time.delayedCall(2200, () => {
+          if (this.completed && this.levelIndex === 1) this.returnToLevelSelect();
+        });
+      }
     }
     this.draw();
   }
 
   grantBanquetFruit() {
-    // Each cleared level earns one random fruit for the selected province's banquet table.
-    const province = localStorage.getItem('colorblock_selected_province');
-    if (!province) return;
+    if (this.levelIndex !== 1 || this.rewardGranted) return null;
+    this.rewardGranted = true;
     const fruits = [
-      { name: '苹果', emoji: '🍎' }, { name: '橘子', emoji: '🍊' },
-      { name: '葡萄', emoji: '🍇' }, { name: '西瓜', emoji: '🍉' },
-      { name: '香蕉', emoji: '🍌' }, { name: '草莓', emoji: '🍓' },
-      { name: '菠萝', emoji: '🍍' }, { name: '猕猴桃', emoji: '🥝' },
-      { name: '桃子', emoji: '🍑' }, { name: '梨', emoji: '🍐' }
+      { name: '苹果', emoji: '🍎' }, { name: '香蕉', emoji: '🍌' },
+      { name: '甘蔗', emoji: '🎋' }, { name: '火龙果', emoji: '🐉' },
+      { name: '西瓜', emoji: '🍉' }, { name: '芒果', emoji: '🥭' }
     ];
     const fruit = fruits[Math.floor(Math.random() * fruits.length)];
-    let collection = {};
-    try {
-      collection = JSON.parse(localStorage.getItem('colorblock_province_fruits') || '{}') || {};
-    } catch { collection = {}; }
-    collection[province] = [...(collection[province] || []), fruit];
-    localStorage.setItem('colorblock_province_fruits', JSON.stringify(collection));
-    const toast = this.add.text(this.scale.width / 2, this.scale.height * 0.18,
-      '🎉 获得' + fruit.emoji + fruit.name + '！已摆上' + province + '的席桌', {
-        fontFamily: TYPE.family, fontSize: '15px', fontStyle: 'bold',
-        color: '#FFFFFF', backgroundColor: '#9B302B',
-        padding: { x: 12, y: 9 }, align: 'center'
-      }).setOrigin(0.5).setDepth(70);
-    this.tweens.add({ targets: toast, alpha: 0, y: toast.y - 22,
-      delay: 2200, duration: 450, onComplete: () => toast.destroy() });
+    this.rewardFruit = fruit;
+    localStorage.setItem('colorblock_latest_reward_fruit', JSON.stringify(fruit));
+    const province = localStorage.getItem('colorblock_selected_province');
+    if (province) {
+      let collection = {};
+      try { collection = JSON.parse(localStorage.getItem('colorblock_province_fruits') || '{}') || {}; }
+      catch { collection = {}; }
+      collection[province] = [...(collection[province] || []), fruit];
+      localStorage.setItem('colorblock_province_fruits', JSON.stringify(collection));
+    }
+    return fruit;
   }
 
   drawTopIcons() {
@@ -570,11 +573,13 @@ export class GameScene extends Phaser.Scene {
     const centerX = x + width / 2;
     const centerY = y + height / 2;
     if (this.timeExpired || this.completed) {
-      const line = this.timeExpired ? '时间到，太遗憾了！' : '恭喜通过，下一关更难了！';
+      const finalReward = this.completed && this.levelIndex === 1;
+      const line = this.timeExpired ? '时间到，太遗憾了！' : finalReward ? '恭喜通关！' : '恭喜通过，下一关更难了！';
       const fontSize = Math.min(24, Math.max(15, (width - 28) / (line.length * 1.05)));
       this.pauseTitle.setText(line).setFontSize(fontSize);
       this.pauseTitle.setPosition(centerX, centerY - 28).setVisible(true);
       this.pauseHint.setVisible(false);
+      if (finalReward) this.pauseHint.setText('获得一个水果').setPosition(centerX, centerY + 8).setVisible(true);
     } else {
       this.pauseTitle.setText('游戏暂停').setFontSize(24);
       this.pauseTitle.setPosition(centerX, centerY - 62).setVisible(true);
@@ -592,9 +597,9 @@ export class GameScene extends Phaser.Scene {
           { type: 'restart', action: 'restart', x: centerX, y: centerY + 35, active: true }
         ]
       : this.completed
-        ? [
+        ? (this.levelIndex === 1 ? [] : [
             { type: 'next', action: 'next', x: centerX, y: centerY + 35, active: true }
-          ]
+          ])
         : [
             { type: 'sound', action: 'sound', x: centerX - 52, y: centerY + 35, active: isSoundEnabled() },
             { type: 'music', action: 'music', x: centerX, y: centerY + 35, active: isMusicEnabled() },
@@ -1006,6 +1011,11 @@ export class GameScene extends Phaser.Scene {
       this.isPaused = true;
       this.message.setText('关卡完成！');
       this.showPauseOverlay();
+      if (this.levelIndex === 1) {
+        this.time.delayedCall(2200, () => {
+          if (this.completed && this.levelIndex === 1) this.returnToLevelSelect();
+        });
+      }
     } else if (unlockedNextGate) {
       this.message.setText('第 ' + (this.gateStage + 1) + ' 扇门已开启，前一扇门已关闭');
     } else {
