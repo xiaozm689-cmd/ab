@@ -127,7 +127,7 @@ export class GameScene extends Phaser.Scene {
     this.drawGates();
     for (const p of this.pieces) this.drawPiece(p, p === this.selected);
     this.drawButtons();
-    this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' 次');
+    this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' / 至少 ' + this.level.moveTarget + ' 次');
   }
 
   drawGates() {
@@ -278,6 +278,7 @@ export class GameScene extends Phaser.Scene {
   onUp() {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
+    const start = this.dragStart;
     this.selected = null;
     this.dragStart = null;
     if (this.isAtExit(piece)) {
@@ -291,7 +292,7 @@ export class GameScene extends Phaser.Scene {
         return;
       }
     }
-    this.moves++;
+    if (start && (piece.x !== start.px || piece.y !== start.py)) this.moves++;
     this.message.setText('上下左右移动，寻找同色出口');
     this.draw();
   }
@@ -420,6 +421,7 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (blocked) break;
+      if (side && this.pieces.length === 1 && this.moves + 1 < this.level.moveTarget) break;
       p.x = nx;
       p.y = ny;
       if (side) {
