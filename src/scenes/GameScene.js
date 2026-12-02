@@ -316,9 +316,9 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer || !pointer.isDown) return;
     const dx = pointer.x - this.dragPointer.x;
     const dy = pointer.y - this.dragPointer.y;
-    const dragStep = this.cell * 0.56;
+    const dragStep = this.cell * 0.5;
     const absX = Math.abs(dx), absY = Math.abs(dy);
-    if (Math.max(absX, absY) < dragStep) {
+    if (Math.max(absX, absY) <= dragStep) {
       // Even before a full grid step is reached, let the visual block
       // softly follow the finger. The logical cell coordinates stay intact.
       const p = this.selected;
