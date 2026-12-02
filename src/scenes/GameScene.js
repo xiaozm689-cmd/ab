@@ -386,7 +386,6 @@ export class GameScene extends Phaser.Scene {
         const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
         const laneEnd = exit === 'left' || exit === 'right' ? ny + h : nx + w;
         const pieceSpan = exit === 'left' || exit === 'right' ? h : w;
-        const exitDepth = exit === 'left' || exit === 'right' ? w : h;
         const fits = gates.some(g => {
           if (g.side !== exit || g.color.toLowerCase() !== piece.color.toLowerCase()) return false;
           const gateStart = g.lane;
@@ -403,8 +402,9 @@ export class GameScene extends Phaser.Scene {
             : exit === 'right' ? nx + w - this.level.cols
             : exit === 'top' ? -ny : ny + h - this.level.rows;
           // Let the matching block pass through the wall. Consume only after
-          // 90% of its depth has entered beyond the board edge.
-          if (enteredDepth >= exitDepth * 0.9) return { x: nx, y: ny, exit };
+          // Consume when penetration reaches 90% of the piece's span
+          // perpendicular to the exit direction (the gate-alignment width).
+          if (enteredDepth >= pieceSpan * 0.9) return { x: nx, y: ny, exit };
           x = nx;
           y = ny;
           continue;
