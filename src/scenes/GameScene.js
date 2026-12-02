@@ -161,8 +161,12 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     drawGameBackground(this);
     drawBoardBase(this);
-
-  
+    drawGates(this);
+    for (const obstacle of (this.level.obstacles || [])) drawObstacle(this, obstacle);
+    // Draw idle pieces first and the actively dragged piece last.
+    for (const p of this.pieces) {
+      if (p !== this.selected) drawPiece(this, p, false);
+    }
     if (this.selected && this.pieces.includes(this.selected)) drawPiece(this, this.selected, true);
      this.updateTimerText();
     this.drawTopIcons();
