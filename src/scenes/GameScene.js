@@ -245,7 +245,7 @@ export class GameScene extends Phaser.Scene {
     for (const item of actions) {
       g2.fillStyle(0xFFFFFF, 1);
       g2.fillCircle(item.x, item.y, 20);
-      this.drawIcon(g2, item.x, item.y, 12, item.type, 0x344054, item.active);
+      drawIcon(g2, item.x, item.y, 12, item.type, 0x344054, item.active);
       this.pauseActionRects.push({ action: item.action, x: item.x, y: item.y, r: 24 });
     }
   }
