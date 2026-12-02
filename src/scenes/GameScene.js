@@ -68,13 +68,6 @@ export class GameScene extends Phaser.Scene {
       p.renderX = Math.abs(tx - nx) < 0.002 ? tx : nx;
       p.renderY = Math.abs(ty - ny) < 0.002 ? ty : ny;
     }
-    // Apply the forgiving half-cell snap and corner assist only after
-    // the finger has paused, never while it is actively moving.
-    if (this.selected && this.lastDragPointer && !this.pauseAssistDone &&
-        time - (this.lastDragMoveAt ?? time) >= 120) {
-      this.pauseAssistDone = true;
-      this.applyDrag({ ...this.lastDragPointer, isDown: true }, true);
-    }
     if (changed) this.draw();
   }
 
@@ -316,114 +309,85 @@ export class GameScene extends Phaser.Scene {
     this.pauseAssistDone = false;
     this.lastDragMoveAt = this.time.now;
     this.lastDragPointer = { x: pointer.x, y: pointer.y };
-    this.dragStart = { px: piece.x, py: piece.y };
-    // Track the latest pointer position so a single drag can change direction.
+    this.dragStart = { px: piece.x, py: piece.y, pointerX: pointer.x, pointerY: pointer.y };
     this.dragPointer = { x: pointer.x, y: pointer.y };
     this.dragAxis = null;
+    piece.renderX = piece.x;
+    piece.renderY = piece.y;
+    piece.visualTargetX = piece.x;
+    piece.visualTargetY = piece.y;
     this.draw();
   }
 
   onMove(pointer) {
-    if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer || !pointer.isDown) return;
-    this.lastDragMoveAt = this.time.now;
-    this.pauseAssistDone = false;
+    if (this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
+    // While the finger is down, the block follows continuously in pixel space.
+    // No grid stepping, half-cell snapping, or corner assistance happens here.
+    const p = this.selected;
+    const dx = (pointer.x - this.dragStart.pointerX) / this.cell;
+    const dy = (pointer.y - this.dragStart.pointerY) / this.cell;
+    const { w, h } = this.pieceSize(p);
+    const maxX = this.level.cols - w;
+    const maxY = this.level.rows - h;
+    p.visualTargetX = Phaser.Math.Clamp(this.dragStart.px + dx, -w + 0.05, maxX + w - 0.05);
+    p.visualTargetY = Phaser.Math.Clamp(this.dragStart.py + dy, -h + 0.05, maxY + h - 0.05);
     this.lastDragPointer = { x: pointer.x, y: pointer.y };
-    this.applyDrag(pointer, false);
-  }
-
-  applyDrag(pointer, paused) {
-    if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer) return;
-    const dx = pointer.x - this.dragPointer.x;
-    const dy = pointer.y - this.dragPointer.y;
-    // During active movement require a full cell. After a pause, allow half-cell snapping.
-    const dragStep = this.cell * (paused ? 0.5 : 1);
-    const absX = Math.abs(dx), absY = Math.abs(dy);
-    if (Math.max(absX, absY) < dragStep) {
-      const p = this.selected;
-      if (!this.dragAxis && Math.max(absX, absY) > 1) this.dragAxis = absX >= absY ? 'x' : 'y';
-      if (this.dragAxis === 'x') {
-        p.visualTargetX = p.x + Phaser.Math.Clamp(dx / this.cell, -0.42, 0.42);
-        p.visualTargetY = p.y;
-      } else if (this.dragAxis === 'y') {
-        p.visualTargetX = p.x;
-        p.visualTargetY = p.y + Phaser.Math.Clamp(dy / this.cell, -0.42, 0.42);
-      }
-      this.draw();
-      return;
-    }
-
-    if (!this.dragAxis || Math.max(absX, absY) > this.cell * 0.85) {
-      this.dragAxis = absX >= absY ? 'x' : 'y';
-    }
-    const primary = this.dragAxis;
-    const primaryDelta = primary === 'x' ? dx : dy;
-    const secondaryDelta = primary === 'x' ? dy : dx;
-    const cells = Math.trunc(primaryDelta / dragStep);
-    if (!cells) return;
-
-    const targetX = this.selected.x + (primary === 'x' ? cells : 0);
-    const targetY = this.selected.y + (primary === 'y' ? cells : 0);
-    const moved = this.moveSelected(targetX, targetY);
-    let acceptedMove = moved;
-    if (moved) {
-      if (primary === 'x') this.dragPointer.x += cells * dragStep;
-      else this.dragPointer.y += cells * dragStep;
-    } else if (paused && Math.abs(secondaryDelta) >= this.cell * 0.3) {
-      // Corner forgiveness is reserved for a stationary finger.
-      const sideCells = Math.trunc(secondaryDelta / dragStep);
-      if (sideCells) {
-        const sideMoved = primary === 'x'
-          ? this.moveSelected(this.selected.x, this.selected.y + sideCells)
-          : this.moveSelected(this.selected.x + sideCells, this.selected.y);
-        if (sideMoved) {
-          acceptedMove = true;
-          if (primary === 'x') this.dragPointer.y += sideCells * dragStep;
-          else this.dragPointer.x += sideCells * dragStep;
-          this.dragAxis = primary === 'x' ? 'y' : 'x';
-        }
-      }
-    }
-    if (this.selected) {
-      const p = this.selected;
-      if (acceptedMove && this.dragAxis === 'x') {
-        p.visualTargetX = p.x + Phaser.Math.Clamp((pointer.x - this.dragPointer.x) / this.cell, -0.42, 0.42);
-        p.visualTargetY = p.y;
-      } else if (acceptedMove && this.dragAxis === 'y') {
-        p.visualTargetX = p.x;
-        p.visualTargetY = p.y + Phaser.Math.Clamp((pointer.y - this.dragPointer.y) / this.cell, -0.42, 0.42);
-      } else {
-        p.visualTargetX = p.x;
-        p.visualTargetY = p.y;
-      }
-    }
     this.draw();
   }
 
-  onUp() {
+  onUp(pointer) {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
-    const pendingSide = this.pendingExitSide;
+    const endX = Number.isFinite(pointer?.x) ? pointer.x : this.lastDragPointer?.x ?? start.pointerX;
+    const endY = Number.isFinite(pointer?.y) ? pointer.y : this.lastDragPointer?.y ?? start.pointerY;
+    const dx = (endX - start.pointerX) / this.cell;
+    const dy = (endY - start.pointerY) / this.cell;
+
+    // Only on release do we quantize the free drag to grid cells.
+    // Half-cell rounding is therefore a release-time rule, not a drag-time rule.
+    const cellsX = Math.round(dx);
+    const cellsY = Math.round(dy);
+    const primary = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+    const primaryCells = primary === 'x' ? cellsX : cellsY;
+    const secondaryCells = primary === 'x' ? cellsY : cellsX;
+
+    this.selected = piece;
+    this.pendingExitSide = null;
+    let moved = false;
+    if (primaryCells !== 0) {
+      moved = primary === 'x'
+        ? this.moveSelected(start.px + primaryCells, start.py)
+        : this.moveSelected(start.px, start.py + primaryCells);
+    }
+
+    // If the dominant direction is blocked, release-time corner forgiveness
+    // may redirect the move onto the secondary axis (0.3-cell tolerance).
+    if ((!moved || (primaryCells === 0 && secondaryCells !== 0)) &&
+        Math.abs(primary === 'x' ? dy : dx) >= 0.3) {
+      if (secondaryCells !== 0) {
+        const sideMoved = primary === 'x'
+          ? this.moveSelected(piece.x, start.py + secondaryCells)
+          : this.moveSelected(start.px + secondaryCells, piece.y);
+        moved = moved || sideMoved;
+      }
+    }
+
     this.selected = null;
     this.dragStart = null;
     this.dragPointer = null;
     this.dragAxis = null;
     this.lastDragPointer = null;
     this.pauseAssistDone = true;
-    this.pendingExitSide = null;
     this.settlePiece(piece);
-    const { w, h } = this.pieceSize(piece);
-    const side = pendingSide || (piece.x + w <= 0 ? 'left'
-      : piece.x >= this.level.cols ? 'right'
-      : piece.y + h <= 0 ? 'top'
-      : piece.y >= this.level.rows ? 'bottom' : null);
-    if (side) {
-      const laneStart = side === 'left' || side === 'right' ? piece.y : piece.x;
-      const laneEnd = side === 'left' || side === 'right' ? piece.y + h - 1 : piece.x + w - 1;
-      if (this.gateFor(piece, side, laneStart, laneEnd)) {
-        this.consumePieceAtGate(piece, side);
-        return;
-      }
+
+    const side = piece.x < 0 ? 'left'
+      : piece.x + this.pieceSize(piece).w > this.level.cols ? 'right'
+      : piece.y < 0 ? 'top'
+      : piece.y + this.pieceSize(piece).h > this.level.rows ? 'bottom' : null;
+    if (side && this.isAtExit(piece)) {
+      this.consumePieceAtGate(piece, side);
+      return;
     }
     if (start && (piece.x !== start.px || piece.y !== start.py)) this.moves++;
     this.message.setText('上下左右移动，寻找同色出口');
