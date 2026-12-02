@@ -57,6 +57,10 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(0, 0.5).setDepth(40);
     this.topIconsG = this.add.graphics().setDepth(40);
     this.powerUpsG = this.add.graphics().setDepth(40);
+    this.powerUpCountTexts = {
+      freeze: this.add.text(0, 0, '0', { fontFamily: TYPE.family, fontSize: '13px', fontStyle: 'bold', color: '#AAB2BE' }).setOrigin(0.5).setDepth(42),
+      rocket: this.add.text(0, 0, '0', { fontFamily: TYPE.family, fontSize: '13px', fontStyle: 'bold', color: '#AAB2BE' }).setOrigin(0.5).setDepth(42)
+    };
     this.pausePanelG = this.add.graphics().setDepth(50);
     this.pauseIconsG = this.add.graphics().setDepth(52);
     this.pauseTitle = this.add.text(0, 0, '', {
@@ -210,22 +214,14 @@ export class GameScene extends Phaser.Scene {
     for (const item of items) {
       const available = item.count > 0;
       const tint = available ? item.color : 0xAAB2BE;
-      g.fillStyle(available ? 0xFFFFFF : 0xE7EAF0, 1);
-      g.fillCircle(item.x, y, 23);
-      if (item.active) {
-        g.lineStyle(3, item.color, 1);
-        g.strokeCircle(item.x, y, 22);
+      drawIcon(g, item.x, y, 17, item.type, tint, available);
+      const countText = this.powerUpCountTexts?.[item.type];
+      if (countText) {
+        countText.setText(String(item.count));
+        countText.setColor(available ? (item.type === 'freeze' ? '#36BDE8' : '#F08A36') : '#AAB2BE');
+        countText.setPosition(item.x + 17, y - 17).setVisible(true);
       }
-      drawIcon(g, item.x, y, 14, item.type, tint, available);
-      if (item.count > 0) {
-        g.fillStyle(item.color, 1);
-        g.fillCircle(item.x + 17, y - 16, 8);
-        g.fillStyle(0xFFFFFF, 1);
-        g.fillCircle(item.x + 17, y - 16, 6);
-        g.fillStyle(item.color, 1);
-        g.fillCircle(item.x + 17, y - 16, 4);
-      }
-      this.powerUpHitRects.push({ type: item.type, x: item.x, y, r: 25 });
+      this.powerUpHitRects.push({ type: item.type, x: item.x, y, r: 27 });
     }
   }
 
@@ -233,6 +229,21 @@ export class GameScene extends Phaser.Scene {
     if (!Object.prototype.hasOwnProperty.call(this.powerUps, type)) return;
     this.powerUps[type] = Math.min(9, this.powerUps[type] + 1);
     this.drawPowerUps();
+  }
+
+  requestPowerUpAd(type) {
+    // Browser test mode simulates a completed rewarded-ad callback.
+    // Production builds must grant only from the platform SDK's completion callback.
+    if (this.powerUpTestMode) {
+      this.grantPowerUp(type);
+      return;
+    }
+    const toast = this.add.text(this.scale.width / 2, this.scale.height - 92,
+      '当前版本暂未接入激励广告', {
+        fontFamily: TYPE.family, fontSize: '14px', color: '#FFFFFF',
+        backgroundColor: '#263247', padding: { x: 12, y: 8 }
+      }).setOrigin(0.5).setDepth(60);
+    this.tweens.add({ targets: toast, alpha: 0, delay: 1500, duration: 350, onComplete: () => toast.destroy() });
   }
 
   activatePowerUp(type) {
@@ -405,16 +416,16 @@ export class GameScene extends Phaser.Scene {
     if (this.completed) return;
     const powerHit = (this.powerUpHitRects || []).find(item => Math.hypot(pointer.x - item.x, pointer.y - item.y) <= item.r);
     if (powerHit) {
-      if (!this.powerUps[powerHit.type] && this.powerUpTestMode) {
-        this.grantPowerUp(powerHit.type);
-        return;
-      }
-      if (powerHit.type === 'freeze') {
-        this.activatePowerUp('freeze');
-      } else if (powerHit.type === 'rocket') {
-        if (this.rocketTargeting) this.rocketTargeting = false;
-        else this.activatePowerUp('rocket');
-        this.drawPowerUps();
+      if (this.powerUps[powerHit.type] > 0) {
+        if (powerHit.type === 'freeze') {
+          this.activatePowerUp('freeze');
+        } else if (powerHit.type === 'rocket') {
+          if (this.rocketTargeting) this.rocketTargeting = false;
+          else this.activatePowerUp('rocket');
+          this.drawPowerUps();
+        }
+      } else {
+        this.requestPowerUpAd(powerHit.type);
       }
       return;
     }
