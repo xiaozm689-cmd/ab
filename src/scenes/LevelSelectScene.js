@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 
 const STORAGE = {
   wallet: 'colorblock_heat_wallet',
-  provinces: 'colorblock_province_heat'
+  provinces: 'colorblock_province_heat',
+  fruits: 'colorblock_province_fruits',
+  selected: 'colorblock_selected_province'
 };
 
 const PROVINCES = [
@@ -39,6 +41,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.testMode = new URLSearchParams(window.location.search).get('test') === '1';
     this.wallet = this.readNumber(STORAGE.wallet, this.testMode ? 100 : 0);
     this.provinceHeat = this.readObject(STORAGE.provinces);
+    this.provinceFruits = this.readObject(STORAGE.fruits);
+    this.selectedProvince = localStorage.getItem(STORAGE.selected) || null;
     if (this.testMode && localStorage.getItem(STORAGE.wallet) === null) {
       localStorage.setItem(STORAGE.wallet, String(this.wallet));
     }
@@ -176,14 +180,17 @@ export class LevelSelectScene extends Phaser.Scene {
       const intensity = item.heat >= 1000 ? 1 : item.heat >= 100 ? 0.65 : item.heat > 0 ? 0.35 : 0;
       const x = 20, rw = w - 40;
       // Each province is represented by a simple wooden tabletop; no collectible props.
-      this.listG.fillStyle(0x8B603D, 0.16);
-      this.listG.fillRoundedRect(x + 2, y + 7, rw, 55, 12);
-      this.listG.fillStyle(selected ? 0xF5D7A7 : 0xD9B58A, 1);
-      this.listG.fillRoundedRect(x, y, rw, 50, 10);
-      this.listG.fillStyle(0xB98250, 1);
-      this.listG.fillRoundedRect(x + 5, y + 5, rw - 10, 40, 7);
-      this.listG.fillStyle(intensity > 0 ? 0xFFE7A0 : 0xF2D5B0, 0.28 + intensity * 0.5);
-      this.listG.fillRoundedRect(x + 8, y + 8, rw - 16, 34, 6);
+      // Festive banquet table: red cloth, gold edging and a central runner.
+      this.listG.fillStyle(0x55231F, 0.22);
+      this.listG.fillRoundedRect(x + 2, y + 8, rw, 54, 12);
+      this.listG.fillStyle(selected ? 0xA92F2B : 0x8F2927, 1);
+      this.listG.fillRoundedRect(x, y, rw, 52, 10);
+      this.listG.lineStyle(2, 0xE8BD70, 1);
+      this.listG.strokeRoundedRect(x + 2, y + 2, rw - 4, 48, 8);
+      this.listG.fillStyle(0xD8A64E, 0.9);
+      this.listG.fillRoundedRect(x + 8, y + 7, rw - 16, 3, 1.5);
+      this.listG.fillStyle(0xD8A64E, 0.5);
+      this.listG.fillRoundedRect(x + 8, y + 42, rw - 16, 2, 1);
       if (selected) {
         this.listG.lineStyle(2, 0x3289E8, 1);
         this.listG.strokeRoundedRect(x, y, rw, 50, 10);
@@ -197,12 +204,18 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold',
         color: '#FFFFFF', stroke: '#704827', strokeThickness: 2
       }).setOrigin(0, 0.5).setDepth(5);
+      const fruitList = this.provinceFruits[item.name] || [];
+      const fruitText = fruitList.slice(-6).map(f => f.emoji).join(' ');
+      const fruit = this.add.text(x + 124, y + 26, fruitText, {
+        fontFamily: 'Arial, sans-serif', fontSize: '18px',
+        color: '#FFFFFF'
+      }).setOrigin(0, 0.5).setDepth(5);
       const heat = this.add.text(x + rw - 15, y + 25, item.heat.toLocaleString('zh-CN') + ' 热度', {
         fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold',
         color: '#FFF8E8', stroke: '#704827', strokeThickness: 2
       }).setOrigin(1, 0.5).setDepth(5);
       this.tableLabels = this.tableLabels || [];
-      this.tableLabels.push(label, name, heat);
+      this.tableLabels.push(label, name, fruit, heat);
     }
     this.tableHitX = 12;
     this.tableHitW = w - 24;
@@ -247,6 +260,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const item = this.getRankedProvinces()[index];
       if (item) {
         this.selectedProvince = item.name;
+        localStorage.setItem(STORAGE.selected, item.name);
         this.clearTableLabels();
         this.layout();
       }
