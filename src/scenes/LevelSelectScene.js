@@ -109,62 +109,33 @@ export class LevelSelectScene extends Phaser.Scene {
 
   layout() {
     const w = this.scale.width, h = this.scale.height;
-    this.headerBottom = 154;
-    this.listTop = 164;
-    this.footerTop = h - 144;
-    this.listBottom = this.footerTop - 8;
-    this.listHeight = Math.max(120, this.listBottom - this.listTop);
-    this.rowHeight = this.listHeight / 3;
+    // Full-screen province table list: no top header or bottom control bar.
+    this.listTop = 0;
+    this.listBottom = h;
+    this.listHeight = h;
+    this.rowHeight = h / 3;
     this.totalListHeight = PROVINCES.length * this.rowHeight;
     this.scrollOffset = Phaser.Math.Clamp(this.scrollOffset, 0, Math.max(0, this.totalListHeight - this.listHeight));
 
     this.bg.clear();
     this.bg.fillStyle(0xF2F5F9, 1);
     this.bg.fillRect(0, 0, w, h);
-    this.bg.fillStyle(0xFFFFFF, 0.88);
-    this.bg.fillRoundedRect(10, 10, w - 20, h - 20, 22);
 
     this.headerG.clear();
-    this.headerG.fillStyle(0xFFFFFF, 1);
-    this.headerG.fillRoundedRect(18, 18, w - 36, 130, 18);
-    this.title.setPosition(w / 2, 43);
-    this.subtitle.setPosition(w / 2, 70);
-    this.walletText.setText('我的热度：' + this.wallet.toLocaleString('zh-CN'));
-    this.walletText.setPosition(w / 2, 96);
-    const bw = Math.min(210, w - 80);
-    this.headerG.fillStyle(0x3289E8, 1);
-    this.headerG.fillRoundedRect((w - bw) / 2, 111, bw, 30, 15);
-    this.challengeText.setPosition(w / 2, 126);
+    this.footerG.clear();
+    this.title.setVisible(false);
+    this.subtitle.setVisible(false);
+    this.walletText.setVisible(false);
+    this.challengeText.setVisible(false);
+    this.selectedText.setVisible(false);
+    this.detailText.setVisible(false);
+    this.amountText.setVisible(false);
+    this.actionText.setVisible(false);
+    this.minusText.setVisible(false);
+    this.plusText.setVisible(false);
 
     this.clearTableLabels();
     this.drawTables(w);
-
-    this.footerG.clear();
-    this.footerG.fillStyle(0xFFFFFF, 1);
-    this.footerG.fillRoundedRect(14, this.footerTop, w - 28, h - this.footerTop - 14, 18);
-    this.footerG.lineStyle(1, 0xDCE5EE, 1);
-    this.footerG.strokeRoundedRect(14, this.footerTop, w - 28, h - this.footerTop - 14, 18);
-    this.selectedText.setPosition(w / 2, this.footerTop + 23);
-    this.detailText.setPosition(w / 2, this.footerTop + 45);
-    this.amountText.setText('贡献数量：' + this.contributeAmount);
-    this.amountText.setPosition(w / 2, this.footerTop + 76);
-    this.minusText.setPosition(w / 2 - 105, this.footerTop + 76);
-    this.plusText.setPosition(w / 2 + 105, this.footerTop + 76);
-    const ready = !!this.selectedProvince && this.wallet > 0;
-    this.footerG.fillStyle(ready ? 0x3289E8 : 0xAAB6C3, 1);
-    this.footerG.fillRoundedRect(w / 2 - 84, this.footerTop + 91, 168, 36, 18);
-    this.actionText.setText(ready ? '贡献热度' : this.selectedProvince ? '热度不足' : '先选择一张桌子');
-    this.actionText.setPosition(w / 2, this.footerTop + 109);
-
-    if (this.selectedProvince) {
-      const heat = Number(this.provinceHeat[this.selectedProvince] || 0);
-      const rank = this.getRankedProvinces().findIndex(p => p.name === this.selectedProvince) + 1;
-      this.selectedText.setText(SHORT[this.selectedProvince] + ' · 第' + rank + '名');
-      this.detailText.setText('累计热度：' + heat.toLocaleString('zh-CN'));
-    } else {
-      this.selectedText.setText('选择你所在的省份');
-      this.detailText.setText('点击一张桌子，手动贡献热度');
-    }
   }
 
   drawTables(w) {
