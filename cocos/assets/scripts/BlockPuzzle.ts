@@ -88,6 +88,37 @@ export class BlockPuzzle extends Component {
   private controlLabels: Label[] = [];
 
   onLoad() {
+    // TEMP: independent UI render probe, added last under Canvas so it draws above GameRoot.
+    const canvasNode = this.node.parent;
+    if (canvasNode) {
+      const probeNode = new Node('RenderProbe');
+      probeNode.layer = this.node.layer;
+      probeNode.setParent(canvasNode);
+      probeNode.setPosition(0, 0, 1);
+      probeNode.addComponent(UITransform).setContentSize(280, 180);
+      const probeGraphics = probeNode.addComponent(Graphics);
+      probeGraphics.fillColor = new Color(235, 35, 180, 255);
+      probeGraphics.strokeColor = new Color(255, 255, 255, 255);
+      probeGraphics.lineWidth = 6;
+      probeGraphics.rect(-140, -90, 280, 180);
+      probeGraphics.fill();
+      probeGraphics.stroke();
+      const probeLabelNode = new Node('RenderProbeLabel');
+      probeLabelNode.layer = this.node.layer;
+      probeLabelNode.setParent(probeNode);
+      probeLabelNode.setPosition(0, 0, 0);
+      probeLabelNode.addComponent(UITransform).setContentSize(260, 70);
+      const probeLabel = probeLabelNode.addComponent(Label);
+      probeLabel.string = 'RENDER TEST';
+      probeLabel.fontSize = 30;
+      probeLabel.lineHeight = 36;
+      probeLabel.color = new Color(255, 255, 255, 255);
+      probeLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+      probeLabel.verticalAlign = Label.VerticalAlign.CENTER;
+      (window as any).__COLOR_BLOCK_RENDER_PROBE__ = 'Canvas child created';
+    } else {
+      (window as any).__COLOR_BLOCK_RENDER_PROBE__ = 'Canvas parent missing';
+    }
     (window as any).__COLOR_BLOCK_STAGE__ = 'onLoad entered';
     (window as any).__COLOR_BLOCK_UPDATE_COUNT__ = 0;
     (window as any).__COLOR_BLOCK_DRAW_COUNT__ = 0;
