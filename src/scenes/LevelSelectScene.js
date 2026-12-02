@@ -132,6 +132,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.headerG.fillRoundedRect((w - bw) / 2, 111, bw, 30, 15);
     this.challengeText.setPosition(w / 2, 126);
 
+    this.clearTableLabels();
     this.drawTables(w);
 
     this.footerG.clear();
