@@ -155,9 +155,9 @@ export class GameScene extends Phaser.Scene {
       } else {
         const x = this.boardX + gate.lane * this.cell + this.cell * 0.08;
         const y = gate.side === 'top' ? this.boardY - 4 : this.boardY + this.boardH - 4;
-        g.fillStyle(color, 0.16);
+        g.fillStyle(color, isActive ? 0.16 : 0.08);
         g.fillRoundedRect(x, y - 6, span - this.cell * 0.16, 12, 6);
-        g.fillStyle(color, 1);
+        g.fillStyle(color, alpha);
         g.fillRoundedRect(x + 4, y - 3, span - this.cell * 0.16 - 8, 6, 3);
       }
     }
