@@ -1,17 +1,17 @@
 name: Phaser 3 Color Block - Development Build
 on:
   push:
-    branches: [phaser-color-block]
+    branches: [cocos-color-block]
     paths:
       - 'color-block/**'
-      - '.github/workflows/phaser-color-block.yml'
+      - '.github/workflows/cocos-color-block.yml'
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: phaser-color-block-pages
+  group: cocos-color-block-pages
   cancel-in-progress: true
 jobs:
   build:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: phaser-color-block
+          ref: cocos-color-block
       - uses: actions/setup-node@v4
         with:
           node-version: 22
