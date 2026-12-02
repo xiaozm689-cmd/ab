@@ -119,7 +119,7 @@ export class GameScene extends Phaser.Scene {
     this.selected = null;
     this.dragStart = null;
     this.completed = false;
-    this.message.setText('沿积木方向滑动，让它从同色出口离开');
+    this.message.setText('上下左右拖动方块，让它从同色出口离开');
     this.layout();
     this.draw();
   }
@@ -295,6 +295,8 @@ export class GameScene extends Phaser.Scene {
 
   onMove(pointer) {
     if (!this.selected || !this.dragStart || !pointer.isDown) return;
+    this.selected.x = this.dragStart.px;
+    this.selected.y = this.dragStart.py;
     const dx = pointer.x - this.dragStart.x;
     const dy = pointer.y - this.dragStart.y;
     if (Math.abs(dx) >= Math.abs(dy)) {
