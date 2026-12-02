@@ -1,4 +1,4 @@
-import { _decorator, Component, Graphics, Color, UITransform, Label } from 'cc';
+import { _decorator, Component, Node, Graphics, Color, UITransform, Label } from 'cc';
 const { ccclass } = _decorator;
 
 /**
@@ -27,7 +27,7 @@ export class BlockPuzzle extends Component {
     graphics.roundRect(-230, -90, 460, 180, 24);
     graphics.fill();
 
-    const labelNode = new (this.node.constructor as any)('EngineSmokeTestLabel');
+    const labelNode = new Node('EngineSmokeTestLabel');
     labelNode.layer = this.node.layer;
     labelNode.setParent(this.node);
     labelNode.setPosition(0, 0, 1);
