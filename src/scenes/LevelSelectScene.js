@@ -5,7 +5,9 @@ const STORAGE = {
   provinces: 'colorblock_province_heat',
   fruits: 'colorblock_province_fruits',
   selected: 'colorblock_selected_province',
-  inventory: 'colorblock_fruit_inventory'
+  inventory: 'colorblock_fruit_inventory',
+  playerId: 'colorblock_player_id',
+  homeProvince: 'colorblock_home_province'
 };
 
 const PROVINCES = [
@@ -49,6 +51,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.provinceFruits = this.readObject(STORAGE.fruits);
     this.fruitInventory = this.readArray(STORAGE.inventory);
     this.selectedProvince = localStorage.getItem(STORAGE.selected) || null;
+    this.playerId = this.ensurePlayerId();
+    this.homeProvince = localStorage.getItem(STORAGE.homeProvince) || null;
     if (this.testMode && localStorage.getItem(STORAGE.wallet) === null) {
       localStorage.setItem(STORAGE.wallet, String(this.wallet));
     }
@@ -102,6 +106,45 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.on('wheel', this.onWheel, this);
     this.scale.on('resize', this.layout, this);
     this.layout();
+    if (!this.homeProvince) this.detectHomeProvinceOnEntry();
+    else this.locatedProvince = this.homeProvince;
+  }
+
+  ensurePlayerId() {
+    let id = localStorage.getItem(STORAGE.playerId);
+    if (!id) {
+      id = window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : 'player-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+      localStorage.setItem(STORAGE.playerId, id);
+    }
+    return id;
+  }
+
+  async detectHomeProvinceOnEntry() {
+    if (!navigator.geolocation) {
+      this.showLocationFailure();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(async position => {
+      try {
+        const { latitude, longitude } = position.coords;
+        const response = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`
+        );
+        if (!response.ok) throw new Error('reverse geocode failed');
+        const data = await response.json();
+        const province = this.resolveProvince(data);
+        if (!province) throw new Error('province not recognized');
+        this.homeProvince = province;
+        this.locatedProvince = province;
+        localStorage.setItem(STORAGE.homeProvince, province);
+      } catch (error) {
+        this.showLocationFailure();
+      }
+    }, () => this.showLocationFailure(), {
+      enableHighAccuracy: false, timeout: 12000, maximumAge: 300000
+    });
   }
 
   readNumber(key, fallback = 0) {
@@ -344,6 +387,11 @@ export class LevelSelectScene extends Phaser.Scene {
       );
       return;
     }
+    if (this.homeProvince) {
+      this.locatedProvince = this.homeProvince;
+      this.showFruitContributionPrompt();
+      return;
+    }
     this.showPopup('正在获取位置', '请允许浏览器使用你的位置…', []);
     if (!navigator.geolocation) {
       this.showLocationFailure();
@@ -359,20 +407,26 @@ export class LevelSelectScene extends Phaser.Scene {
         const data = await response.json();
         const province = this.resolveProvince(data);
         if (!province) throw new Error('province not recognized');
+        this.homeProvince = province;
         this.locatedProvince = province;
-        const fruitNames = this.fruitInventory.map(f => f.name).join('、');
-        this.showPopup(
-          '给所在省份打气吗？',
-          `你有${fruitNames}，是否把这些水果送给${province}？`,
-          [{ label: '是，全部放上桌', run: () => this.contributeAllFruits() },
-           { label: '否', run: () => this.closePopup(), secondary: true }]
-        );
+        localStorage.setItem(STORAGE.homeProvince, province);
+        this.showFruitContributionPrompt();
       } catch (error) {
         this.showLocationFailure();
       }
     }, () => this.showLocationFailure(), {
       enableHighAccuracy: false, timeout: 12000, maximumAge: 300000
     });
+  }
+
+  showFruitContributionPrompt() {
+    const fruitNames = this.fruitInventory.map(f => f.name).join('、');
+    this.showPopup(
+      '给所在省份打气吗？',
+      `你有${fruitNames}，是否把这些水果送给${this.homeProvince}？`,
+      [{ label: '是，全部放上桌', run: () => this.contributeAllFruits() },
+       { label: '否', run: () => this.closePopup(), secondary: true }]
+    );
   }
 
   resolveProvince(data) {
