@@ -23,7 +23,74 @@ export function vibrateShort() {
 }
 
 let audioContext = null;
+let soundEnabled = true;
+let musicEnabled = false;
+let musicTimer = null;
+let musicStep = 0;
+let musicGain = null;
+
+function getAudioContext() {
+  const AudioContextClass = root.AudioContext || root.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  audioContext ||= new AudioContextClass();
+  if (audioContext.state === 'suspended') audioContext.resume();
+  return audioContext;
+}
+
+export function setSoundEnabled(enabled) {
+  soundEnabled = Boolean(enabled);
+}
+
+export function setMusicEnabled(enabled) {
+  musicEnabled = Boolean(enabled);
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (musicEnabled) {
+      if (musicTimer) return;
+      musicGain = ctx.createGain();
+      musicGain.gain.value = 0.045;
+      musicGain.connect(ctx.destination);
+      const notes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23,
+        261.63, 329.63, 392.00, 493.88, 293.66, 349.23, 440.00, 392.00];
+      const playNote = () => {
+        if (!musicEnabled || !audioContext || !musicGain) return;
+        const at = audioContext.currentTime;
+        const osc = audioContext.createOscillator();
+        const env = audioContext.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[musicStep % notes.length], at);
+        env.gain.setValueAtTime(0.0001, at);
+        env.gain.exponentialRampToValueAtTime(0.22, at + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
+        osc.connect(env);
+        env.connect(musicGain);
+        osc.start(at);
+        osc.stop(at + 0.44);
+        musicStep++;
+      };
+      playNote();
+      musicTimer = root.setInterval(playNote, 460);
+    } else {
+      if (musicTimer) root.clearInterval(musicTimer);
+      musicTimer = null;
+      if (musicGain) {
+        const gain = musicGain;
+        gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.035);
+        root.setTimeout(() => { try { gain.disconnect(); } catch {} }, 180);
+        musicGain = null;
+      }
+    }
+  } catch {
+    // Background music is optional in embedded mini-program browsers.
+  }
+}
+
+export function isSoundEnabled() { return soundEnabled; }
+export function isMusicEnabled() { return musicEnabled; }
+
 export function playPop(pitch = 1) {
+  if (!soundEnabled) return;
   try {
     const AudioContextClass = root.AudioContext || root.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -49,6 +116,7 @@ export function playPop(pitch = 1) {
 
 
 export function playWoodBreak(intensity = 1) {
+  if (!soundEnabled) return;
   try {
     const AudioContextClass = root.AudioContext || root.webkitAudioContext;
     if (!AudioContextClass) return;
