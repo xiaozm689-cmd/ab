@@ -159,8 +159,7 @@
         "len": 2,
         "axis": "h"
       }
-    ],
-    "moveTarget": 18
+    ]
   },
   {
     "cols": 6,
@@ -362,8 +361,7 @@
         "len": 2,
         "axis": "h"
       }
-    ],
-    "moveTarget": 19
+    ]
   },
   {
     "cols": 8,
@@ -621,8 +619,7 @@
         "len": 2,
         "axis": "h"
       }
-    ],
-    "moveTarget": 20
+    ]
   },
   {
     "cols": 6,
@@ -786,7 +783,6 @@
       }
     ],
     "levelNumber": 10,
-    "sequentialGates": true,
-    "moveTarget": 27
+    "sequentialGates": true
   }
 ]
