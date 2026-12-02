@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import { vibrateShort, playWoodBreak, setSoundEnabled, setMusicEnabled, isSoundEnabled, isMusicEnabled } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
 import { drawIcon, drawGameBackground, drawBoardBase, drawGates, drawObstacle, drawPiece, emitGateBurst } from '../assets/assets.js';
-import LEVELS from '../data/levels.json';
+import LEVEL_DATA from '../data/levels.json';
+
+const LEVELS = LEVEL_DATA.levels;
+const TOTAL_LEVELS = LEVEL_DATA.totalLevels;
 
 const COLORS = VISUAL.colors;
 const TYPE = VISUAL.typography;
@@ -568,7 +571,7 @@ export class GameScene extends Phaser.Scene {
       const currentLevel = this.levelIndex + 1;
       // Failure means the current level still needs to be replayed; victory
       // counts only the levels after the one just completed.
-      const remainingLevels = Math.max(0, LEVELS.length - currentLevel + (this.timeExpired ? 1 : 0));
+      const remainingLevels = Math.max(0, TOTAL_LEVELS - currentLevel + (this.timeExpired ? 1 : 0));
       const line = this.timeExpired
         ? '遗憾没通过第' + currentLevel + '关，再打' + remainingLevels + '关就通关'
         : '恭喜通过第' + currentLevel + '关，再打' + remainingLevels + '关就通关了';
