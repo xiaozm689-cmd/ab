@@ -106,8 +106,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.on('wheel', this.onWheel, this);
     this.scale.on('resize', this.layout, this);
     this.layout();
-    if (!this.homeProvince) this.detectHomeProvinceOnEntry();
-    else this.locatedProvince = this.homeProvince;
+    // Location is requested only when the player chooses to contribute fruit.
+    if (this.homeProvince) this.locatedProvince = this.homeProvince;
   }
 
   ensurePlayerId() {
