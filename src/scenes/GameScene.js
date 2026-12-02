@@ -29,6 +29,7 @@ export class GameScene extends Phaser.Scene {
     this.countdownAccumulator = 0;
     this.powerUps = { freeze: 0, rocket: 0 };
     this.freezeRemainingMs = 0;
+    this.stopFreezeAtmosphere();
     this.rocketTargeting = false;
   }
 
@@ -57,10 +58,8 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(0, 0.5).setDepth(40);
     this.topIconsG = this.add.graphics().setDepth(40);
     this.powerUpsG = this.add.graphics().setDepth(40);
-    this.powerUpCountTexts = {
-      freeze: this.add.text(0, 0, '0', { fontFamily: TYPE.family, fontSize: '13px', fontStyle: 'bold', color: '#AAB2BE' }).setOrigin(0.5).setDepth(42),
-      rocket: this.add.text(0, 0, '0', { fontFamily: TYPE.family, fontSize: '13px', fontStyle: 'bold', color: '#AAB2BE' }).setOrigin(0.5).setDepth(42)
-    };
+    this.freezeFxG = this.add.graphics().setDepth(36);
+    this.freezeSnow = [];
     this.pausePanelG = this.add.graphics().setDepth(50);
     this.pauseIconsG = this.add.graphics().setDepth(52);
     this.pauseTitle = this.add.text(0, 0, '', {
@@ -88,8 +87,10 @@ export class GameScene extends Phaser.Scene {
       const elapsed = Math.max(0, delta);
       if (this.freezeRemainingMs > 0) {
         this.freezeRemainingMs = Math.max(0, this.freezeRemainingMs - elapsed);
-        // Refresh each frame so the blue freeze-duration bar visibly drains.
+        // Refresh the duration bar and icy perimeter while frozen.
         this.drawPowerUps();
+        this.drawFreezeAtmosphere(delta);
+        if (this.freezeRemainingMs <= 0) this.stopFreezeAtmosphere();
       } else {
         this.countdownAccumulator += elapsed;
         while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
@@ -216,12 +217,6 @@ export class GameScene extends Phaser.Scene {
       const available = item.count > 0;
       const tint = available ? item.color : 0xAAB2BE;
       drawIcon(g, item.x, y, 17, item.type, tint, available);
-      const countText = this.powerUpCountTexts?.[item.type];
-      if (countText) {
-        countText.setText(String(item.count));
-        countText.setColor(available ? (item.type === 'freeze' ? '#36BDE8' : '#F08A36') : '#AAB2BE');
-        countText.setPosition(item.x + 17, y - 17).setVisible(true);
-      }
       if (item.type === 'freeze' && this.freezeRemainingMs > 0) {
         const progress = Phaser.Math.Clamp(this.freezeRemainingMs / 30000, 0, 1);
         g.fillStyle(0xDCEAF3, 0.72);
@@ -233,6 +228,59 @@ export class GameScene extends Phaser.Scene {
       }
       this.powerUpHitRects.push({ type: item.type, x: item.x, y, r: 27 });
     }
+  }
+
+  startFreezeAtmosphere() {
+    if (!this.freezeFxG || !this.boardW) return;
+    this.freezeSnow = Array.from({ length: 28 }, () => ({
+      side: Phaser.Math.Between(0, 3),
+      t: Math.random(),
+      speed: Phaser.Math.FloatBetween(0.10, 0.24),
+      size: Phaser.Math.FloatBetween(1.2, 2.8),
+      sway: Phaser.Math.FloatBetween(0, Math.PI * 2)
+    }));
+    this.drawFreezeAtmosphere(0);
+  }
+
+  drawFreezeAtmosphere(delta = 0) {
+    if (!this.freezeFxG || this.freezeRemainingMs <= 0 || !this.boardW) return;
+    const g = this.freezeFxG;
+    const left = this.boardX - 15, top = this.boardY - 15;
+    const right = this.boardX + this.boardW + 15, bottom = this.boardY + this.boardH + 15;
+    const width = right - left, height = bottom - top;
+    g.clear();
+    // A soft icy frame stays outside the playfield, leaving pieces unobstructed.
+    g.lineStyle(10, 0x8EDFFF, 0.12);
+    g.strokeRoundedRect(left, top, width, height, 15);
+    g.lineStyle(3, 0xBCEEFF, 0.72);
+    g.strokeRoundedRect(left, top, width, height, 13);
+    g.lineStyle(2, 0xFFFFFF, 0.8);
+    for (const corner of [[left + 5, top + 5], [right - 5, top + 5], [left + 5, bottom - 5], [right - 5, bottom - 5]]) {
+      const [x, y] = corner;
+      g.lineBetween(x - 7, y, x + 7, y);
+      g.lineBetween(x, y - 7, x, y + 7);
+      g.lineBetween(x - 5, y - 5, x + 5, y + 5);
+      g.lineBetween(x - 5, y + 5, x + 5, y - 5);
+    }
+    const dt = Math.max(0, delta) / 1000;
+    for (const flake of this.freezeSnow) {
+      flake.t = (flake.t + flake.speed * dt) % 1;
+      const drift = Math.sin(this.time.now / 430 + flake.sway) * 4;
+      let x, y;
+      if (flake.side === 0) { x = left + flake.t * width; y = top - 4 + drift; }
+      else if (flake.side === 1) { x = right + drift; y = top + flake.t * height; }
+      else if (flake.side === 2) { x = right - flake.t * width; y = bottom + drift; }
+      else { x = left + drift; y = bottom - flake.t * height; }
+      g.fillStyle(0xEAFBFF, 0.88);
+      g.fillCircle(x, y, flake.size);
+      g.fillStyle(0x8EDFFF, 0.55);
+      g.fillCircle(x + flake.size * 1.4, y - flake.size, flake.size * 0.55);
+    }
+  }
+
+  stopFreezeAtmosphere() {
+    if (this.freezeFxG) this.freezeFxG.clear();
+    this.freezeSnow = [];
   }
 
   grantPowerUp(type) {
@@ -262,6 +310,7 @@ export class GameScene extends Phaser.Scene {
     if (type === 'freeze') {
       this.freezeRemainingMs = 30000;
       this.rocketTargeting = false;
+      this.startFreezeAtmosphere();
     } else if (type === 'rocket') {
       this.rocketTargeting = true;
     }
