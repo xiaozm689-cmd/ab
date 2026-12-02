@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { vibrateShort } from '../platform/runtime.js';
 
 const LEVELS = [
   {
@@ -247,25 +248,30 @@ export class GameScene extends Phaser.Scene {
   }
 
   drawButtons() {
-    const g = this.g;
-    for (const button of this.buttons) {
+    if (!this.buttonLabels) this.buttonLabels = [];
+    for (let i = 0; i < this.buttons.length; i++) {
+      const button = this.buttons[i];
       const active = button.action === 'reset' || this.completed;
       const fill = active ? 0xFFFFFF : 0xE4EAF2;
-      g.fillStyle(0xAAB8C8, 0.12);
-      g.fillRoundedRect(button.x - 58, this.buttonY - 19, 116, 42, 14);
-      g.fillStyle(fill, 1);
-      g.fillRoundedRect(button.x - 58, this.buttonY - 22, 116, 42, 14);
-      g.lineStyle(1, 0xD7E0EA, 1);
-      g.strokeRoundedRect(button.x - 58, this.buttonY - 22, 116, 42, 14);
-      this.add.text(button.x, this.buttonY - 1, button.label, {
-        fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold',
-        color: active ? '#34465D' : '#A3AFBD'
-      }).setOrigin(0.5).setDepth(10).setName('button-' + button.action);
-    }
-  }
+      this.g.fillStyle(0xAAB8C8, 0.12);
+      this.g.fillRoundedRect(button.x - 58, this.buttonY - 19, 116, 42, 14);
+      this.g.fillStyle(fill, 1);
+      this.g.fillRoundedRect(button.x - 58, this.buttonY - 22, 116, 42, 14);
+      this.g.lineStyle(1, 0xD7E0EA, 1);
+      this.g.strokeRoundedRect(button.x - 58, this.buttonY - 22, 116, 42, 14);
 
-  clearButtonTexts() {
-    this.children.list.filter(child => child.name && child.name.startsWith('button-')).forEach(child => child.destroy());
+      let label = this.buttonLabels[i];
+      if (!label) {
+        label = this.add.text(button.x, this.buttonY - 1, button.label, {
+          fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold',
+          color: active ? '#34465D' : '#A3AFBD'
+        }).setOrigin(0.5).setDepth(10);
+        this.buttonLabels[i] = label;
+      }
+      label.setPosition(button.x, this.buttonY - 1);
+      label.setText(button.label);
+      label.setStyle({ color: active ? '#34465D' : '#A3AFBD' });
+    }
   }
 
   onDown(pointer) {
@@ -301,6 +307,7 @@ export class GameScene extends Phaser.Scene {
     this.selected = null;
     this.dragStart = null;
     if (this.isAtExit(piece)) {
+      vibrateShort();
       this.pieces = this.pieces.filter(p => p.id !== piece.id);
       this.moves++;
       if (this.pieces.length === 0) {
