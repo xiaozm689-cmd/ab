@@ -497,8 +497,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   grantBanquetFruit() {
-    // One random fruit is earned after each complete set of nine levels.
-    if ((this.levelIndex + 1) % 9 !== 0) return;
+    // Each cleared level earns one random fruit for the selected province's banquet table.
     const province = localStorage.getItem('colorblock_selected_province');
     if (!province) return;
     const fruits = [
