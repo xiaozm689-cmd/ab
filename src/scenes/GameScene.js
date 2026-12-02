@@ -1,71 +1,7 @@
 import Phaser from 'phaser';
 import { vibrateShort } from '../platform/runtime.js';
-import { VISUAL, pieceColor } from '../theme/visual.js';
-
-function makePackedPieces(cols, rows, colors, squareOrigins = []) {
-  const pieces = [];
-  const occupied = new Set();
-  const key = (x, y) => `${x},${y}`;
-
-  for (const origin of squareOrigins) {
-    pieces.push({
-      id: `square-${origin.x}-${origin.y}`,
-      color: pieceColor(colors[(Math.floor(origin.y / 2) + Math.floor(origin.x / 2)) % colors.length]),
-      x: origin.x, y: origin.y, shape: 'square', size: 2
-    });
-    for (let dy = 0; dy < 2; dy++) {
-      for (let dx = 0; dx < 2; dx++) occupied.add(key(origin.x + dx, origin.y + dy));
-    }
-  }
-
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      if (occupied.has(key(x, y))) continue;
-      if (x + 1 >= cols || occupied.has(key(x + 1, y))) {
-        throw new Error('Board layout cannot be tiled with 2x1 and 2x2 pieces');
-      }
-      const colorName = colors[(Math.floor(y / 2) + Math.floor(x / 2)) % colors.length];
-      pieces.push({
-        id: `domino-${x}-${y}`,
-        color: pieceColor(colorName),
-        x, y, len: 2, axis: 'h'
-      });
-      occupied.add(key(x, y));
-      occupied.add(key(x + 1, y));
-    }
-  }
-  return pieces.sort((a, b) => a.y - b.y || a.x - b.x);
-}
-
-const LEVELS = [
-  {
-    cols: 6, rows: 6,
-    gates: [
-      { side: 'top', lane: 0, length: 2, color: pieceColor('red') },
-      { side: 'left', lane: 2, length: 2, color: pieceColor('blue') },
-      { side: 'right', lane: 4, length: 2, color: pieceColor('green') }
-    ],
-    pieces: makePackedPieces(6, 6, ['red', 'blue', 'green'], [{ x: 2, y: 2 }])
-  },
-  {
-    cols: 6, rows: 8,
-    gates: [
-      { side: 'top', lane: 0, length: 2, color: pieceColor('red') },
-      { side: 'right', lane: 2, length: 2, color: pieceColor('blue') },
-      { side: 'bottom', lane: 4, length: 2, color: pieceColor('green') }
-    ],
-    pieces: makePackedPieces(6, 8, ['red', 'blue', 'green'], [{ x: 2, y: 2 }, { x: 2, y: 6 }])
-  },
-  {
-    cols: 8, rows: 8,
-    gates: [
-      { side: 'top', lane: 0, length: 2, color: pieceColor('red') },
-      { side: 'left', lane: 4, length: 2, color: pieceColor('blue') },
-      { side: 'right', lane: 4, length: 2, color: pieceColor('green') }
-    ],
-    pieces: makePackedPieces(8, 8, ['red', 'blue', 'green'], [{ x: 2, y: 2 }, { x: 4, y: 4 }, { x: 0, y: 6 }])
-  }
-];
+import { VISUAL } from '../theme/visual.js';
+import LEVELS from '../data/levels.json';
 
 const COLORS = VISUAL.colors;
 const TYPE = VISUAL.typography;
