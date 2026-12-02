@@ -38,6 +38,10 @@ export function drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
       g.lineBetween(x + r * 0.7, y, x - r * 0.55, y);
       g.lineBetween(x - r * 0.55, y, x - r * 0.05, y - r * 0.5);
       g.lineBetween(x - r * 0.55, y, x - r * 0.05, y + r * 0.5);
+    } else if (type === 'ad') {
+      g.strokeRoundedRect(x - r * 0.78, y - r * 0.55, r * 1.56, r * 1.1, 3);
+      g.fillStyle(color, 1);
+      g.fillTriangle(x - r * 0.18, y - r * 0.32, x - r * 0.18, y + r * 0.32, x + r * 0.38, y);
     } else if (type === 'restart') {
       g.beginPath(); g.arc(x, y, r * 0.58, -0.8, 4.7, false); g.strokePath();
       g.lineBetween(x + r * 0.38, y - r * 0.72, x + r * 0.76, y - r * 0.68);
