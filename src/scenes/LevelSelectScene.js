@@ -1,34 +1,27 @@
 import Phaser from 'phaser';
-import { VISUAL } from '../theme/visual.js';
-import CHINA from '../data/china-provinces.json';
 
 const STORAGE = {
   wallet: 'colorblock_heat_wallet',
   provinces: 'colorblock_province_heat'
 };
 
-const SHORT_NAMES = {
-  '新疆维吾尔自治区':'新疆','西藏自治区':'西藏','内蒙古自治区':'内蒙古','青海省':'青海',
-  '四川省':'四川','黑龙江省':'黑龙江','甘肃省':'甘肃','云南省':'云南',
-  '广西壮族自治区':'广西','湖南省':'湖南','陕西省':'陕西','广东省':'广东',
-  '吉林省':'吉林','河北省':'河北','湖北省':'湖北','贵州省':'贵州',
-  '山东省':'山东','江西省':'江西','河南省':'河南','辽宁省':'辽宁',
-  '山西省':'山西','安徽省':'安徽','福建省':'福建','浙江省':'浙江',
-  '江苏省':'江苏','重庆市':'重庆','宁夏回族自治区':'宁夏','海南省':'海南',
-  '台湾省':'台湾','北京市':'北京','天津市':'天津','上海市':'上海',
-  '香港特别行政区':'香港','澳门特别行政区':'澳门'
-};
+const PROVINCES = [
+  '北京市','天津市','河北省','山西省','内蒙古自治区','辽宁省','吉林省','黑龙江省',
+  '上海市','江苏省','浙江省','安徽省','福建省','江西省','山东省','河南省','湖北省',
+  '湖南省','广东省','广西壮族自治区','海南省','重庆市','四川省','贵州省','云南省',
+  '西藏自治区','陕西省','甘肃省','青海省','宁夏回族自治区','新疆维吾尔自治区',
+  '台湾省','香港特别行政区','澳门特别行政区'
+];
 
-const COLORS = {
-  background: 0xF3F6FB,
-  ink: 0x26364A,
-  muted: 0x7D8CA0,
-  border: 0xFFFFFF,
-  low: 0xAFC3D4,
-  mid: 0x62C7B4,
-  high: 0xF4C15C,
-  accent: 0x3289E8,
-  panel: 0xFFFFFF
+const SHORT = {
+  '北京市':'北京','天津市':'天津','河北省':'河北','山西省':'山西','内蒙古自治区':'内蒙古',
+  '辽宁省':'辽宁','吉林省':'吉林','黑龙江省':'黑龙江','上海市':'上海','江苏省':'江苏',
+  '浙江省':'浙江','安徽省':'安徽','福建省':'福建','江西省':'江西','山东省':'山东',
+  '河南省':'河南','湖北省':'湖北','湖南省':'湖南','广东省':'广东','广西壮族自治区':'广西',
+  '海南省':'海南','重庆市':'重庆','四川省':'四川','贵州省':'贵州','云南省':'云南',
+  '西藏自治区':'西藏','陕西省':'陕西','甘肃省':'甘肃','青海省':'青海',
+  '宁夏回族自治区':'宁夏','新疆维吾尔自治区':'新疆','台湾省':'台湾',
+  '香港特别行政区':'香港','澳门特别行政区':'澳门'
 };
 
 export class LevelSelectScene extends Phaser.Scene {
@@ -36,9 +29,10 @@ export class LevelSelectScene extends Phaser.Scene {
     super('LevelSelectScene');
     this.selectedProvince = null;
     this.contributeAmount = 10;
-    this.regionShapes = [];
-    this.hitAreas = [];
-    this.uiZones = [];
+    this.scrollOffset = 0;
+    this.dragStartY = null;
+    this.dragStartOffset = 0;
+    this.didDrag = false;
   }
 
   create() {
@@ -49,48 +43,53 @@ export class LevelSelectScene extends Phaser.Scene {
       localStorage.setItem(STORAGE.wallet, String(this.wallet));
     }
 
-    this.g = this.add.graphics();
-    this.ui = this.add.graphics().setDepth(20);
-    this.title = this.add.text(0, 0, '点亮中国', {
-      fontFamily: 'Arial, sans-serif', fontSize: '29px', fontStyle: 'bold',
-      color: '#26364A'
-    }).setOrigin(0.5).setDepth(21);
-    this.subtitle = this.add.text(0, 0, '把通关热度，贡献给你的家乡', {
-      fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#7D8CA0'
-    }).setOrigin(0.5).setDepth(21);
+    this.bg = this.add.graphics();
+    this.headerG = this.add.graphics().setDepth(10);
+    this.listG = this.add.graphics().setDepth(2);
+    this.footerG = this.add.graphics().setDepth(10);
+    const textStyle = { fontFamily: 'Arial, sans-serif', color: '#26364A' };
+    this.title = this.add.text(0, 0, '中国省份热度榜', {
+      ...textStyle, fontSize: '25px', fontStyle: 'bold'
+    }).setOrigin(0.5).setDepth(11);
+    this.subtitle = this.add.text(0, 0, '完成9关获得热度，为你的省份加油', {
+      ...textStyle, fontSize: '12px', color: '#77879A'
+    }).setOrigin(0.5).setDepth(11);
     this.walletText = this.add.text(0, 0, '', {
-      fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold',
-      color: '#3289E8'
-    }).setOrigin(0.5).setDepth(21);
+      ...textStyle, fontSize: '14px', fontStyle: 'bold', color: '#3289E8'
+    }).setOrigin(0.5).setDepth(11);
     this.challengeText = this.add.text(0, 0, '开始9关挑战  ›', {
-      fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold',
-      color: '#FFFFFF'
-    }).setOrigin(0.5).setDepth(22);
-    this.selectedText = this.add.text(0, 0, '点击地图上的省份', {
-      fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: 'bold',
-      color: '#26364A'
-    }).setOrigin(0.5).setDepth(22);
-    this.detailText = this.add.text(0, 0, '选择你的省份，查看并贡献热度', {
-      fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#7D8CA0',
-      align: 'center'
-    }).setOrigin(0.5).setDepth(22);
-    this.amountText = this.add.text(0, 0, '贡献数量：10', {
-      fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold',
-      color: '#3289E8'
-    }).setOrigin(0.5).setDepth(22);
+      ...textStyle, fontSize: '15px', fontStyle: 'bold', color: '#FFFFFF'
+    }).setOrigin(0.5).setDepth(11);
+    this.selectedText = this.add.text(0, 0, '选择你所在的省份', {
+      ...textStyle, fontSize: '16px', fontStyle: 'bold'
+    }).setOrigin(0.5).setDepth(11);
+    this.detailText = this.add.text(0, 0, '点击一张桌子，手动贡献热度', {
+      ...textStyle, fontSize: '11px', color: '#77879A'
+    }).setOrigin(0.5).setDepth(11);
+    this.amountText = this.add.text(0, 0, '', {
+      ...textStyle, fontSize: '13px', fontStyle: 'bold', color: '#3289E8'
+    }).setOrigin(0.5).setDepth(11);
     this.actionText = this.add.text(0, 0, '贡献热度', {
-      fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold',
-      color: '#FFFFFF'
-    }).setOrigin(0.5).setDepth(22);
+      ...textStyle, fontSize: '14px', fontStyle: 'bold', color: '#FFFFFF'
+    }).setOrigin(0.5).setDepth(11);
+    this.minusText = this.add.text(0, 0, '−', {
+      ...textStyle, fontSize: '22px', fontStyle: 'bold', color: '#3289E8'
+    }).setOrigin(0.5).setDepth(11);
+    this.plusText = this.add.text(0, 0, '+', {
+      ...textStyle, fontSize: '22px', fontStyle: 'bold', color: '#3289E8'
+    }).setOrigin(0.5).setDepth(11);
 
-    this.input.on('pointerup', this.handlePointerUp, this);
+    this.input.on('pointerdown', this.onPointerDown, this);
+    this.input.on('pointermove', this.onPointerMove, this);
+    this.input.on('pointerup', this.onPointerUp, this);
+    this.input.on('wheel', this.onWheel, this);
     this.scale.on('resize', this.layout, this);
     this.layout();
   }
 
   readNumber(key, fallback = 0) {
-    const value = Number(localStorage.getItem(key));
-    return Number.isFinite(value) && value >= 0 ? value : fallback;
+    const n = Number(localStorage.getItem(key));
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
   }
 
   readObject(key) {
@@ -98,205 +97,193 @@ export class LevelSelectScene extends Phaser.Scene {
     catch { return {}; }
   }
 
+  getRankedProvinces() {
+    return PROVINCES.map((name, index) => ({
+      name, index, heat: Math.max(0, Number(this.provinceHeat[name] || 0))
+    })).sort((a, b) => b.heat - a.heat || a.index - b.index);
+  }
+
   layout() {
-    if (!this.g) return;
     const w = this.scale.width, h = this.scale.height;
-    this.g.clear();
-    this.ui.clear();
-    this.uiZones.forEach(z => z.destroy());
-    this.uiZones = [];
-    this.hitAreas = [];
-    this.regionShapes = [];
+    this.headerBottom = 154;
+    this.listTop = 164;
+    this.footerTop = h - 144;
+    this.listBottom = this.footerTop - 8;
+    this.listHeight = Math.max(120, this.listBottom - this.listTop);
+    this.rowHeight = 72;
+    this.totalListHeight = PROVINCES.length * this.rowHeight;
+    this.scrollOffset = Phaser.Math.Clamp(this.scrollOffset, 0, Math.max(0, this.totalListHeight - this.listHeight));
 
-    this.g.fillStyle(COLORS.background, 1);
-    this.g.fillRect(0, 0, w, h);
-    this.g.fillStyle(0xFFFFFF, 0.72);
-    this.g.fillRoundedRect(12, 12, w - 24, h - 24, 26);
+    this.bg.clear();
+    this.bg.fillStyle(0xF2F5F9, 1);
+    this.bg.fillRect(0, 0, w, h);
+    this.bg.fillStyle(0xFFFFFF, 0.88);
+    this.bg.fillRoundedRect(10, 10, w - 20, h - 20, 22);
 
-    this.title.setPosition(w / 2, 48);
-    this.subtitle.setPosition(w / 2, 78);
-    this.walletText.setText('我的热度  ' + this.wallet.toLocaleString('zh-CN'));
-    this.walletText.setPosition(w / 2, 112);
+    this.headerG.clear();
+    this.headerG.fillStyle(0xFFFFFF, 1);
+    this.headerG.fillRoundedRect(18, 18, w - 36, 130, 18);
+    this.title.setPosition(w / 2, 43);
+    this.subtitle.setPosition(w / 2, 70);
+    this.walletText.setText('我的热度：' + this.wallet.toLocaleString('zh-CN'));
+    this.walletText.setPosition(w / 2, 96);
+    const bw = Math.min(210, w - 80);
+    this.headerG.fillStyle(0x3289E8, 1);
+    this.headerG.fillRoundedRect((w - bw) / 2, 111, bw, 30, 15);
+    this.challengeText.setPosition(w / 2, 126);
 
-    const buttonW = Math.min(230, w - 64);
-    const buttonY = 151;
-    this.ui.fillStyle(COLORS.accent, 1);
-    this.ui.fillRoundedRect((w - buttonW) / 2, buttonY - 21, buttonW, 42, 21);
-    this.challengeText.setPosition(w / 2, buttonY);
-    this.addZone(w / 2, buttonY, buttonW, 46, () => this.scene.start('GameScene', { levelIndex: 0 }));
+    this.drawTables(w);
 
-    const mapW = Math.min(w - 26, 390);
-    const mapH = mapW / 1.69;
-    const mapX = (w - mapW) / 2;
-    const mapY = Math.max(184, Math.min(206, h * 0.235));
-    this.mapRect = { x: mapX, y: mapY, w: mapW, h: mapH };
-    this.drawChinaMap(mapX, mapY, mapW, mapH);
-
-    const panelH = 150;
-    const panelY = h - panelH - 20;
-    this.ui.fillStyle(0xFFFFFF, 0.98);
-    this.ui.fillRoundedRect(18, panelY, w - 36, panelH, 20);
-    this.ui.lineStyle(1, 0xDCE5EE, 1);
-    this.ui.strokeRoundedRect(18, panelY, w - 36, panelH, 20);
-
-    this.selectedText.setPosition(w / 2, panelY + 27);
-    this.detailText.setPosition(w / 2, panelY + 53);
+    this.footerG.clear();
+    this.footerG.fillStyle(0xFFFFFF, 1);
+    this.footerG.fillRoundedRect(14, this.footerTop, w - 28, h - this.footerTop - 14, 18);
+    this.footerG.lineStyle(1, 0xDCE5EE, 1);
+    this.footerG.strokeRoundedRect(14, this.footerTop, w - 28, h - this.footerTop - 14, 18);
+    this.selectedText.setPosition(w / 2, this.footerTop + 23);
+    this.detailText.setPosition(w / 2, this.footerTop + 45);
     this.amountText.setText('贡献数量：' + this.contributeAmount);
-    this.amountText.setPosition(w / 2, panelY + 84);
-    this.actionText.setPosition(w / 2, panelY + 124);
+    this.amountText.setPosition(w / 2, this.footerTop + 76);
+    this.minusText.setPosition(w / 2 - 105, this.footerTop + 76);
+    this.plusText.setPosition(w / 2 + 105, this.footerTop + 76);
+    const ready = !!this.selectedProvince && this.wallet > 0;
+    this.footerG.fillStyle(ready ? 0x3289E8 : 0xAAB6C3, 1);
+    this.footerG.fillRoundedRect(w / 2 - 84, this.footerTop + 91, 168, 36, 18);
+    this.actionText.setText(ready ? '贡献热度' : this.selectedProvince ? '热度不足' : '先选择一张桌子');
+    this.actionText.setPosition(w / 2, this.footerTop + 109);
 
-    this.ui.fillStyle(0xEAF2FA, 1);
-    this.ui.fillRoundedRect(w / 2 - 112, panelY + 68, 46, 32, 10);
-    this.ui.fillRoundedRect(w / 2 + 66, panelY + 68, 46, 32, 10);
-    this.addTextButton(w / 2 - 89, panelY + 84, '−', () => {
-      this.contributeAmount = Math.max(10, this.contributeAmount - 10);
-      this.layout();
-    }, '#3289E8');
-    this.addTextButton(w / 2 + 89, panelY + 84, '+', () => {
-      this.contributeAmount = Math.min(100000, this.contributeAmount + 10);
-      this.layout();
-    }, '#3289E8');
-
-    const canContribute = !!this.selectedProvince && this.wallet > 0;
-    this.ui.fillStyle(canContribute ? COLORS.accent : 0xAAB6C3, 1);
-    this.ui.fillRoundedRect(w / 2 - 92, panelY + 105, 184, 38, 19);
-    this.actionText.setText(canContribute ? '贡献热度' : this.selectedProvince ? '热度不足' : '先选择一个省份');
-    this.addZone(w / 2, panelY + 124, 184, 42, () => this.contribute());
     if (this.selectedProvince) {
-      const feature = this.selectedProvince;
-      this.selectedText.setText(feature.properties.name);
-      const total = Number(this.provinceHeat[feature.properties.name] || 0);
-      this.detailText.setText('本机记录累计贡献  ' + total.toLocaleString('zh-CN') + ' 热度');
+      const heat = Number(this.provinceHeat[this.selectedProvince] || 0);
+      const rank = this.getRankedProvinces().findIndex(p => p.name === this.selectedProvince) + 1;
+      this.selectedText.setText(SHORT[this.selectedProvince] + ' · 第' + rank + '名');
+      this.detailText.setText('累计热度：' + heat.toLocaleString('zh-CN'));
     } else {
-      this.selectedText.setText('点击地图上的省份');
-      this.detailText.setText('选择你的省份，查看并贡献热度');
+      this.selectedText.setText('选择你所在的省份');
+      this.detailText.setText('点击一张桌子，手动贡献热度');
     }
   }
 
-  addZone(x, y, width, height, callback) {
-    const zone = this.add.zone(x, y, width, height).setInteractive({ useHandCursor: true }).setDepth(30);
-    zone.on('pointerup', callback);
-    this.uiZones.push(zone);
-  }
-
-  addTextButton(x, y, label, callback, color) {
-    const text = this.add.text(x, y, label, {
-      fontFamily: 'Arial, sans-serif', fontSize: '23px', fontStyle: 'bold', color
-    }).setOrigin(0.5).setDepth(23);
-    this.addZone(x, y, 46, 34, callback);
-    this.uiZones.push({ destroy: () => text.destroy() });
-  }
-
-  project(lon, lat) {
-    const m = this.mapRect;
-    const x = m.x + (lon - 73) / (135 - 73) * m.w;
-    const y = m.y + (54 - lat) / (54 - 18) * m.h;
-    return { x, y };
-  }
-
-  drawChinaMap(x, y, width, height) {
-    const features = CHINA.features || [];
-    const allPoints = [];
-    for (const feature of features) {
-      const polygons = feature.geometry.type === 'Polygon'
-        ? [feature.geometry.coordinates]
-        : feature.geometry.coordinates;
-      const paths = [];
-      for (const polygon of polygons) {
-        const ring = polygon[0] || [];
-        const points = ring.map(([lon, lat]) => this.project(lon, lat));
-        if (points.length < 3) continue;
-        paths.push(points);
-        allPoints.push(...points);
+  drawTables(w) {
+    this.listG.clear();
+    const ranked = this.getRankedProvinces();
+    const first = Math.max(0, Math.floor(this.scrollOffset / this.rowHeight));
+    const last = Math.min(ranked.length, Math.ceil((this.scrollOffset + this.listHeight) / this.rowHeight) + 1);
+    for (let i = first; i < last; i++) {
+      const item = ranked[i];
+      const y = this.listTop + i * this.rowHeight - this.scrollOffset;
+      if (y + this.rowHeight < this.listTop || y > this.listBottom) continue;
+      const selected = this.selectedProvince === item.name;
+      const intensity = item.heat >= 1000 ? 1 : item.heat >= 100 ? 0.65 : item.heat > 0 ? 0.35 : 0;
+      const x = 20, rw = w - 40;
+      // Each province is represented by a simple wooden tabletop; no collectible props.
+      this.listG.fillStyle(0x8B603D, 0.16);
+      this.listG.fillRoundedRect(x + 2, y + 7, rw, 55, 12);
+      this.listG.fillStyle(selected ? 0xF5D7A7 : 0xD9B58A, 1);
+      this.listG.fillRoundedRect(x, y, rw, 50, 10);
+      this.listG.fillStyle(0xB98250, 1);
+      this.listG.fillRoundedRect(x + 5, y + 5, rw - 10, 40, 7);
+      this.listG.fillStyle(intensity > 0 ? 0xFFE7A0 : 0xF2D5B0, 0.28 + intensity * 0.5);
+      this.listG.fillRoundedRect(x + 8, y + 8, rw - 16, 34, 6);
+      if (selected) {
+        this.listG.lineStyle(2, 0x3289E8, 1);
+        this.listG.strokeRoundedRect(x, y, rw, 50, 10);
       }
-      this.regionShapes.push({ feature, paths });
+      const rankColor = i === 0 ? '#FFE9A8' : i === 1 ? '#E6EDF5' : i === 2 ? '#F3D0A7' : '#FFF8EC';
+      const label = this.add.text(x + 20, y + 25, String(i + 1), {
+        fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold',
+        color: rankColor, stroke: '#704827', strokeThickness: 2
+      }).setOrigin(0.5).setDepth(5);
+      const name = this.add.text(x + 48, y + 25, SHORT[item.name] || item.name, {
+        fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold',
+        color: '#FFFFFF', stroke: '#704827', strokeThickness: 2
+      }).setOrigin(0, 0.5).setDepth(5);
+      const heat = this.add.text(x + rw - 15, y + 25, item.heat.toLocaleString('zh-CN') + ' 热度', {
+        fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold',
+        color: '#FFF8E8', stroke: '#704827', strokeThickness: 2
+      }).setOrigin(1, 0.5).setDepth(5);
+      this.tableLabels = this.tableLabels || [];
+      this.tableLabels.push(label, name, heat);
     }
+    this.tableHitX = 12;
+    this.tableHitW = w - 24;
+  }
 
-    // Soft shadow and raised side faces create a small 3D relief-map effect.
-    for (const region of this.regionShapes) {
-      for (const points of region.paths) {
-        this.drawPolygon(points, 0x8FA4B7, 0.26, 5, 0, 0);
-      }
-    }
-    for (const region of this.regionShapes) {
-      const name = region.feature.properties.name;
-      const heat = Math.max(0, Number(this.provinceHeat[name] || 0));
-      const level = heat >= 1000 ? 2 : heat >= 100 ? 1 : 0;
-      const fill = level === 2 ? COLORS.high : level === 1 ? COLORS.mid : COLORS.low;
-      const edge = this.selectedProvince?.properties.name === name ? 0xFFFFFF : 0xF7FBFF;
-      for (const points of region.paths) {
-        this.drawPolygon(points, fill, 1, 0, edge, 1.35);
-      }
-      this.hitAreas.push({ feature: region.feature, paths: region.paths });
-    }
+  clearTableLabels() {
+    (this.tableLabels || []).forEach(t => t.destroy());
+    this.tableLabels = [];
+  }
 
-    // Province marks are deliberately compact to keep the national silhouette clean.
-    for (const region of this.regionShapes) {
-      const cp = region.feature.properties.cp;
-      if (!cp) continue;
-      const p = this.project(cp[0], cp[1]);
-      const name = region.feature.properties.name;
-      const short = SHORT_NAMES[name] || name.slice(0, 2);
-      const size = ['北京市','天津市','上海市','香港特别行政区','澳门特别行政区'].includes(name) ? '7px' : '9px';
-      this.g.fillStyle(0xFFFFFF, 0.82);
-      this.g.fillCircle(p.x, p.y, 2.2);
-      const label = this.add.text(p.x, p.y + 7, short, {
-        fontFamily: 'Arial, sans-serif', fontSize: size, fontStyle: 'bold',
-        color: '#34495E', stroke: '#FFFFFF', strokeThickness: 2
-      }).setOrigin(0.5).setDepth(3);
-      this.regionLabels = this.regionLabels || [];
-      this.regionLabels.push(label);
+  onPointerDown(pointer) {
+    this.dragStartY = pointer.y;
+    this.dragStartOffset = this.scrollOffset;
+    this.didDrag = false;
+  }
+
+  onPointerMove(pointer) {
+    if (this.dragStartY === null || !pointer.isDown) return;
+    if (Math.abs(pointer.y - this.dragStartY) > 5) this.didDrag = true;
+    if (this.didDrag && this.isInList(this.dragStartY)) {
+      this.scrollOffset = Phaser.Math.Clamp(
+        this.dragStartOffset + this.dragStartY - pointer.y,
+        0, Math.max(0, this.totalListHeight - this.listHeight)
+      );
+      this.clearTableLabels();
+      this.drawTables(this.scale.width);
     }
   }
 
-  drawPolygon(points, color, alpha, offsetY = 0, strokeColor = null, strokeWidth = 0) {
-    const g = this.g;
-    g.fillStyle(color, alpha);
-    g.beginPath();
-    g.moveTo(points[0].x, points[0].y + offsetY);
-    for (let i = 1; i < points.length; i++) g.lineTo(points[i].x, points[i].y + offsetY);
-    g.closePath();
-    g.fillPath();
-    if (strokeColor !== null && strokeWidth > 0) {
-      g.lineStyle(strokeWidth, strokeColor, 0.95);
-      g.strokePath();
+  onPointerUp(pointer) {
+    if (this.dragStartY === null) return;
+    const startY = this.dragStartY;
+    this.dragStartY = null;
+    if (this.didDrag) return;
+    const x = pointer.x, y = pointer.y, w = this.scale.width, h = this.scale.height;
+    if (y >= 111 && y <= 143 && x >= 30 && x <= w - 30) {
+      this.scene.start('GameScene', { levelIndex: 0 });
+      return;
     }
-  }
-
-  pointInPolygon(point, polygon) {
-    let inside = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const a = polygon[i], b = polygon[j];
-      const intersects = ((a.y > point.y) !== (b.y > point.y)) &&
-        (point.x < (b.x - a.x) * (point.y - a.y) / ((b.y - a.y) || 0.000001) + a.x);
-      if (intersects) inside = !inside;
-    }
-    return inside;
-  }
-
-  handlePointerUp(pointer) {
-    const button = this.uiZones.find(z => {
-      if (!z.getBounds) return false;
-      const b = z.getBounds();
-      return b.contains(pointer.x, pointer.y);
-    });
-    if (button) return;
-    for (const region of this.hitAreas) {
-      if (region.paths.some(path => this.pointInPolygon(pointer, path))) {
-        this.selectedProvince = region.feature;
+    if (y >= this.listTop && y <= this.listBottom) {
+      const index = Math.floor((y - this.listTop + this.scrollOffset) / this.rowHeight);
+      const item = this.getRankedProvinces()[index];
+      if (item) {
+        this.selectedProvince = item.name;
+        this.clearTableLabels();
         this.layout();
-        return;
+      }
+      return;
+    }
+    if (y >= this.footerTop) {
+      if (x < w / 2 - 70 && y > this.footerTop + 55 && y < this.footerTop + 96) {
+        this.contributeAmount = Math.max(10, this.contributeAmount - 10);
+        this.layout();
+      } else if (x > w / 2 + 70 && y > this.footerTop + 55 && y < this.footerTop + 96) {
+        this.contributeAmount = Math.min(100000, this.contributeAmount + 10);
+        this.layout();
+      } else if (y >= this.footerTop + 90 && this.selectedProvince) {
+        this.contribute();
       }
     }
+  }
+
+  onWheel(pointer, over, dx, dy) {
+    if (pointer.y < this.listTop || pointer.y > this.listBottom) return;
+    this.scrollOffset = Phaser.Math.Clamp(
+      this.scrollOffset + dy * 0.75,
+      0, Math.max(0, this.totalListHeight - this.listHeight)
+    );
+    this.clearTableLabels();
+    this.drawTables(this.scale.width);
+  }
+
+  isInList(y) {
+    return y >= this.listTop && y <= this.listBottom;
   }
 
   contribute() {
     if (!this.selectedProvince || this.wallet <= 0) return;
     const amount = Math.min(this.wallet, this.contributeAmount);
     if (amount <= 0) return;
-    const name = this.selectedProvince.properties.name;
     this.wallet -= amount;
-    this.provinceHeat[name] = Number(this.provinceHeat[name] || 0) + amount;
+    this.provinceHeat[this.selectedProvince] = Number(this.provinceHeat[this.selectedProvince] || 0) + amount;
     localStorage.setItem(STORAGE.wallet, String(this.wallet));
     localStorage.setItem(STORAGE.provinces, JSON.stringify(this.provinceHeat));
     this.layout();
