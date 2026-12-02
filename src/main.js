@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GameScene } from './scenes/GameScene.js';
+import { LevelSelectScene } from './scenes/LevelSelectScene.js';
 import { detectPlatform } from './platform/runtime.js';
 import './style.css';
 
@@ -21,7 +22,7 @@ const game = new Phaser.Game({
   },
   render: { antialias: true, pixelArt: false, roundPixels: true },
   input: { activePointers: 1 },
-  scene: [GameScene]
+  scene: [LevelSelectScene, GameScene]
 });
 
 window.addEventListener('pagehide', () => game.destroy(true));
