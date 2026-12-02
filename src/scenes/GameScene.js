@@ -322,8 +322,8 @@ export class GameScene extends Phaser.Scene {
     this.bombFxRemainingMs = 0;
     this.bombFxElapsedMs = 0;
     this.bombFxBursts = [];
-    // First warn, then sweep the perimeter, then send incoming streaks before blasts begin.
-    this.bombFxPreludeMs = 1750;
+    // A playful, gentle cue: warm glow, floating sparkles, then soft pop-rings.
+    this.bombFxPreludeMs = 900;
     this.bombFxNextBurstMs = this.bombFxPreludeMs;
     this.bombFxParticles = [];
     this.drawBombAtmosphere(0);
@@ -334,175 +334,96 @@ export class GameScene extends Phaser.Scene {
     const g = this.bombFxG;
     const w = this.scale.width, h = this.scale.height;
     const dt = Math.max(0, delta) / 1000;
-    const l = Math.max(0, this.boardX - 10), t = Math.max(0, this.boardY - 10);
-    const r = Math.min(w, this.boardX + this.boardW + 10);
-    const b = Math.min(h, this.boardY + this.boardH + 10);
+    const l = Math.max(0, this.boardX - 8), t = Math.max(0, this.boardY - 8);
+    const r = Math.min(w, this.boardX + this.boardW + 8);
+    const b = Math.min(h, this.boardY + this.boardH + 8);
     this.bombFxElapsedMs += Math.max(0, delta);
     const now = this.bombFxElapsedMs;
     const time = now / 1000;
-    const prelude = this.bombFxPreludeMs || 1750;
+    const prelude = this.bombFxPreludeMs || 900;
 
-    // Repeated impacts start only after the warning / approach / incoming sequence.
     while (now >= this.bombFxNextBurstMs) {
-      const side = Math.floor((this.bombFxNextBurstMs - prelude) / 300) % 4;
+      const side = Math.floor((this.bombFxNextBurstMs - prelude) / 520) % 4;
       let x, y;
-      if (side === 0) { x = Phaser.Math.FloatBetween(20, Math.max(21, w - 20)); y = Phaser.Math.FloatBetween(0, Math.max(8, t)); }
-      else if (side === 1) { x = Phaser.Math.FloatBetween(20, Math.max(21, w - 20)); y = Phaser.Math.FloatBetween(Math.min(h - 8, b), h); }
-      else if (side === 2) { x = Phaser.Math.FloatBetween(0, Math.max(8, l)); y = Phaser.Math.FloatBetween(t, b); }
-      else { x = Phaser.Math.FloatBetween(Math.min(w - 8, r), w); y = Phaser.Math.FloatBetween(t, b); }
-      const debris = Array.from({ length: 22 }, () => {
+      if (side === 0) { x = Phaser.Math.FloatBetween(24, Math.max(25, w - 24)); y = Phaser.Math.FloatBetween(2, Math.max(3, t)); }
+      else if (side === 1) { x = Phaser.Math.FloatBetween(24, Math.max(25, w - 24)); y = Phaser.Math.FloatBetween(Math.min(h - 3, b), h - 2); }
+      else if (side === 2) { x = Phaser.Math.FloatBetween(2, Math.max(3, l)); y = Phaser.Math.FloatBetween(t, b); }
+      else { x = Phaser.Math.FloatBetween(Math.min(w - 3, r), w - 2); y = Phaser.Math.FloatBetween(t, b); }
+      const sparkles = Array.from({ length: 9 }, () => {
         const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
-        const speed = Phaser.Math.FloatBetween(90, 275);
-        return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: Phaser.Math.FloatBetween(.4, 1), maxLife: 1, size: Phaser.Math.FloatBetween(2, 5) };
+        const speed = Phaser.Math.FloatBetween(22, 65);
+        return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: .65, maxLife: .65, size: Phaser.Math.FloatBetween(1.5, 3) };
       });
-      this.bombFxBursts.push({ x, y, born: now, size: Phaser.Math.FloatBetween(25, 42), debris });
-      this.bombFxNextBurstMs += 300;
+      this.bombFxBursts.push({ x, y, born: now, size: Phaser.Math.FloatBetween(16, 25), debris: sparkles });
+      this.bombFxNextBurstMs += 520;
     }
 
     g.clear();
-
-    // All warning, smoke and light effects are drawn in the margins around the board.
     const topH = Math.max(0, t), bottomY = Math.min(h, b), bottomH = Math.max(0, h - bottomY);
-    const leftW = Math.max(0, l), rightX = Math.min(w, r);
-    const sideH = Math.max(0, b - t);
-    const alarm = now < 650;
-    const approach = now >= 450 && now < 1450;
-    const incoming = now >= 1150 && now < prelude + 250;
-    const alarmPulse = .5 + .5 * Math.sin(now / 65);
+    const leftW = Math.max(0, l), rightX = Math.min(w, r), sideH = Math.max(0, b - t);
+    const pulse = .5 + .5 * Math.sin(now / 210);
+    const prelude = now < 900;
 
-    // 1) Red warning lamps pulse around the entire perimeter.
-    const warningAlpha = alarm ? .12 + alarmPulse * .27 : now < 1050 ? .08 : .025;
-    g.fillStyle(0x7F1015, warningAlpha);
+    // Soft apricot glow around the board; no red alarm, dark overlay or hard border.
+    const glow = prelude ? .035 + pulse * .045 : .025;
+    g.fillStyle(0xFFD58A, glow);
     g.fillRect(0, 0, w, topH);
     g.fillRect(0, bottomY, w, bottomH);
     g.fillRect(0, t, leftW, sideH);
     g.fillRect(rightX, t, Math.max(0, w - rightX), sideH);
-    if (alarm || now < 1050) {
-      const lampAlpha = alarm ? .45 + alarmPulse * .45 : .16;
-      g.lineStyle(alarm ? 5 : 2, 0xFF3038, lampAlpha);
-      g.strokeRoundedRect(l, t, Math.max(0, r - l), Math.max(0, b - t), 12);
+
+    // Rounded, drifting light dots suggest something approaching without looking like missiles.
+    if (prelude) {
       for (let i = 0; i < 12; i++) {
-        const phase = (i / 12 + now / 1250) % 1;
-        const x = phase * w;
-        const y = phase * h;
-        g.fillStyle(0xFF3038, lampAlpha);
-        g.fillCircle(x, t * .5, 3 + alarmPulse * 2);
-        g.fillCircle(x, bottomY + bottomH * .5, 3 + alarmPulse * 2);
-        g.fillCircle(l * .5, y, 3 + alarmPulse * 2);
-        g.fillCircle(rightX + (w - rightX) * .5, y, 3 + alarmPulse * 2);
-      }
-    }
-
-    // 2) Search beams sweep through the outer margins as the rumble approaches.
-    if (approach) {
-      const sweep = (now - 450) / 1000;
-      const beamAlpha = .12 + .10 * Math.sin(now / 95);
-      for (let i = 0; i < 3; i++) {
-        const x = ((sweep * .7 + i / 3) % 1) * w;
-        const y = ((sweep * .55 + i / 3) % 1) * h;
-        g.fillStyle(0xF5D6A0, beamAlpha);
-        if (topH > 0) g.fillTriangle(x - 15, 0, x + 15, 0, Math.max(0, Math.min(w, x + 48)), topH);
-        if (bottomH > 0) g.fillTriangle(x - 15, h, x + 15, h, Math.max(0, Math.min(w, x - 48)), bottomY);
-        if (leftW > 0) g.fillTriangle(0, y - 15, 0, y + 15, leftW, Math.max(t, Math.min(b, y + 42)));
-        if (w - rightX > 0) g.fillTriangle(w, y - 15, w, y + 15, rightX, Math.max(t, Math.min(b, y - 42)));
-      }
-      // Wind-blown dust and grit travel along the perimeter, never across the tiles.
-      for (let i = 0; i < 42; i++) {
-        const phase = (i * .173 + time * .72) % 1;
-        const edge = i % 4;
-        const px = edge === 2 ? phase * leftW : edge === 3 ? rightX + phase * (w - rightX) : phase * w;
-        const py = edge === 0 ? phase * topH : edge === 1 ? bottomY + phase * bottomH : t + phase * sideH;
-        if (this.isInsideBoard(px, py, 5)) continue;
-        const drift = Math.sin(time * 8 + i) * 7;
-        g.lineStyle(i % 3 === 0 ? 2 : 1, 0xC6A18A, .18 + .18 * Math.sin(time * 5 + i) ** 2);
-        g.lineBetween(px, py, px + (edge < 2 ? drift : edge === 2 ? 10 : -10), py + (edge < 2 ? (edge === 0 ? 8 : -8) : drift));
-      }
-    }
-
-    // 3) Incoming glowing streaks descend toward the outside edges immediately before impact.
-    if (incoming) {
-      const progress = Phaser.Math.Clamp((now - 1150) / 600, 0, 1);
-      for (let i = 0; i < 10; i++) {
-        const phase = (i / 10 + progress * 1.35) % 1;
+        const phase = (i / 12 + time * .24) % 1;
         const side = i % 4;
-        let x, y, ex, ey;
-        if (side === 0) { x = phase * w; y = -24; ex = x + 18; ey = Math.min(t, 38 + progress * Math.max(0, t - 38)); }
-        else if (side === 1) { x = phase * w; y = h + 24; ex = x - 18; ey = Math.max(b, h - 38 - progress * Math.max(0, h - b - 38)); }
-        else if (side === 2) { x = -24; y = t + phase * sideH; ex = Math.min(l, 38 + progress * Math.max(0, l - 38)); ey = y + 15; }
-        else { x = w + 24; y = t + phase * sideH; ex = Math.max(r, w - 38 - progress * Math.max(0, w - r - 38)); ey = y - 15; }
-        g.lineStyle(7, 0xFF5A24, .24);
-        g.lineBetween(x, y, ex, ey);
-        g.lineStyle(3, 0xFFD18A, .9);
-        g.lineBetween(x, y, ex, ey);
-        g.fillStyle(0xFFF0C0, .95);
-        g.fillCircle(ex, ey, 3.5);
+        const x = side < 2 ? phase * w : (side === 2 ? l * phase : rightX + (w - rightX) * phase);
+        const y = side < 2 ? (side === 0 ? t * phase : bottomY + bottomH * phase) : t + sideH * phase;
+        if (this.isInsideBoard(x, y, 4)) continue;
+        const radius = 2.2 + pulse * 1.4;
+        g.fillStyle(0xFFE7A8, .45 + pulse * .25);
+        g.fillCircle(x, y, radius);
+        g.fillStyle(0xFFFFFF, .45);
+        g.fillCircle(x - 1, y - 1, radius * .35);
       }
     }
 
-    // Low-contrast rolling smoke stays outside the playfield so every block remains readable.
-    const smokeAlpha = now > 500 ? .12 : .04;
-    g.fillStyle(0x28140F, smokeAlpha);
-    g.fillRect(0, 0, w, topH);
-    g.fillRect(0, bottomY, w, bottomH);
-    g.fillRect(0, t, leftW, sideH);
-    g.fillRect(rightX, t, Math.max(0, w - rightX), sideH);
-    for (let i = 0; i < 24; i++) {
-      const phase = (time * .13 + i * .137) % 1;
-      const side = i % 4;
-      const along = (i * .618 + time * .05) % 1;
-      const x = side === 2 ? l * along : side === 3 ? rightX + (w - rightX) * along : along * w;
-      const y = side === 0 ? t * along : side === 1 ? bottomY + bottomH * along : t + along * sideH;
-      const radius = 12 + phase * 23;
-      g.fillStyle(i % 2 ? 0x55403A : 0x876052, smokeAlpha * (.7 + phase));
-      g.fillCircle(x, y, radius);
-    }
-
-    // 4) The blast wave arrives: bright fireballs, thick shock rings, sparks and soot.
-    for (const blast of this.bombFxBursts) {
-      const age = (now - blast.born) / 1000;
-      if (age > 1.05) continue;
-      const life = Math.max(0, 1 - age / .72);
-      const flash = Math.max(0, 1 - age / .18);
-      const radius = blast.size + age * 115;
-      g.fillStyle(0xFF3B16, flash * .5);
-      g.fillCircle(blast.x, blast.y, blast.size * (1 + age * 2.2));
-      g.fillStyle(0xFF8A24, flash * .78);
-      g.fillCircle(blast.x, blast.y, blast.size * .72 * (1 + age));
-      g.fillStyle(0xFFF0B0, flash * .95);
-      g.fillCircle(blast.x, blast.y, blast.size * .28);
-      for (let ring = 0; ring < 3; ring++) {
-        const ringAge = Math.max(0, age - ring * .075);
-        const ringRadius = blast.size * .35 + ringAge * (145 + ring * 35);
-        const alpha = Math.max(0, 1 - ringAge / .72);
-        g.lineStyle(7 - ring * 1.7, ring === 0 ? 0xFFF0B0 : ring === 1 ? 0xFF8A24 : 0xE94320, alpha * .9);
-        g.strokeCircle(blast.x, blast.y, ringRadius);
-      }
-      for (let ray = 0; ray < 12; ray++) {
-        const angle = ray * Math.PI / 6 + age * 2.2;
-        const inner = blast.size * .55 + age * 28;
-        const outer = inner + (1 - Math.min(1, age)) * 27;
-        g.lineStyle(3, ray % 2 ? 0xFFB13B : 0xFF5424, life * .9);
-        g.lineBetween(blast.x + Math.cos(angle) * inner, blast.y + Math.sin(angle) * inner,
-          blast.x + Math.cos(angle) * outer, blast.y + Math.sin(angle) * outer);
-      }
-      for (const p of blast.debris) {
+    // Gentle pop effects: a few peach-colored rings and tiny star-like sparks.
+    const keep = [];
+    for (const burst of this.bombFxBursts) {
+      const age = (now - burst.born) / 1000;
+      if (age > .85) continue;
+      keep.push(burst);
+      const progress = age / .85;
+      const radius = burst.size * (.35 + progress * 1.25);
+      g.lineStyle(2.2, 0xFFB45F, (1 - progress) * .55);
+      g.strokeCircle(burst.x, burst.y, radius);
+      g.lineStyle(1.2, 0xFFF0C8, (1 - progress) * .55);
+      g.strokeCircle(burst.x, burst.y, radius * .62);
+      g.fillStyle(0xFFD27D, (1 - progress) * .28);
+      g.fillCircle(burst.x, burst.y, Math.max(2, 7 * (1 - progress)));
+      for (const p of burst.debris) {
         p.x += p.vx * dt; p.y += p.vy * dt;
-        p.vx *= .985; p.vy = p.vy * .985 + 95 * dt; p.life -= dt;
+        p.vx *= .985; p.vy *= .985;
+        p.life -= dt;
         if (p.life <= 0) continue;
         const alpha = p.life / p.maxLife;
-        g.lineStyle(p.size, 0xFF762C, alpha);
-        g.lineBetween(p.x, p.y, p.x - p.vx * .035, p.y - p.vy * .035);
-        g.fillStyle(0xFFD08A, alpha);
-        g.fillCircle(p.x, p.y, p.size * .55);
-      }
-      for (let puff = 0; puff < 7; puff++) {
-        const angle = puff * Math.PI * 2 / 7 + age * .8;
-        const distance = 10 + age * 48;
-        g.fillStyle(0x382B27, life * .25);
-        g.fillCircle(blast.x + Math.cos(angle) * distance, blast.y + Math.sin(angle) * distance, 7 + age * 17);
+        g.fillStyle(0xFFC66E, alpha * .8);
+        g.fillCircle(p.x, p.y, p.size * alpha);
       }
     }
-    this.bombFxBursts = this.bombFxBursts.filter(blast => now - blast.born < 1100);
+    this.bombFxBursts = keep;
+
+    // A few soft drifting puffs stay outside the playfield.
+    for (let i = 0; i < 10; i++) {
+      const phase = (time * .18 + i * .173) % 1;
+      const side = i % 4;
+      const x = side === 2 ? l * phase : side === 3 ? rightX + (w - rightX) * phase : phase * w;
+      const y = side === 0 ? t * phase : side === 1 ? bottomY + bottomH * phase : t + sideH * phase;
+      if (this.isInsideBoard(x, y, 5)) continue;
+      g.fillStyle(0xF5C99B, .10 + .05 * Math.sin(time * 2 + i));
+      g.fillCircle(x, y, 7 + 3 * Math.sin(time * 2 + i));
+    }
   }
 
   stopBombAtmosphere() {
