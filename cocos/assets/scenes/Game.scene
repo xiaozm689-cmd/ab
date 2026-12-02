@@ -144,9 +144,9 @@
     "_far": 2000,
     "_color": {
       "__type__": "cc.Color",
-      "r": 0,
-      "g": 133,
-      "b": 195,
+      "r": 255,
+      "g": 0,
+      "b": 180,
       "a": 255
     },
     "_depth": 1,
@@ -163,7 +163,7 @@
     "_shutter": 7,
     "_iso": 0,
     "_screenScale": 1,
-    "_visibility": 41943040,
+    "_visibility": 4294967295,
     "_targetTexture": null,
     "_cameraType": -1,
     "_trackingType": 0,
