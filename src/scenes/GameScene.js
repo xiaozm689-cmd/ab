@@ -88,7 +88,8 @@ export class GameScene extends Phaser.Scene {
       const elapsed = Math.max(0, delta);
       if (this.freezeRemainingMs > 0) {
         this.freezeRemainingMs = Math.max(0, this.freezeRemainingMs - elapsed);
-        if (this.freezeRemainingMs === 0) this.drawPowerUps();
+        // Refresh each frame so the blue freeze-duration bar visibly drains.
+        this.drawPowerUps();
       } else {
         this.countdownAccumulator += elapsed;
         while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
@@ -220,6 +221,15 @@ export class GameScene extends Phaser.Scene {
         countText.setText(String(item.count));
         countText.setColor(available ? (item.type === 'freeze' ? '#36BDE8' : '#F08A36') : '#AAB2BE');
         countText.setPosition(item.x + 17, y - 17).setVisible(true);
+      }
+      if (item.type === 'freeze' && this.freezeRemainingMs > 0) {
+        const progress = Phaser.Math.Clamp(this.freezeRemainingMs / 30000, 0, 1);
+        g.fillStyle(0xDCEAF3, 0.72);
+        g.fillRoundedRect(item.x - 17, y + 22, 34, 4, 2);
+        if (progress > 0) {
+          g.fillStyle(0x36BDE8, 1);
+          g.fillRoundedRect(item.x - 17, y + 22, 34 * progress, 4, 2);
+        }
       }
       this.powerUpHitRects.push({ type: item.type, x: item.x, y, r: 27 });
     }
@@ -402,8 +412,24 @@ export class GameScene extends Phaser.Scene {
         setMusicEnabled(!isMusicEnabled());
         this.showPauseOverlay();
       } else if (hit.action === 'ad') {
-        // A rewarded-ad provider must confirm completion before granting extra time.
-        this.pauseHint.setText('当前网页版本暂未接入广告服务');
+        // Browser test mode simulates a completed rewarded-ad callback.
+        // Production builds must resume only from the platform SDK completion callback.
+        if (this.powerUpTestMode) {
+          this.timeRemaining = 30;
+          this.countdownAccumulator = 0;
+          this.timeExpired = false;
+          this.isPaused = false;
+          this.updateTimerText();
+          this.hidePauseOverlay();
+          this.draw();
+        } else {
+          const toast = this.add.text(this.scale.width / 2, this.scale.height - 92,
+            '当前网页版本暂未接入激励广告', {
+              fontFamily: TYPE.family, fontSize: '14px', color: '#FFFFFF',
+              backgroundColor: '#263247', padding: { x: 12, y: 8 }
+            }).setOrigin(0.5).setDepth(60);
+          this.tweens.add({ targets: toast, alpha: 0, delay: 1500, duration: 350, onComplete: () => toast.destroy() });
+        }
       }
       return;
     }
