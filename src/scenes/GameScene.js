@@ -1,70 +1,70 @@
 import Phaser from 'phaser';
 import { vibrateShort } from '../platform/runtime.js';
+import { VISUAL, pieceColor } from '../theme/visual.js';
 
 const LEVELS = [
   {
     cols: 5, rows: 5,
     gates: [
-      { side: 'left', lane: 0, color: '#F05263' },
-      { side: 'top', lane: 0, color: '#3289E8' },
-      { side: 'right', lane: 3, color: '#32B978' },
-      { side: 'bottom', lane: 2, color: '#F2B83F' },
-      { side: 'left', lane: 4, color: '#9367D8' }
+      { side: 'left', lane: 0, color: pieceColor('red') },
+      { side: 'top', lane: 0, color: pieceColor('blue') },
+      { side: 'right', lane: 3, color: pieceColor('green') },
+      { side: 'bottom', lane: 2, color: pieceColor('yellow') },
+      { side: 'left', lane: 4, color: pieceColor('purple') }
     ],
     pieces: [
-      { id: 'red', color: '#F05263', x: 1, y: 0, len: 2, axis: 'h' },
-      { id: 'blue', color: '#3289E8', x: 0, y: 1, len: 2, axis: 'v' },
-      { id: 'green', color: '#32B978', x: 3, y: 3, len: 2, axis: 'h' },
-      { id: 'yellow', color: '#F2B83F', x: 2, y: 2, len: 2, axis: 'v' },
-      { id: 'purple', color: '#9367D8', x: 0, y: 4, len: 2, axis: 'h' }
+      { id: 'red', color: pieceColor('red'), x: 1, y: 0, len: 2, axis: 'h' },
+      { id: 'blue', color: pieceColor('blue'), x: 0, y: 1, len: 2, axis: 'v' },
+      { id: 'green', color: pieceColor('green'), x: 3, y: 3, len: 2, axis: 'h' },
+      { id: 'yellow', color: pieceColor('yellow'), x: 2, y: 2, len: 2, axis: 'v' },
+      { id: 'purple', color: pieceColor('purple'), x: 0, y: 4, len: 2, axis: 'h' }
     ]
   },
   {
     cols: 6, rows: 6,
     gates: [
-      { side: 'left', lane: 1, color: '#F05263' },
-      { side: 'top', lane: 1, color: '#3289E8' },
-      { side: 'bottom', lane: 3, color: '#32B978' },
-      { side: 'right', lane: 4, color: '#F2B83F' },
-      { side: 'left', lane: 5, color: '#9367D8' },
-      { side: 'top', lane: 5, color: '#F28A3B' }
+      { side: 'left', lane: 1, color: pieceColor('red') },
+      { side: 'top', lane: 1, color: pieceColor('blue') },
+      { side: 'bottom', lane: 3, color: pieceColor('green') },
+      { side: 'right', lane: 4, color: pieceColor('yellow') },
+      { side: 'left', lane: 5, color: pieceColor('purple') },
+      { side: 'top', lane: 5, color: pieceColor('orange') }
     ],
     pieces: [
-      { id: 'red', color: '#F05263', x: 2, y: 1, len: 2, axis: 'h' },
-      { id: 'blue', color: '#3289E8', x: 1, y: 0, len: 2, axis: 'v' },
-      { id: 'green', color: '#32B978', x: 3, y: 2, len: 3, axis: 'v' },
-      { id: 'yellow', color: '#F2B83F', x: 1, y: 4, len: 2, axis: 'h' },
-      { id: 'purple', color: '#9367D8', x: 0, y: 5, len: 2, axis: 'h' },
-      { id: 'orange', color: '#F28A3B', x: 5, y: 0, len: 2, axis: 'v' }
+      { id: 'red', color: pieceColor('red'), x: 2, y: 1, len: 2, axis: 'h' },
+      { id: 'blue', color: pieceColor('blue'), x: 1, y: 0, len: 2, axis: 'v' },
+      { id: 'green', color: pieceColor('green'), x: 3, y: 2, len: 3, axis: 'v' },
+      { id: 'yellow', color: pieceColor('yellow'), x: 1, y: 4, len: 2, axis: 'h' },
+      { id: 'purple', color: pieceColor('purple'), x: 0, y: 5, len: 2, axis: 'h' },
+      { id: 'orange', color: pieceColor('orange'), x: 5, y: 0, len: 2, axis: 'v' }
     ]
   },
   {
     cols: 7, rows: 7,
     gates: [
-      { side: 'left', lane: 2, color: '#F05263' },
-      { side: 'top', lane: 1, color: '#3289E8' },
-      { side: 'top', lane: 4, color: '#9367D8' },
-      { side: 'right', lane: 4, color: '#F2B83F' },
-      { side: 'bottom', lane: 5, color: '#32B978' },
-      { side: 'left', lane: 6, color: '#35C1CF' },
-      { side: 'right', lane: 0, color: '#F28A3B' }
+      { side: 'left', lane: 2, color: pieceColor('red') },
+      { side: 'top', lane: 1, color: pieceColor('blue') },
+      { side: 'top', lane: 4, color: pieceColor('purple') },
+      { side: 'right', lane: 4, color: pieceColor('yellow') },
+      { side: 'bottom', lane: 5, color: pieceColor('green') },
+      { side: 'left', lane: 6, color: pieceColor('cyan') },
+      { side: 'right', lane: 0, color: pieceColor('orange') }
     ],
     pieces: [
-      { id: 'red', color: '#F05263', x: 2, y: 2, len: 2, axis: 'h' },
-      { id: 'blue', color: '#3289E8', x: 1, y: 0, len: 3, axis: 'v' },
-      { id: 'purple', color: '#9367D8', x: 4, y: 1, len: 2, axis: 'v' },
-      { id: 'yellow', color: '#F2B83F', x: 3, y: 4, len: 2, axis: 'h' },
-      { id: 'green', color: '#32B978', x: 5, y: 4, len: 2, axis: 'v' },
-      { id: 'cyan', color: '#35C1CF', x: 0, y: 6, len: 2, axis: 'h' },
-      { id: 'orange', color: '#F28A3B', x: 4, y: 0, len: 2, axis: 'h' }
+      { id: 'red', color: pieceColor('red'), x: 2, y: 2, len: 2, axis: 'h' },
+      { id: 'blue', color: pieceColor('blue'), x: 1, y: 0, len: 3, axis: 'v' },
+      { id: 'purple', color: pieceColor('purple'), x: 4, y: 1, len: 2, axis: 'v' },
+      { id: 'yellow', color: pieceColor('yellow'), x: 3, y: 4, len: 2, axis: 'h' },
+      { id: 'green', color: pieceColor('green'), x: 5, y: 4, len: 2, axis: 'v' },
+      { id: 'cyan', color: pieceColor('cyan'), x: 0, y: 6, len: 2, axis: 'h' },
+      { id: 'orange', color: pieceColor('orange'), x: 4, y: 0, len: 2, axis: 'h' }
     ]
   }
 ];
 
-const COLORS = {
-  ink: 0x26364A, muted: 0x7D8CA0, board: 0xE7EDF5,
-  cell: 0xF7F9FC, line: 0xD8E1EC, white: 0xFFFFFF
-};
+const COLORS = VISUAL.colors;
+const TYPE = VISUAL.typography;
+const SHAPE = VISUAL.geometry;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -81,22 +81,22 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.g = this.add.graphics();
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
-      fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold',
+      fontFamily: TYPE.family, fontSize: TYPE.buttonSize, fontStyle: 'bold',
       color: '#8291A5', letterSpacing: 3
     }).setOrigin(0.5);
     this.subtitle = this.add.text(0, 0, '同色出逃', {
-      fontFamily: 'Arial, sans-serif', fontSize: '30px', fontStyle: 'bold',
+      fontFamily: TYPE.family, fontSize: TYPE.subtitleSize, fontStyle: 'bold',
       color: '#26364A'
     }).setOrigin(0.5);
     this.levelText = this.add.text(0, 0, '', {
-      fontFamily: 'Arial, sans-serif', fontSize: '14px', color: '#718198'
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, color: '#718198'
     }).setOrigin(0.5);
     this.message = this.add.text(0, 0, '沿积木方向滑动，让它从同色出口离开', {
-      fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#7D8CA0',
+      fontFamily: TYPE.family, fontSize: TYPE.messageSize, color: '#7D8CA0',
       align: 'center'
     }).setOrigin(0.5);
     this.footer = this.add.text(0, 0, '拖动积木  ·  对准同色出口  ·  清空棋盘', {
-      fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#98A5B5'
+      fontFamily: TYPE.family, fontSize: TYPE.footerSize, color: '#98A5B5'
     }).setOrigin(0.5);
 
     this.input.on('pointerdown', this.onDown, this);
@@ -132,8 +132,8 @@ export class GameScene extends Phaser.Scene {
     this.message.setPosition(w / 2, h * 0.235);
     const availableW = w - 48;
     const availableH = h * 0.48;
-    this.cell = Math.floor(Math.min(availableW / this.level.cols, availableH / this.level.rows, 66));
-    this.cell = Math.max(34, this.cell);
+    this.cell = Math.floor(Math.min(availableW / this.level.cols, availableH / this.level.rows, SHAPE.maxCellSize));
+    this.cell = Math.max(SHAPE.minCellSize, this.cell);
     this.boardW = this.cell * this.level.cols;
     this.boardH = this.cell * this.level.rows;
     this.boardX = (w - this.boardW) / 2;
@@ -151,24 +151,24 @@ export class GameScene extends Phaser.Scene {
     if (!this.g || !this.level) return;
     const g = this.g, w = this.scale.width, h = this.scale.height;
     g.clear();
-    g.fillStyle(0xF3F6FB, 1);
+    g.fillStyle(COLORS.background, 1);
     g.fillRect(0, 0, w, h);
 
     // Soft floating backdrop accents.
-    g.fillStyle(0xDCE8F5, 0.35);
+    g.fillStyle(COLORS.backdrop, 0.35);
     g.fillCircle(w * 0.08, h * 0.37, 34);
     g.fillCircle(w * 0.91, h * 0.68, 48);
 
     // Board tray.
-    g.fillStyle(0xB9C7D8, 0.18);
-    g.fillRoundedRect(this.boardX - 8, this.boardY - 8, this.boardW + 16, this.boardH + 16, 19);
-    g.fillStyle(0xE2EAF3, 1);
-    g.fillRoundedRect(this.boardX - 6, this.boardY - 6, this.boardW + 12, this.boardH + 12, 18);
-    g.fillStyle(COLORS.cell, 1);
-    g.fillRoundedRect(this.boardX, this.boardY, this.boardW, this.boardH, 12);
+    g.fillStyle(COLORS.boardShadow, 0.18);
+    g.fillRoundedRect(this.boardX - 8, this.boardY - 8, this.boardW + 16, this.boardH + 16, SHAPE.boardOuterRadius);
+    g.fillStyle(COLORS.boardFrame, 1);
+    g.fillRoundedRect(this.boardX - 6, this.boardY - 6, this.boardW + 12, this.boardH + 12, SHAPE.boardFrameRadius);
+    g.fillStyle(COLORS.boardCell, 1);
+    g.fillRoundedRect(this.boardX, this.boardY, this.boardW, this.boardH, SHAPE.boardInnerRadius);
 
     // Cell guides.
-    g.lineStyle(1, COLORS.line, 0.85);
+    g.lineStyle(1, COLORS.gridLine, 0.85);
     for (let c = 1; c < this.level.cols; c++) {
       const x = this.boardX + c * this.cell;
       g.lineBetween(x, this.boardY + 5, x, this.boardY + this.boardH - 5);
@@ -224,7 +224,7 @@ export class GameScene extends Phaser.Scene {
     const light = Phaser.Display.Color.GetColor(
       Math.min(255, base.red + 45), Math.min(255, base.green + 45), Math.min(255, base.blue + 45)
     );
-    g.fillStyle(0x7D8CA0, selected ? 0.24 : 0.14);
+    g.fillStyle(COLORS.pieceShadow, selected ? 0.24 : 0.14);
     g.fillRoundedRect(x + 2, y + 4, pw, ph, 11);
     g.fillStyle(color, 1);
     g.fillRoundedRect(x, y, pw, ph, 10);
@@ -252,18 +252,18 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < this.buttons.length; i++) {
       const button = this.buttons[i];
       const active = button.action === 'reset' || this.completed;
-      const fill = active ? 0xFFFFFF : 0xE4EAF2;
-      this.g.fillStyle(0xAAB8C8, 0.12);
-      this.g.fillRoundedRect(button.x - 58, this.buttonY - 19, 116, 42, 14);
+      const fill = active ? COLORS.white : COLORS.buttonIdle;
+      this.g.fillStyle(COLORS.buttonShadow, 0.12);
+      this.g.fillRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 19, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
       this.g.fillStyle(fill, 1);
-      this.g.fillRoundedRect(button.x - 58, this.buttonY - 22, 116, 42, 14);
-      this.g.lineStyle(1, 0xD7E0EA, 1);
-      this.g.strokeRoundedRect(button.x - 58, this.buttonY - 22, 116, 42, 14);
+      this.g.fillRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 22, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
+      this.g.lineStyle(1, COLORS.buttonBorder, 1);
+      this.g.strokeRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 22, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
 
       let label = this.buttonLabels[i];
       if (!label) {
         label = this.add.text(button.x, this.buttonY - 1, button.label, {
-          fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold',
+          fontFamily: TYPE.family, fontSize: TYPE.buttonSize, fontStyle: 'bold',
           color: active ? '#34465D' : '#A3AFBD'
         }).setOrigin(0.5).setDepth(10);
         this.buttonLabels[i] = label;
