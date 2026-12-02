@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { vibrateShort, playWoodBreak, setSoundEnabled, setMusicEnabled, isSoundEnabled, isMusicEnabled } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
+import { drawIcon } from '../assets/assets.js';
 import LEVELS from '../data/levels.json';
 
 const COLORS = VISUAL.colors;
@@ -211,50 +212,12 @@ export class GameScene extends Phaser.Scene {
     const x = this.scale.width - 42;
     const y = Math.max(28, this.scale.height * 0.075);
     g.clear();
-    this.drawIcon(g, x, y, 13, 'pause', 0x536174, true);
+    drawIcon(g, x, y, 13, 'pause', 0x536174, true);
     this.pauseIconHit = { x, y, r: 25 };
     // Small clock symbol sits beside the numeric countdown.
-    this.drawIcon(g, 28, y, 12, 'clock', 0x536174, true);
+    drawIcon(g, 28, y, 12, 'clock', 0x536174, true);
   }
 
-  drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
-    g.lineStyle(2.2, color, 1);
-    if (type === 'pause') {
-      g.fillStyle(color, 1);
-      g.fillRoundedRect(x - r * 0.58, y - r * 0.72, r * 0.38, r * 1.44, 2);
-      g.fillRoundedRect(x + r * 0.2, y - r * 0.72, r * 0.38, r * 1.44, 2);
-    } else if (type === 'clock') {
-      g.strokeCircle(x, y, r * 0.82);
-      g.lineBetween(x, y, x, y - r * 0.48);
-      g.lineBetween(x, y, x + r * 0.38, y + r * 0.22);
-    } else if (type === 'sound') {
-      g.fillStyle(color, 1);
-      g.fillTriangle(x - r * 0.78, y - r * 0.28, x - r * 0.3, y - r * 0.28, x - r * 0.3, y + r * 0.28);
-      g.fillRect(x - r * 0.88, y - r * 0.28, r * 0.28, r * 0.56);
-      g.lineStyle(2, color, 1);
-      g.beginPath(); g.arc(x - r * 0.12, y, r * 0.48, -0.85, 0.85, false); g.strokePath();
-      if (!active) g.lineBetween(x - r * 0.65, y - r * 0.72, x + r * 0.72, y + r * 0.72);
-    } else if (type === 'music') {
-      g.lineBetween(x + r * 0.25, y - r * 0.65, x + r * 0.25, y + r * 0.28);
-      g.lineBetween(x + r * 0.25, y - r * 0.65, x + r * 0.78, y - r * 0.78);
-      g.lineBetween(x + r * 0.78, y - r * 0.78, x + r * 0.78, y + r * 0.1);
-      g.fillStyle(color, 1); g.fillEllipse(x - r * 0.02, y + r * 0.32, r * 0.55, r * 0.34);
-      g.fillEllipse(x + r * 0.5, y + r * 0.12, r * 0.55, r * 0.34);
-      if (!active) g.lineBetween(x - r * 0.65, y - r * 0.72, x + r * 0.72, y + r * 0.72);
-    } else if (type === 'next') {
-      g.lineBetween(x - r * 0.68, y, x + r * 0.55, y);
-      g.lineBetween(x + r * 0.55, y, x + r * 0.02, y - r * 0.5);
-      g.lineBetween(x + r * 0.55, y, x + r * 0.02, y + r * 0.5);
-    } else if (type === 'back') {
-      g.lineBetween(x + r * 0.7, y, x - r * 0.55, y);
-      g.lineBetween(x - r * 0.55, y, x - r * 0.05, y - r * 0.5);
-      g.lineBetween(x - r * 0.55, y, x - r * 0.05, y + r * 0.5);
-    } else if (type === 'restart') {
-      g.beginPath(); g.arc(x, y, r * 0.58, -0.8, 4.7, false); g.strokePath();
-      g.lineBetween(x + r * 0.38, y - r * 0.72, x + r * 0.76, y - r * 0.68);
-      g.lineBetween(x + r * 0.76, y - r * 0.68, x + r * 0.66, y - r * 0.28);
-    }
-  }
 
   hidePauseOverlay() {
     if (!this.pausePanelG) return;
