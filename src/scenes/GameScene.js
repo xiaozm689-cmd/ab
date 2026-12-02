@@ -275,19 +275,31 @@ export class GameScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
     const centerX = x + width / 2;
     const centerY = y + height / 2;
-    this.pauseTitle.setText(this.timeExpired ? '时间到' : '游戏暂停');
+    this.pauseTitle.setText(this.timeExpired ? '时间到' : this.completed ? '挑战成功' : '游戏暂停');
     this.pauseTitle.setPosition(centerX, centerY - 62).setVisible(true);
-    this.pauseHint.setText(this.timeExpired ? '本关挑战失败' : '休息一下，准备继续');
+    this.pauseHint.setText(this.timeExpired ? '本关挑战失败' : this.completed ? '恭喜完成本关' : '休息一下，准备继续');
     this.pauseHint.setPosition(centerX, centerY - 24).setVisible(true);
 
     const g2 = this.pauseIconsG;
     g2.clear();
     this.pauseActionRects = [];
-    const actions = [
-      { type: 'sound', action: 'sound', x: centerX - 52, y: centerY + 35, active: isSoundEnabled() },
-      { type: 'music', action: 'music', x: centerX, y: centerY + 35, active: isMusicEnabled() },
-      { type: this.timeExpired ? 'restart' : 'back', action: this.timeExpired ? 'restart' : 'back', x: centerX + 52, y: centerY + 35, active: true }
-    ];
+    // Failure and victory get focused two-action panels. Ordinary pause
+    // keeps the sound/music toggles and the return-to-levels action.
+    const actions = this.timeExpired
+      ? [
+          { type: 'restart', action: 'restart', x: centerX - 38, y: centerY + 35, active: true },
+          { type: 'back', action: 'back', x: centerX + 38, y: centerY + 35, active: true }
+        ]
+      : this.completed
+        ? [
+            { type: 'next', action: 'next', x: centerX - 38, y: centerY + 35, active: true },
+            { type: 'back', action: 'back', x: centerX + 38, y: centerY + 35, active: true }
+          ]
+        : [
+            { type: 'sound', action: 'sound', x: centerX - 52, y: centerY + 35, active: isSoundEnabled() },
+            { type: 'music', action: 'music', x: centerX, y: centerY + 35, active: isMusicEnabled() },
+            { type: 'back', action: 'back', x: centerX + 52, y: centerY + 35, active: true }
+          ];
     for (const item of actions) {
       g2.fillStyle(0xFFFFFF, 1);
       g2.fillCircle(item.x, item.y, 20);
@@ -420,7 +432,7 @@ export class GameScene extends Phaser.Scene {
         const insidePanel = panel &&
           pointer.x >= panel.x && pointer.x <= panel.x + panel.width &&
           pointer.y >= panel.y && pointer.y <= panel.y + panel.height;
-        if (!insidePanel && !this.timeExpired) {
+        if (!insidePanel && !this.timeExpired && !this.completed) {
           this.isPaused = false;
           this.hidePauseOverlay();
           this.draw();
@@ -429,8 +441,11 @@ export class GameScene extends Phaser.Scene {
       }
       if (hit.action === 'back') {
         this.returnToLevelSelect();
-       } else if (hit.action === 'restart') {
+      } else if (hit.action === 'restart') {
         this.loadLevel(this.levelIndex);
+      } else if (hit.action === 'next') {
+        if (this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+        else this.returnToLevelSelect();
       } else if (hit.action === 'sound') {
         setSoundEnabled(!isSoundEnabled());
         this.showPauseOverlay();
@@ -446,12 +461,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.isConsuming) return;
-    if (this.completed) {
-      // Bottom navigation is removed; tap the cleared playfield to continue.
-      if (this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
-      else this.returnToLevelSelect();
-      return;
-    }
+    if (this.completed) return;
     const cell = this.pointToCell(pointer.x, pointer.y);
     if (!cell) return;
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
@@ -757,8 +767,9 @@ export class GameScene extends Phaser.Scene {
     if (unlockedNextGate) this.gateStage = (this.gateStage + 1) % this.level.gates.length;
     if (this.pieces.length === 0) {
       this.completed = true;
-      this.isPaused = false;
-      this.message.setText('关卡完成！点击棋盘进入下一关');
+      this.isPaused = true;
+      this.message.setText('关卡完成！');
+      this.showPauseOverlay();
     } else if (unlockedNextGate) {
       this.message.setText('第 ' + (this.gateStage + 1) + ' 扇门已开启，前一扇门已关闭');
     } else {
