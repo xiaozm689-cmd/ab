@@ -321,59 +321,105 @@ export class GameScene extends Phaser.Scene {
 
   onMove(pointer) {
     if (this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
-    // While the finger is down, the block follows continuously in pixel space.
-    // No grid stepping, half-cell snapping, or corner assistance happens here.
     const p = this.selected;
-    const dx = (pointer.x - this.dragStart.pointerX) / this.cell;
-    const dy = (pointer.y - this.dragStart.pointerY) / this.cell;
-    const { w, h } = this.pieceSize(p);
-    const maxX = this.level.cols - w;
-    const maxY = this.level.rows - h;
-    p.visualTargetX = Phaser.Math.Clamp(this.dragStart.px + dx, -w + 0.05, maxX + w - 0.05);
-    p.visualTargetY = Phaser.Math.Clamp(this.dragStart.py + dy, -h + 0.05, maxY + h - 0.05);
+    const previous = this.lastDragPointer || { x: pointer.x, y: pointer.y };
+    const dx = (pointer.x - previous.x) / this.cell;
+    const dy = (pointer.y - previous.y) / this.cell;
     this.lastDragPointer = { x: pointer.x, y: pointer.y };
+
+    // Free pixel-space dragging, swept in small increments so the piece
+    // cannot tunnel through walls, other blocks, or fixed obstacles.
+    const currentX = Number.isFinite(p.visualTargetX) ? p.visualTargetX : p.x;
+    const currentY = Number.isFinite(p.visualTargetY) ? p.visualTargetY : p.y;
+    const movedX = this.applyFreeDragAxis(p, currentX, currentY, dx, 0);
+    if (movedX?.exit) {
+      p.x = movedX.x; p.y = currentY;
+      this.consumePieceAtGate(p, movedX.exit);
+      return;
+    }
+    const movedY = this.applyFreeDragAxis(p, movedX.x, currentY, 0, dy);
+    if (movedY?.exit) {
+      p.x = movedX.x; p.y = movedY.y;
+      this.consumePieceAtGate(p, movedY.exit);
+      return;
+    }
+    p.visualTargetX = movedY.x;
+    p.visualTargetY = movedY.y;
     this.draw();
+  }
+
+  applyFreeDragAxis(piece, fromX, fromY, dx, dy) {
+    const { w, h } = this.pieceSize(piece);
+    const distance = dx || dy;
+    if (!distance) return { x: fromX, y: fromY };
+    const count = Math.max(1, Math.ceil(Math.abs(distance) / 0.04));
+    const stepX = dx / count, stepY = dy / count;
+    let x = fromX, y = fromY;
+    const blockers = this.pieces.filter(other => other !== piece)
+      .concat(this.level.obstacles || []);
+    for (let i = 0; i < count; i++) {
+      const nx = x + stepX, ny = y + stepY;
+      let exit = null;
+      if (nx < 0) exit = 'left';
+      else if (nx + w > this.level.cols) exit = 'right';
+      else if (ny < 0) exit = 'top';
+      else if (ny + h > this.level.rows) exit = 'bottom';
+      if (exit) {
+        const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
+        const laneEnd = exit === 'left' || exit === 'right' ? ny + h : nx + w;
+        const gates = this.level.sequentialGates
+          ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
+        const fits = gates.some(g => g.side === exit &&
+          g.color.toLowerCase() === piece.color.toLowerCase() &&
+          laneStart >= g.lane - 0.001 &&
+          laneEnd <= g.lane + (g.length || 2) + 0.001);
+        if (fits) return { x: nx, y: ny, exit };
+        // A non-matching or misaligned edge acts as a solid wall.
+        break;
+      }
+      const blocked = blockers.some(other => {
+        const size = other.shape === 'square'
+          ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
+        return nx < other.x + size.w - 0.001 && nx + w > other.x + 0.001 &&
+          ny < other.y + size.h - 0.001 && ny + h > other.y + 0.001;
+      });
+      if (blocked) break;
+      x = nx; y = ny;
+    }
+    return { x, y };
   }
 
   onUp(pointer) {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
-    const endX = Number.isFinite(pointer?.x) ? pointer.x : this.lastDragPointer?.x ?? start.pointerX;
-    const endY = Number.isFinite(pointer?.y) ? pointer.y : this.lastDragPointer?.y ?? start.pointerY;
-    const dx = (endX - start.pointerX) / this.cell;
-    const dy = (endY - start.pointerY) / this.cell;
-
-    // Only on release do we quantize the free drag to grid cells.
-    // Half-cell rounding is therefore a release-time rule, not a drag-time rule.
+    const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
+    const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
+    const dx = freeX - start.px;
+    const dy = freeY - start.py;
     const cellsX = Math.round(dx);
     const cellsY = Math.round(dy);
     const primary = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
     const primaryCells = primary === 'x' ? cellsX : cellsY;
     const secondaryCells = primary === 'x' ? cellsY : cellsX;
 
+    // Restore the integer logical origin; release is the only time the
+    // free drag is quantized and corner forgiveness is considered.
+    piece.x = start.px;
+    piece.y = start.py;
+    piece.visualTargetX = start.px;
+    piece.visualTargetY = start.py;
     this.selected = piece;
-    this.pendingExitSide = null;
-    let moved = false;
     if (primaryCells !== 0) {
-      moved = primary === 'x'
-        ? this.moveSelected(start.px + primaryCells, start.py)
-        : this.moveSelected(start.px, start.py + primaryCells);
+      if (primary === 'x') this.moveSelected(start.px + primaryCells, start.py);
+      else this.moveSelected(start.px, start.py + primaryCells);
     }
     const primaryReached = primary === 'x'
-      ? piece.x === start.px + primaryCells
-      : piece.y === start.py + primaryCells;
-
-    // If the dominant direction is blocked (including a partial move),
-    // release-time corner forgiveness may redirect onto the secondary axis.
-    if ((!primaryReached || primaryCells === 0) &&
-        Math.abs(primary === 'x' ? dy : dx) >= 0.3) {
-      if (secondaryCells !== 0) {
-        const sideMoved = primary === 'x'
-          ? this.moveSelected(piece.x, start.py + secondaryCells)
-          : this.moveSelected(start.px + secondaryCells, piece.y);
-        moved = moved || sideMoved;
-      }
+      ? piece.x === start.px + primaryCells : piece.y === start.py + primaryCells;
+    if ((!primaryReached || primaryCells === 0) && Math.abs(primary === 'x' ? dy : dx) >= 0.3 &&
+        secondaryCells !== 0) {
+      if (primary === 'x') this.moveSelected(piece.x, start.py + secondaryCells);
+      else this.moveSelected(start.px + secondaryCells, piece.y);
     }
 
     this.selected = null;
@@ -381,7 +427,6 @@ export class GameScene extends Phaser.Scene {
     this.dragPointer = null;
     this.dragAxis = null;
     this.lastDragPointer = null;
-    this.pauseAssistDone = true;
     this.settlePiece(piece);
 
     const side = piece.x < 0 ? 'left'
