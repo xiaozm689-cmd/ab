@@ -401,16 +401,24 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   openLocationSettings() {
-    // Android browsers may honor the settings intent; otherwise fall back to browser site settings.
+    // A web page cannot reliably open Android system settings across browsers.
+    // Avoid unsupported intent:// links that may show "content not found".
     this.closePopup();
     const siteSettings = 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(location.origin);
-    const androidSettings = 'intent://settings/location#Intent;scheme=android-app;package=com.android.settings;end';
-    const link = document.createElement('a');
-    link.href = androidSettings;
-    link.click();
-    this.time.delayedCall(700, () => {
-      if (!document.hidden) window.open(siteSettings, '_blank');
-    });
+    const opened = window.open(siteSettings, '_blank');
+    if (!opened) {
+      this.showPopup(
+        '请手动开启定位',
+        '请在手机设置中打开：应用管理 → 浏览器 → 权限 → 位置信息；再进入本游戏网站设置，允许使用位置信息。开启后返回游戏，重新点击桌子即可。',
+        [{ label: '知道了', run: () => this.closePopup() }]
+      );
+      return;
+    }
+    this.showPopup(
+      '请开启位置权限',
+      '在打开的页面中允许本网站使用位置信息。若无法打开设置，请到手机设置 → 应用管理 → 浏览器 → 权限 → 位置信息中开启。',
+      [{ label: '知道了', run: () => this.closePopup() }]
+    );
   }
 
   contributeAllFruits() {
