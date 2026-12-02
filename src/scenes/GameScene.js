@@ -511,11 +511,7 @@ export class GameScene extends Phaser.Scene {
   grantBanquetFruit() {
     if (this.levelIndex !== 1 || this.rewardGranted) return null;
     this.rewardGranted = true;
-    const fruits = [
-      { name: '苹果', emoji: '🍎' }, { name: '香蕉', emoji: '🍌' },
-      { name: '甘蔗', emoji: '🎋' }, { name: '火龙果', emoji: '🐉' },
-      { name: '西瓜', emoji: '🍉' }, { name: '芒果', emoji: '🥭' }
-    ];
+    const fruits = LEVEL_DATA.fruits || [];
     const fruit = fruits[Math.floor(Math.random() * fruits.length)];
     this.rewardFruit = fruit;
     localStorage.setItem('colorblock_latest_reward_fruit', JSON.stringify(fruit));
