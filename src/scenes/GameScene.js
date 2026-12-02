@@ -257,20 +257,31 @@ export class GameScene extends Phaser.Scene {
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
     if (!piece) return;
     this.selected = piece;
-    this.dragStart = { x: pointer.x, y: pointer.y, px: piece.x, py: piece.y };
+    this.dragStart = { px: piece.x, py: piece.y };
+    // Track the latest pointer position so a single drag can change direction.
+    this.dragPointer = { x: pointer.x, y: pointer.y };
     this.draw();
   }
 
   onMove(pointer) {
-    if (this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
-    this.selected.x = this.dragStart.px;
-    this.selected.y = this.dragStart.py;
-    const dx = pointer.x - this.dragStart.x;
-    const dy = pointer.y - this.dragStart.y;
+    if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer || !pointer.isDown) return;
+    const dx = pointer.x - this.dragPointer.x;
+    const dy = pointer.y - this.dragPointer.y;
+
+    // Move incrementally from the current position instead of recalculating
+    // from the drag origin. This lets the player bend around blocks in one drag.
     if (Math.abs(dx) >= Math.abs(dy)) {
-      this.moveSelected(this.dragStart.px + Math.round(dx / this.cell), this.dragStart.py);
+      const cells = Math.trunc(dx / this.cell);
+      if (cells !== 0) {
+        this.moveSelected(this.selected.x + cells, this.selected.y);
+        this.dragPointer.x += cells * this.cell;
+      }
     } else {
-      this.moveSelected(this.dragStart.px, this.dragStart.py + Math.round(dy / this.cell));
+      const cells = Math.trunc(dy / this.cell);
+      if (cells !== 0) {
+        this.moveSelected(this.selected.x, this.selected.y + cells);
+        this.dragPointer.y += cells * this.cell;
+      }
     }
     this.draw();
   }
