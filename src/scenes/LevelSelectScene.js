@@ -148,8 +148,8 @@ export class LevelSelectScene extends Phaser.Scene {
       const y = this.listTop + i * this.rowHeight - this.scrollOffset;
       if (y + this.rowHeight < this.listTop || y > this.listBottom) continue;
       const selected = this.selectedProvince === item.name;
-      const d = Math.min(138, w * 0.38, this.rowHeight - 12);
-      const cx = Math.max(d / 2 + 14, w * 0.25);
+      const d = Math.min(this.rowHeight - 8, w - 24);
+      const cx = w / 2;
       const cy = y + this.rowHeight / 2;
       // One large round banquet table per province, stacked vertically.
       this.listG.fillStyle(0x55231F, 0.24);
@@ -173,22 +173,22 @@ export class LevelSelectScene extends Phaser.Scene {
         ? fruitList.slice(0, 3).map(f => f.emoji).join(' ') + '\\n' + fruitList.slice(3).map(f => f.emoji).join(' ')
         : fruitList.map(f => f.emoji).join(' ');
       const fruit = this.add.text(cx, cy, fruitLines || '🍎  🍊', {
-        fontFamily: 'Arial, sans-serif', fontSize: Math.max(15, Math.min(22, d * 0.19)) + 'px',
+        fontFamily: 'Arial, sans-serif', fontSize: Math.max(18, Math.min(28, d * 0.17)) + 'px',
         align: 'center', color: '#FFFFFF', lineSpacing: 4
       }).setOrigin(0.5).setDepth(5);
-      const infoX = cx + d / 2 + 16;
-      const rank = this.add.text(infoX, cy - 23, '第' + (i + 1) + '名', {
+      const infoX = cx;
+      const rank = this.add.text(infoX, cy - d * 0.29, '第' + (i + 1) + '名', {
         fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: 'bold',
         color: rankColor
-      }).setOrigin(0, 0.5).setDepth(5);
-      const name = this.add.text(infoX, cy, SHORT[item.name] || item.name, {
-        fontFamily: 'Arial, sans-serif', fontSize: '19px', fontStyle: 'bold',
+      }).setOrigin(0.5, 0.5).setDepth(5);
+      const name = this.add.text(infoX, cy - d * 0.17, SHORT[item.name] || item.name, {
+        fontFamily: 'Arial, sans-serif', fontSize: '22px', fontStyle: 'bold',
         color: '#26364A'
-      }).setOrigin(0, 0.5).setDepth(5);
-      const heat = this.add.text(infoX, cy + 25, item.heat.toLocaleString('zh-CN') + ' 热度', {
+      }).setOrigin(0.5, 0.5).setDepth(5);
+      const heat = this.add.text(infoX, cy + d * 0.29, item.heat.toLocaleString('zh-CN') + ' 热度', {
         fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold',
         color: '#77879A'
-      }).setOrigin(0, 0.5).setDepth(5);
+      }).setOrigin(0.5, 0.5).setDepth(5);
       this.tableLabels = this.tableLabels || [];
       this.tableLabels.push(fruit, rank, name, heat);
     }
