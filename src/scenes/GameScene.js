@@ -8,6 +8,8 @@ const TYPE = VISUAL.typography;
 const SHAPE = VISUAL.geometry;
 
 export class GameScene extends Phaser.Scene {
+  init(data) { this.startLevelIndex = data?.levelIndex ?? 0; }
+
   constructor() {
     super('GameScene');
     this.levelIndex = 0;
@@ -46,13 +48,15 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerupoutside', this.onUp, this);
     this.scale.on('resize', this.layout, this);
 
-    this.loadLevel(0);
+    this.loadLevel(this.startLevelIndex);
     this.layout();
   }
 
   loadLevel(index) {
     this.levelIndex = index;
     const source = LEVELS[index];
+    this.gateStage = 0;
+    this.isConsuming = false;
     this.level = source;
     this.pieces = source.pieces.map(p => ({ ...p }));
     this.moves = 0;
@@ -82,8 +86,9 @@ export class GameScene extends Phaser.Scene {
     this.footer.setPosition(w / 2, h - 34);
     this.buttonY = h - 88;
     this.buttons = [
-      { x: w / 2 - 82, label: '重置', action: 'reset' },
-      { x: w / 2 + 82, label: this.levelIndex < LEVELS.length - 1 ? '下一关' : '再来一轮', action: 'next' }
+      { x: w / 2 - 112, label: '重置', action: 'reset' },
+      { x: w / 2, label: '选关', action: 'select' },
+      { x: w / 2 + 112, label: this.levelIndex < LEVELS.length - 1 ? '下一关' : '选关', action: 'next' }
     ];
     this.draw();
   }
@@ -122,12 +127,13 @@ export class GameScene extends Phaser.Scene {
     this.drawGates();
     for (const p of this.pieces) this.drawPiece(p, p === this.selected);
     this.drawButtons();
-    this.levelText.setText('关卡 ' + (this.levelIndex + 1) + ' / 3     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' 次');
+    this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' 次');
   }
 
   drawGates() {
     const g = this.g;
-    for (const gate of this.level.gates) {
+    const visibleGates = this.level.sequentialGates ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
+    for (const gate of visibleGates) {
       const color = Phaser.Display.Color.HexStringToColor(gate.color).color;
       const span = (gate.length || 2) * this.cell;
       if (gate.side === 'left' || gate.side === 'right') {
@@ -194,7 +200,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.buttonLabels) this.buttonLabels = [];
     for (let i = 0; i < this.buttons.length; i++) {
       const button = this.buttons[i];
-      const active = button.action === 'reset' || this.completed;
+      const active = button.action === 'reset' || button.action === 'select' || this.completed;
       const fill = active ? COLORS.white : COLORS.buttonIdle;
       this.g.fillStyle(COLORS.buttonShadow, 0.12);
       this.g.fillRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 19, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
@@ -221,8 +227,12 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming) return;
     if (pointer.y > this.buttonY - 28 && pointer.y < this.buttonY + 28) {
       const button = this.buttons.find(b => Math.abs(pointer.x - b.x) < 60);
-      if (button?.action === 'reset') this.loadLevel(0);
-      else if (button?.action === 'next' && this.completed) this.loadLevel((this.levelIndex + 1) % LEVELS.length);
+      if (button?.action === 'reset') this.loadLevel(this.levelIndex);
+      else if (button?.action === 'select') this.scene.start('LevelSelectScene');
+      else if (button?.action === 'next' && this.completed) {
+        if (this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+        else this.scene.start('LevelSelectScene');
+      }
       return;
     }
     if (this.completed) return;
@@ -290,7 +300,8 @@ export class GameScene extends Phaser.Scene {
 
   gateFor(p, side, laneStart, laneEnd) {
     const color = p.color.toLowerCase();
-    return this.level.gates.some(g =>
+    const availableGates = this.level.sequentialGates ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
+    return availableGates.some(g =>
       g.side === side &&
       g.color.toLowerCase() === color &&
       laneStart >= g.lane &&
@@ -323,11 +334,15 @@ export class GameScene extends Phaser.Scene {
 
     this.pieces = this.pieces.filter(piece => piece.id !== p.id);
     this.moves++;
+    const unlockedNextGate = this.level.sequentialGates && this.gateStage < this.level.gates.length - 1;
+    if (unlockedNextGate) this.gateStage++;
     if (this.pieces.length === 0) {
       this.completed = true;
       this.message.setText(this.levelIndex === LEVELS.length - 1
         ? '本轮完成！点击「再来一轮」从第一关开始'
         : '关卡完成！点击「下一关」继续');
+    } else if (unlockedNextGate) {
+      this.message.setText('第一扇门已关闭，第二扇门开启！');
     } else {
       this.message.setText('漂亮！方块被出口吸入了');
     }
