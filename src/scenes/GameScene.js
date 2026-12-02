@@ -395,7 +395,9 @@ export class GameScene extends Phaser.Scene {
         });
 
         if (fits) {
-          // The 90%-alignment rule permits a tiny corner overlap at the gate lip.\n          // Ignore only that sub-0.22-cell sliver; real blockers still stop the piece.\n          if (!clearOfBlocks(nx, ny, 0.22)) break;
+          // The 90%-alignment rule permits a tiny corner overlap at the gate lip.
+          // Ignore only that sub-0.22-cell sliver; real blockers still stop the piece.
+          if (!clearOfBlocks(nx, ny, 0.22)) break;
           const enteredDepth = exit === 'left' ? -nx
             : exit === 'right' ? nx + w - this.level.cols
             : exit === 'top' ? -ny : ny + h - this.level.rows;
