@@ -193,8 +193,10 @@ export class GameScene extends Phaser.Scene {
 
   drawPiece(p, selected) {
     const g = this.g;
-    const x = this.boardX + p.x * this.cell + SHAPE.pieceInset;
-    const y = this.boardY + p.y * this.cell + SHAPE.pieceInset;
+    const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
+    const drawY = Number.isFinite(p.renderY) ? p.renderY : p.y;
+    const x = this.boardX + drawX * this.cell + SHAPE.pieceInset;
+    const y = this.boardY + drawY * this.cell + SHAPE.pieceInset;
     const { w: pieceW, h: pieceH } = this.pieceSize(p);
     const pw = pieceW * this.cell - SHAPE.pieceInset * 2;
     const ph = pieceH * this.cell - SHAPE.pieceInset * 2;
@@ -287,17 +289,20 @@ export class GameScene extends Phaser.Scene {
 
     // Move incrementally from the current position instead of recalculating
     // from the drag origin. This lets the player bend around blocks in one drag.
+    // A little less than one cell of finger travel is enough to move a
+    // block. This reduces the stiff, "must drag exactly one full tile" feel.
+    const dragStep = this.cell * 0.72;
     if (Math.abs(dx) >= Math.abs(dy)) {
-      const cells = Math.trunc(dx / this.cell);
+      const cells = Math.trunc(dx / dragStep);
       if (cells !== 0) {
         this.moveSelected(this.selected.x + cells, this.selected.y);
-        this.dragPointer.x += cells * this.cell;
+        this.dragPointer.x += cells * dragStep;
       }
     } else {
-      const cells = Math.trunc(dy / this.cell);
+      const cells = Math.trunc(dy / dragStep);
       if (cells !== 0) {
         this.moveSelected(this.selected.x, this.selected.y + cells);
-        this.dragPointer.y += cells * this.cell;
+        this.dragPointer.y += cells * dragStep;
       }
     }
     this.draw();
@@ -451,19 +456,29 @@ export class GameScene extends Phaser.Scene {
         }
       }
       if (blocked) break;
+      const fromX = Number.isFinite(p.renderX) ? p.renderX : p.x;
+      const fromY = Number.isFinite(p.renderY) ? p.renderY : p.y;
       p.x = nx;
       p.y = ny;
+
+      // Smoothly settle each grid step instead of snapping the block instantly.
+      if (this.tweens) this.tweens.killTweensOf(p);
+      p.renderX = fromX;
+      p.renderY = fromY;
+      this.tweens.add({
+        targets: p,
+        renderX: nx,
+        renderY: ny,
+        duration: 62,
+        ease: 'Quad.easeOut',
+        onUpdate: () => this.draw()
+      });
+
+      // The moment the block starts entering its matching gate, pull it in.
+      // It does not need to travel all the way beyond the board.
       if (side) {
-        // A piece only disappears after its entire footprint has crossed the
-        // boundary. The first step outside the board is only a partial exit.
-        const fullyOutside = side === 'left' ? nx + w <= 0
-          : side === 'right' ? nx >= this.level.cols
-          : side === 'top' ? ny + h <= 0
-          : ny >= this.level.rows;
-        if (fullyOutside) {
-          this.consumePieceAtGate(p, side);
-          return;
-        }
+        this.consumePieceAtGate(p, side);
+        return;
       }
     }
   }}
