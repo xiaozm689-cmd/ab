@@ -565,12 +565,13 @@ export class GameScene extends Phaser.Scene {
     const centerY = y + height / 2;
     if (this.timeExpired || this.completed) {
       const finalReward = this.completed && this.levelIndex === 1;
-      const reachedLevel = this.levelIndex + 1;
-      const remainingLevels = Math.max(0, LEVELS.length - this.levelIndex);
-      const progressLine = '第' + reachedLevel + '关，本关卡还差' + remainingLevels + '关就通关';
+      const currentLevel = this.levelIndex + 1;
+      // Failure means the current level still needs to be replayed; victory
+      // counts only the levels after the one just completed.
+      const remainingLevels = Math.max(0, LEVELS.length - currentLevel + (this.timeExpired ? 1 : 0));
       const line = this.timeExpired
-        ? '已经打到' + progressLine
-        : '恭喜打到' + progressLine;
+        ? '遗憾没通过第' + currentLevel + '关，再打' + remainingLevels + '关就通关'
+        : '恭喜通过第' + currentLevel + '关，再打' + remainingLevels + '关就通关了';
       const fontSize = Math.min(24, Math.max(15, (width - 28) / (line.length * 1.05)));
       this.pauseTitle.setText(line).setFontSize(fontSize);
       this.pauseTitle.setPosition(centerX, centerY - 28).setVisible(true);
