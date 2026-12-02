@@ -84,19 +84,20 @@ export class GameScene extends Phaser.Scene {
       const elapsed = Math.max(0, delta);
       if (this.freezeRemainingMs > 0) {
         this.freezeRemainingMs = Math.max(0, this.freezeRemainingMs - elapsed);
+        if (this.freezeRemainingMs === 0) this.drawPowerUps();
       } else {
         this.countdownAccumulator += elapsed;
-      while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
-        this.countdownAccumulator -= 1000;
-        this.timeRemaining--;
-        this.updateTimerText();
-      }
-      if (this.timeRemaining <= 0) {
-        this.timeRemaining = 0;
-        this.timeExpired = true;
-        this.isPaused = true;
-        this.showPauseOverlay();
-      }
+        while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
+          this.countdownAccumulator -= 1000;
+          this.timeRemaining--;
+          this.updateTimerText();
+        }
+        if (this.timeRemaining <= 0) {
+          this.timeRemaining = 0;
+          this.timeExpired = true;
+          this.isPaused = true;
+          this.showPauseOverlay();
+        }
       }
     }
     if (this.isPaused) return;
@@ -135,7 +136,6 @@ export class GameScene extends Phaser.Scene {
     this.countdownAccumulator = 0;
     this.freezeRemainingMs = 0;
     this.rocketTargeting = false;
-    this.powerUps = { freeze: 0, rocket: 0 };
     this.isPaused = false;
     this.timeExpired = false;
     this.updateTimerText();
