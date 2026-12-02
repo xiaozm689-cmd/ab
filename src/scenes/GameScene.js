@@ -27,9 +27,14 @@ export class GameScene extends Phaser.Scene {
     this.isPaused = false;
     this.timeExpired = false;
     this.countdownAccumulator = 0;
+    this.powerUps = { freeze: 0, rocket: 0 };
+    this.freezeRemainingMs = 0;
+    this.rocketTargeting = false;
   }
 
   create() {
+    // Temporary browser-only test switch: append ?test=1 to the URL.
+    this.powerUpTestMode = new URLSearchParams(window.location.search).get('test') === '1';
     this.g = this.add.graphics();
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
       fontFamily: TYPE.family, fontSize: TYPE.titleSize, fontStyle: 'bold',
@@ -51,6 +56,7 @@ export class GameScene extends Phaser.Scene {
       color: COLORS.levelText
     }).setOrigin(0, 0.5).setDepth(40);
     this.topIconsG = this.add.graphics().setDepth(40);
+    this.powerUpsG = this.add.graphics().setDepth(40);
     this.pausePanelG = this.add.graphics().setDepth(50);
     this.pauseIconsG = this.add.graphics().setDepth(52);
     this.pauseTitle = this.add.text(0, 0, '', {
@@ -75,7 +81,11 @@ export class GameScene extends Phaser.Scene {
 
   update(time, delta) {
     if (!this.isPaused && !this.completed && !this.timeExpired) {
-      this.countdownAccumulator += Math.max(0, delta);
+      const elapsed = Math.max(0, delta);
+      if (this.freezeRemainingMs > 0) {
+        this.freezeRemainingMs = Math.max(0, this.freezeRemainingMs - elapsed);
+      } else {
+        this.countdownAccumulator += elapsed;
       while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
         this.countdownAccumulator -= 1000;
         this.timeRemaining--;
@@ -86,6 +96,7 @@ export class GameScene extends Phaser.Scene {
         this.timeExpired = true;
         this.isPaused = true;
         this.showPauseOverlay();
+      }
       }
     }
     if (this.isPaused) return;
@@ -122,6 +133,9 @@ export class GameScene extends Phaser.Scene {
     this.completed = false;
     this.timeRemaining = this.timeLimit;
     this.countdownAccumulator = 0;
+    this.freezeRemainingMs = 0;
+    this.rocketTargeting = false;
+    this.powerUps = { freeze: 0, rocket: 0 };
     this.isPaused = false;
     this.timeExpired = false;
     this.updateTimerText();
@@ -144,13 +158,13 @@ export class GameScene extends Phaser.Scene {
     this.drawTopIcons();
     this.message.setPosition(w / 2, h * 0.235);
     const availableW = w - 48;
-    const availableH = h * 0.48;
+    const availableH = h * 0.42;
     this.cell = Math.floor(Math.min(availableW / this.level.cols, availableH / this.level.rows, SHAPE.maxCellSize));
     this.cell = Math.max(SHAPE.minCellSize, this.cell);
     this.boardW = this.cell * this.level.cols;
     this.boardH = this.cell * this.level.rows;
     this.boardX = (w - this.boardW) / 2;
-    this.boardY = Math.max(h * 0.15, (h - this.boardH) / 2 + 6);
+    this.boardY = Math.max(h * 0.13, (h - this.boardH) / 2 - 8);
      this.draw();
   }
 
@@ -169,6 +183,7 @@ export class GameScene extends Phaser.Scene {
     if (this.selected && this.pieces.includes(this.selected)) drawPiece(this, this.selected, true);
      this.updateTimerText();
     this.drawTopIcons();
+    this.drawPowerUps();
     if (this.isPaused) this.showPauseOverlay();
   }
 
@@ -179,6 +194,85 @@ export class GameScene extends Phaser.Scene {
     const ss = String(seconds % 60).padStart(2, '0');
     this.timerText.setText(mm + ':' + ss);
     this.timerText.setColor(seconds <= 20 ? '#D94B45' : COLORS.levelText);
+  }
+
+  drawPowerUps() {
+    if (!this.powerUpsG) return;
+    const g = this.powerUpsG;
+    const y = this.scale.height - 42;
+    const cx = this.scale.width / 2;
+    const items = [
+      { type: 'freeze', x: cx - 34, count: this.powerUps.freeze, color: 0x36BDE8, active: this.freezeRemainingMs > 0 },
+      { type: 'rocket', x: cx + 34, count: this.powerUps.rocket, color: 0xF08A36, active: this.rocketTargeting }
+    ];
+    g.clear();
+    this.powerUpHitRects = [];
+    for (const item of items) {
+      const available = item.count > 0;
+      const tint = available ? item.color : 0xAAB2BE;
+      g.fillStyle(available ? 0xFFFFFF : 0xE7EAF0, 1);
+      g.fillCircle(item.x, y, 23);
+      if (item.active) {
+        g.lineStyle(3, item.color, 1);
+        g.strokeCircle(item.x, y, 22);
+      }
+      drawIcon(g, item.x, y, 14, item.type, tint, available);
+      if (item.count > 0) {
+        g.fillStyle(item.color, 1);
+        g.fillCircle(item.x + 17, y - 16, 8);
+        g.fillStyle(0xFFFFFF, 1);
+        g.fillCircle(item.x + 17, y - 16, 6);
+        g.fillStyle(item.color, 1);
+        g.fillCircle(item.x + 17, y - 16, 4);
+      }
+      this.powerUpHitRects.push({ type: item.type, x: item.x, y, r: 25 });
+    }
+  }
+
+  grantPowerUp(type) {
+    if (!Object.prototype.hasOwnProperty.call(this.powerUps, type)) return;
+    this.powerUps[type] = Math.min(9, this.powerUps[type] + 1);
+    this.drawPowerUps();
+  }
+
+  activatePowerUp(type) {
+    if (!this.powerUps[type]) return false;
+    this.powerUps[type]--;
+    if (type === 'freeze') {
+      this.freezeRemainingMs = 30000;
+      this.rocketTargeting = false;
+    } else if (type === 'rocket') {
+      this.rocketTargeting = true;
+    }
+    this.drawPowerUps();
+    return true;
+  }
+
+  eliminatePieceWithRocket(piece) {
+    if (!piece || !this.pieces.includes(piece) || this.isConsuming) return;
+    const { w, h } = this.pieceSize(piece);
+    const x = this.boardX + (piece.x + w / 2) * this.cell;
+    const y = this.boardY + (piece.y + h / 2) * this.cell;
+    const color = Phaser.Display.Color.HexStringToColor(piece.color).color;
+    this.pieces = this.pieces.filter(p => p !== piece);
+    this.rocketTargeting = false;
+    this.moves++;
+    playWoodBreak(1.15);
+    vibrateShort();
+    const burst = this.add.circle(x, y, 8, 0xFFFFFF, 0.95).setDepth(34);
+    this.tweens.add({ targets: burst, radius: Math.max(30, this.cell * 0.65), alpha: 0, duration: 260, ease: 'Cubic.easeOut', onComplete: () => burst.destroy() });
+    for (let i = 0; i < 16; i++) {
+      const angle = Math.PI * 2 * i / 16;
+      const shard = this.add.rectangle(x, y, 5, 8, color, 1).setDepth(34).setRotation(angle);
+      this.tweens.add({ targets: shard, x: x + Math.cos(angle) * this.cell * 0.7, y: y + Math.sin(angle) * this.cell * 0.7, alpha: 0, scale: 0.2, rotation: angle + 1.5, duration: 360, ease: 'Cubic.easeOut', onComplete: () => shard.destroy() });
+    }
+    if (this.pieces.length === 0) {
+      this.completed = true;
+      this.isPaused = true;
+      this.message.setText('关卡完成！');
+      this.showPauseOverlay();
+    }
+    this.draw();
   }
 
   drawTopIcons() {
@@ -309,10 +403,29 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.isConsuming) return;
     if (this.completed) return;
+    const powerHit = (this.powerUpHitRects || []).find(item => Math.hypot(pointer.x - item.x, pointer.y - item.y) <= item.r);
+    if (powerHit) {
+      if (!this.powerUps[powerHit.type] && this.powerUpTestMode) {
+        this.grantPowerUp(powerHit.type);
+        return;
+      }
+      if (powerHit.type === 'freeze') {
+        this.activatePowerUp('freeze');
+      } else if (powerHit.type === 'rocket') {
+        if (this.rocketTargeting) this.rocketTargeting = false;
+        else this.activatePowerUp('rocket');
+        this.drawPowerUps();
+      }
+      return;
+    }
     const cell = this.pointToCell(pointer.x, pointer.y);
     if (!cell) return;
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
     if (!piece) return;
+    if (this.rocketTargeting) {
+      this.eliminatePieceWithRocket(piece);
+      return;
+    }
     this.selected = piece;
     this.pendingExitSide = null;
     this.pauseAssistDone = false;
