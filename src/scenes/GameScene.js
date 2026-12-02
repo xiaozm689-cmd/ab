@@ -81,22 +81,22 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.g = this.add.graphics();
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
-      fontFamily: TYPE.family, fontSize: TYPE.buttonSize, fontStyle: 'bold',
-      color: '#8291A5', letterSpacing: 3
+      fontFamily: TYPE.family, fontSize: TYPE.titleSize, fontStyle: 'bold',
+      color: COLORS.titleText, letterSpacing: 3
     }).setOrigin(0.5);
     this.subtitle = this.add.text(0, 0, '同色出逃', {
       fontFamily: TYPE.family, fontSize: TYPE.subtitleSize, fontStyle: 'bold',
-      color: '#26364A'
+      color: COLORS.subtitleText
     }).setOrigin(0.5);
     this.levelText = this.add.text(0, 0, '', {
-      fontFamily: TYPE.family, fontSize: TYPE.bodySize, color: '#718198'
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, color: COLORS.levelText
     }).setOrigin(0.5);
     this.message = this.add.text(0, 0, '沿积木方向滑动，让它从同色出口离开', {
-      fontFamily: TYPE.family, fontSize: TYPE.messageSize, color: '#7D8CA0',
+      fontFamily: TYPE.family, fontSize: TYPE.messageSize, color: COLORS.messageText,
       align: 'center'
     }).setOrigin(0.5);
     this.footer = this.add.text(0, 0, '拖动积木  ·  对准同色出口  ·  清空棋盘', {
-      fontFamily: TYPE.family, fontSize: TYPE.footerSize, color: '#98A5B5'
+      fontFamily: TYPE.family, fontSize: TYPE.footerSize, color: COLORS.footerText
     }).setOrigin(0.5);
 
     this.input.on('pointerdown', this.onDown, this);
@@ -212,10 +212,10 @@ export class GameScene extends Phaser.Scene {
 
   drawPiece(p, selected) {
     const g = this.g;
-    const x = this.boardX + p.x * this.cell + 3;
-    const y = this.boardY + p.y * this.cell + 3;
-    const pw = (p.axis === 'h' ? p.len : 1) * this.cell - 6;
-    const ph = (p.axis === 'v' ? p.len : 1) * this.cell - 6;
+    const x = this.boardX + p.x * this.cell + SHAPE.pieceInset;
+    const y = this.boardY + p.y * this.cell + SHAPE.pieceInset;
+    const pw = (p.axis === 'h' ? p.len : 1) * this.cell - SHAPE.pieceInset * 2;
+    const ph = (p.axis === 'v' ? p.len : 1) * this.cell - SHAPE.pieceInset * 2;
     const color = Phaser.Display.Color.HexStringToColor(p.color).color;
     const base = Phaser.Display.Color.IntegerToColor(color);
     const dark = Phaser.Display.Color.GetColor(
@@ -227,9 +227,9 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(COLORS.pieceShadow, selected ? 0.24 : 0.14);
     g.fillRoundedRect(x + 2, y + 4, pw, ph, 11);
     g.fillStyle(color, 1);
-    g.fillRoundedRect(x, y, pw, ph, 10);
+    g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
     g.lineStyle(selected ? 3 : 1.5, selected ? 0xFFFFFF : dark, 1);
-    g.strokeRoundedRect(x, y, pw, ph, 10);
+    g.strokeRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
     g.fillStyle(light, 0.62);
     g.fillRoundedRect(x + 5, y + 5, Math.max(8, pw - 10), 5, 3);
 
@@ -264,13 +264,13 @@ export class GameScene extends Phaser.Scene {
       if (!label) {
         label = this.add.text(button.x, this.buttonY - 1, button.label, {
           fontFamily: TYPE.family, fontSize: TYPE.buttonSize, fontStyle: 'bold',
-          color: active ? '#34465D' : '#A3AFBD'
+          color: active ? COLORS.buttonTextHex : COLORS.buttonDisabledTextHex
         }).setOrigin(0.5).setDepth(10);
         this.buttonLabels[i] = label;
       }
       label.setPosition(button.x, this.buttonY - 1);
       label.setText(button.label);
-      label.setStyle({ color: active ? '#34465D' : '#A3AFBD' });
+      label.setStyle({ color: active ? COLORS.buttonTextHex : COLORS.buttonDisabledTextHex });
     }
   }
 
