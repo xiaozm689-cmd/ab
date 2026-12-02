@@ -443,6 +443,14 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  returnToLevelSelect() {
+    // Explicitly stop the gameplay scene before returning. This guarantees a
+    // clean scene lifecycle so the level cards can start a fresh game again.
+    this.input.enabled = false;
+    this.scene.stop('GameScene');
+    this.scene.start('LevelSelectScene');
+  }
+
   onDown(pointer) {
     if (this.isPaused) {
       const hit = this.pauseActionRects.find(item =>
@@ -450,7 +458,7 @@ export class GameScene extends Phaser.Scene {
       );
       if (!hit) return;
       if (hit.action === 'back') {
-        this.scene.start('LevelSelectScene');
+        this.returnToLevelSelect();
       } else if (hit.action === 'continue') {
         this.isPaused = false;
         this.hidePauseOverlay();
