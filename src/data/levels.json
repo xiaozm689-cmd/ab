@@ -636,6 +636,12 @@
         "lane": 4,
         "length": 2,
         "color": "#3289E8"
+      },
+      {
+        "side": "bottom",
+        "lane": 0,
+        "length": 2,
+        "color": "#32B978"
       }
     ],
     "pieces": [
