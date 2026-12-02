@@ -88,6 +88,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    const elapsed = Math.max(0, delta);
+    // Keep the blast animation alive even if the bomb clears the final tile and opens the result panel.
+    if (this.bombFxActive) {
+      if (!this.rocketTargeting) {
+        this.bombFxRemainingMs = Math.max(0, this.bombFxRemainingMs - elapsed);
+        if (this.bombFxRemainingMs <= 0) this.stopBombAtmosphere();
+      }
+      if (this.bombFxActive) this.drawBombAtmosphere(elapsed);
+    }
     if (!this.isPaused && !this.completed && !this.timeExpired) {
       const elapsed = Math.max(0, delta);
       if (this.freezeRemainingMs > 0) {
@@ -97,13 +106,6 @@ export class GameScene extends Phaser.Scene {
         this.drawFreezeAtmosphere(delta);
         if (this.freezeRemainingMs <= 0) this.stopFreezeAtmosphere();
       } else {
-        if (this.bombFxActive) {
-          if (!this.rocketTargeting) {
-            this.bombFxRemainingMs = Math.max(0, this.bombFxRemainingMs - elapsed);
-            if (this.bombFxRemainingMs <= 0) this.stopBombAtmosphere();
-          }
-          if (this.bombFxActive) this.drawBombAtmosphere(elapsed);
-        }
         this.countdownAccumulator += elapsed;
         while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
           this.countdownAccumulator -= 1000;
