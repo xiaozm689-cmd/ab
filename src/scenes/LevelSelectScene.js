@@ -54,7 +54,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const gapX = 18;
     const gapY = Math.min(22, Math.max(12, h * 0.018));
     const startY = h * 0.29;
-    const startX = w / 2 - (cardW + gapX / 2);
+    const startX = w / 2 - (cardW + gapX) / 2;
     const available = new Set([1, 2, 3, 10]);
 
     for (let n = 1; n <= 10; n++) {
