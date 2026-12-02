@@ -293,11 +293,11 @@ export class LevelSelectScene extends Phaser.Scene {
       this.layout();
       return;
     }
-    if (y <= this.inventoryBottom + 18 && this.fruitInventory.length) return;
     if (this.startGameHit && Math.hypot(x - this.startGameHit.x, y - this.startGameHit.y) <= this.startGameHit.r) {
       this.scene.start('GameScene', { levelIndex: 0 });
       return;
     }
+    if (y <= this.inventoryBottom + 18 && this.fruitInventory.length) return;
     if (y >= this.listTop && y <= this.listBottom) {
       const index = Math.floor((y - this.listTop + this.scrollOffset) / this.rowHeight);
       const item = this.getRankedProvinces()[index];
