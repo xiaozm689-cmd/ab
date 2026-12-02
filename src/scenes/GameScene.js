@@ -479,30 +479,30 @@ export class GameScene extends Phaser.Scene {
       return true;
     };
 
-    const xs = [...new Set([
-      Phaser.Math.Clamp(Math.floor(freeX), 0, this.level.cols - w),
-      Phaser.Math.Clamp(Math.ceil(freeX), 0, this.level.cols - w)
-    ])];
-    const ys = [...new Set([
-      Phaser.Math.Clamp(Math.floor(freeY), 0, this.level.rows - h),
-      Phaser.Math.Clamp(Math.ceil(freeY), 0, this.level.rows - h)
-    ])];
-
+    // Search the whole board for the nearest legal grid cell reachable
+    // from the actual release point. Restricting this to floor/ceil around
+    // the endpoint can produce zero candidates; falling back to drag-start
+    // then visibly teleports a turned piece back to its original position.
     const candidates = [];
-    for (const x of xs) for (const y of ys) {
-      if (!clearAt(x, y)) continue;
-      const direct = clearPath(freeX, freeY, x, y);
-      const xThenY = clearPath(freeX, freeY, x, freeY) && clearPath(x, freeY, x, y);
-      const yThenX = clearPath(freeX, freeY, freeX, y) && clearPath(freeX, y, x, y);
-      if (direct || xThenY || yThenX) {
-        candidates.push({ x, y, distance: (x - freeX) ** 2 + (y - freeY) ** 2 });
+    const legalCells = [];
+    for (let y = 0; y <= this.level.rows - h; y++) {
+      for (let x = 0; x <= this.level.cols - w; x++) {
+        if (!clearAt(x, y)) continue;
+        const candidate = { x, y, distance: (x - freeX) ** 2 + (y - freeY) ** 2 };
+        legalCells.push(candidate);
+        const direct = clearPath(freeX, freeY, x, y);
+        const xThenY = clearPath(freeX, freeY, x, freeY) && clearPath(x, freeY, x, y);
+        const yThenX = clearPath(freeX, freeY, freeX, y) && clearPath(freeX, y, x, y);
+        if (direct || xThenY || yThenX) candidates.push(candidate);
       }
     }
 
     candidates.sort((a, b) => a.distance - b.distance);
-    // The drag began on a legal grid cell, so this is a safe last resort
-    // if the local endpoint has no adjacent legal snap cell.
-    const chosen = candidates[0] || { x: start.px, y: start.py };
+    legalCells.sort((a, b) => a.distance - b.distance);
+    // If the release point is fractionally overlapping a blocker and no
+    // continuous snap path is available, use the nearest free grid cell,
+    // never the drag-start cell merely as a generic fallback.
+    const chosen = candidates[0] || legalCells[0] || { x: start.px, y: start.py };
     piece.x = chosen.x;
     piece.y = chosen.y;
     piece.visualTargetX = chosen.x;
