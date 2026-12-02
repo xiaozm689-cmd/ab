@@ -59,7 +59,6 @@ export class GameScene extends Phaser.Scene {
       color: COLORS.levelText
     }).setOrigin(0, 0.5).setDepth(40);
     this.topIconsG = this.add.graphics().setDepth(40);
-    this.progressText = this.add.text(0, 0, '', { fontFamily: TYPE.family, fontSize: '11px', fontStyle: 'bold', color: '#536174' }).setOrigin(0.5).setDepth(40);
     this.powerUpsG = this.add.graphics().setDepth(40);
     this.freezeFxG = this.add.graphics().setDepth(36);
     this.freezeSnow = [];
@@ -538,14 +537,6 @@ export class GameScene extends Phaser.Scene {
     this.pauseIconHit = { x, y, r: 25 };
     // Small clock symbol sits beside the numeric countdown.
     drawIcon(g, 28, y, 12, 'clock', 0x536174, true);
-    const total = LEVELS.length;
-    const progress = Phaser.Math.Clamp((this.levelIndex + 1) / total, 0, 1);
-    const barX = 88, barY = y - 3, barW = Math.max(70, this.scale.width - 150);
-    g.fillStyle(0xDCE3EA, 1);
-    g.fillRoundedRect(barX, barY, barW, 6, 3);
-    g.fillStyle(0x36A878, 1);
-    g.fillRoundedRect(barX, barY, barW * progress, 6, 3);
-    this.progressText?.setVisible(false);
   }
 
 
@@ -574,7 +565,12 @@ export class GameScene extends Phaser.Scene {
     const centerY = y + height / 2;
     if (this.timeExpired || this.completed) {
       const finalReward = this.completed && this.levelIndex === 1;
-      const line = this.timeExpired ? '时间到，太遗憾了！' : finalReward ? '恭喜通关！' : '恭喜通过，下一关更难了！';
+      const reachedLevel = this.levelIndex + 1;
+      const remainingLevels = Math.max(0, LEVELS.length - reachedLevel);
+      const progressLine = '第' + reachedLevel + '关，还差' + remainingLevels + '关就通关';
+      const line = this.timeExpired
+        ? '已经打到' + progressLine
+        : '恭喜打到' + progressLine;
       const fontSize = Math.min(24, Math.max(15, (width - 28) / (line.length * 1.05)));
       this.pauseTitle.setText(line).setFontSize(fontSize);
       this.pauseTitle.setPosition(centerX, centerY - 28).setVisible(true);
