@@ -372,14 +372,33 @@ export class GameScene extends Phaser.Scene {
         const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
         const laneEnd = exit === 'left' || exit === 'right' ? ny + h : nx + w;
         const pieceSpan = exit === 'left' || exit === 'right' ? h : w;
+        const exitDepth = exit === 'left' || exit === 'right' ? w : h;
         const fits = gates.some(g => {
           if (g.side !== exit || g.color.toLowerCase() !== piece.color.toLowerCase()) return false;
           const gateStart = g.lane;
-          const gateEnd = g.lane + (g.length || 2);
+          const gateEnd = g.lane + 2; // Every exit is exactly two grid cells long.
           const overlap = Math.max(0, Math.min(laneEnd, gateEnd) - Math.max(laneStart, gateStart));
           return overlap >= pieceSpan * 0.9;
         });
-        if (fits) return { x: nx, y: ny, exit };
+
+        if (fits) {
+          const enteredDepth = exit === 'left' ? -nx
+            : exit === 'right' ? nx + w - this.level.cols
+            : exit === 'top' ? -ny : ny + h - this.level.rows;
+          // Let the matching block pass through the wall. Consume only after
+          // 90% of its depth has entered beyond the board edge.
+          if (enteredDepth >= exitDepth * 0.9) return { x: nx, y: ny, exit };
+          x = nx;
+          y = ny;
+          continue;
+        }
+
+        // A non-matching block may only make the small visual edge overhang.
+        if (canOccupy(nx, ny)) {
+          x = nx;
+          y = ny;
+          continue;
+        }
         break;
       }
 
