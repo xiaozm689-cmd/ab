@@ -318,7 +318,21 @@ export class GameScene extends Phaser.Scene {
     const dy = pointer.y - this.dragPointer.y;
     const dragStep = this.cell * 0.56;
     const absX = Math.abs(dx), absY = Math.abs(dy);
-    if (Math.max(absX, absY) < dragStep) return;
+    if (Math.max(absX, absY) < dragStep) {
+      // Even before a full grid step is reached, let the visual block
+      // softly follow the finger. The logical cell coordinates stay intact.
+      const p = this.selected;
+      if (!this.dragAxis && Math.max(absX, absY) > 1) this.dragAxis = absX >= absY ? 'x' : 'y';
+      if (this.dragAxis === 'x') {
+        p.visualTargetX = p.x + Phaser.Math.Clamp(dx / this.cell, -0.42, 0.42);
+        p.visualTargetY = p.y;
+      } else if (this.dragAxis === 'y') {
+        p.visualTargetX = p.x;
+        p.visualTargetY = p.y + Phaser.Math.Clamp(dy / this.cell, -0.42, 0.42);
+      }
+      this.draw();
+      return;
+    }
 
     // Lock the dominant axis briefly to prevent diagonal jitter, but allow
     // a natural turn as soon as the finger clearly changes direction.
