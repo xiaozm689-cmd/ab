@@ -259,6 +259,7 @@ export class GameScene extends Phaser.Scene {
     this.pauseTitle.setVisible(false);
     this.pauseHint.setVisible(false);
     this.pauseActionRects = [];
+    this.pausePanelBounds = null;
   }
 
   showPauseOverlay() {
@@ -266,6 +267,7 @@ export class GameScene extends Phaser.Scene {
     const g = this.pausePanelG;
     const x = this.boardX - 8, y = this.boardY - 8;
     const width = this.boardW + 16, height = this.boardH + 16;
+    this.pausePanelBounds = { x, y, width, height };
     g.clear();
     g.fillStyle(0x172033, 0.93);
     g.fillRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
@@ -414,7 +416,11 @@ export class GameScene extends Phaser.Scene {
         Math.hypot(pointer.x - item.x, pointer.y - item.y) <= item.r
       );
       if (!hit) {
-        if (!this.timeExpired) {
+        const panel = this.pausePanelBounds;
+        const insidePanel = panel &&
+          pointer.x >= panel.x && pointer.x <= panel.x + panel.width &&
+          pointer.y >= panel.y && pointer.y <= panel.y + panel.height;
+        if (!insidePanel && !this.timeExpired) {
           this.isPaused = false;
           this.hidePauseOverlay();
           this.draw();
