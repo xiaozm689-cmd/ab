@@ -321,83 +321,120 @@ export class GameScene extends Phaser.Scene {
     this.bombFxActive = true;
     this.bombFxRemainingMs = 0;
     this.bombFxElapsedMs = 0;
-    const w = this.scale.width, h = this.scale.height;
-    const spawn = () => {
-      const side = Phaser.Math.Between(0, 3);
-      if (side === 0) return { x: Phaser.Math.FloatBetween(0,w), y: Phaser.Math.FloatBetween(0,Math.max(1,this.boardY-12)) };
-      if (side === 1) return { x: Phaser.Math.FloatBetween(0,w), y: Phaser.Math.FloatBetween(this.boardY+this.boardH+12,h) };
-      if (side === 2) return { x: Phaser.Math.FloatBetween(0,Math.max(1,this.boardX-12)), y: Phaser.Math.FloatBetween(this.boardY,this.boardY+this.boardH) };
-      return { x: Phaser.Math.FloatBetween(this.boardX+this.boardW+12,w), y: Phaser.Math.FloatBetween(this.boardY,this.boardY+this.boardH) };
-    };
-    this.bombFxParticles = Array.from({length:160},(_,i)=>{
-      const p=spawn(), ember=i%3!==0;
-      return {x:p.x,y:p.y,vx:Phaser.Math.FloatBetween(-100,100),vy:Phaser.Math.FloatBetween(-135,40),
-        life:Phaser.Math.FloatBetween(.4,1),maxLife:1,size:Phaser.Math.FloatBetween(1.5,ember?4:10),
-        rotation:Phaser.Math.FloatBetween(0,Math.PI*2),spin:Phaser.Math.FloatBetween(-5,5),ember,shard:!ember&&i%2===0};
-    });
+    this.bombFxBursts = [];
+    this.bombFxNextBurstMs = 0;
+    this.bombFxParticles = [];
     this.drawBombAtmosphere(0);
   }
 
-  drawBombAtmosphere(delta=0) {
-    if(!this.bombFxG||!this.bombFxActive)return;
-    const g=this.bombFxG,w=this.scale.width,h=this.scale.height,dt=Math.max(0,delta)/1000;
-    const l=this.boardX-11,t0=this.boardY-11,r=this.boardX+this.boardW+11,b0=this.boardY+this.boardH+11;
-    this.bombFxElapsedMs+=Math.max(0,delta);
-    const t=this.bombFxElapsedMs/1000,pulse=.5+.5*Math.sin(t*9);
+  drawBombAtmosphere(delta = 0) {
+    if (!this.bombFxG || !this.bombFxActive) return;
+    const g = this.bombFxG;
+    const w = this.scale.width, h = this.scale.height;
+    const dt = Math.max(0, delta) / 1000;
+    const l = Math.max(0, this.boardX - 10), t = Math.max(0, this.boardY - 10);
+    const r = Math.min(w, this.boardX + this.boardW + 10);
+    const b = Math.min(h, this.boardY + this.boardH + 10);
+    this.bombFxElapsedMs += Math.max(0, delta);
+    const now = this.bombFxElapsedMs;
+    const time = now / 1000;
+
+    // Trigger repeated, visible explosions at changing positions around all four sides.
+    while (now >= this.bombFxNextBurstMs) {
+      const side = Math.floor(this.bombFxNextBurstMs / 310) % 4;
+      let x, y;
+      if (side === 0) { x = Phaser.Math.FloatBetween(20, w - 20); y = Phaser.Math.FloatBetween(0, Math.max(8, t)); }
+      else if (side === 1) { x = Phaser.Math.FloatBetween(20, w - 20); y = Phaser.Math.FloatBetween(Math.min(h - 8, b), h); }
+      else if (side === 2) { x = Phaser.Math.FloatBetween(0, Math.max(8, l)); y = Phaser.Math.FloatBetween(t, b); }
+      else { x = Phaser.Math.FloatBetween(Math.min(w - 8, r), w); y = Phaser.Math.FloatBetween(t, b); }
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const debris = Array.from({ length: 18 }, () => {
+        const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
+        const speed = Phaser.Math.FloatBetween(75, 250);
+        return { x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: Phaser.Math.FloatBetween(.35, .9), maxLife: .9, size: Phaser.Math.FloatBetween(2, 5), angle: a };
+      });
+      this.bombFxBursts.push({ x, y, born: now, size: Phaser.Math.FloatBetween(22, 38), debris });
+      this.bombFxNextBurstMs += 310;
+    }
+
+    // Strong smoky tint fills the whole perimeter, not just the board outline.
     g.clear();
-    // Dark orange smoke veil covers all four zones outside the board.
-    g.fillStyle(0x291E1B,.25+pulse*.09);
-    g.fillRect(0,0,w,Math.max(0,t0));g.fillRect(0,b0,w,Math.max(0,h-b0));
-    g.fillRect(0,t0,Math.max(0,l),Math.max(0,b0-t0));g.fillRect(r,t0,Math.max(0,w-r),Math.max(0,b0-t0));
-    // Three expanding shock waves continuously sweep around the board.
-    for(let i=0;i<3;i++){
-      const phase=(t*.72+i/3)%1,spread=5+phase*28,alpha=(1-phase)*(.3+pulse*.12);
-      g.lineStyle(3+(1-phase)*4,i===1?0xFFD18A:0xFF542E,alpha);
-      g.strokeRoundedRect(l-spread,t0-spread,r-l+spread*2,b0-t0+spread*2,16+spread);
+    g.fillStyle(0x28140F, 0.32);
+    g.fillRect(0, 0, w, t);
+    g.fillRect(0, b, w, Math.max(0, h - b));
+    g.fillRect(0, t, l, Math.max(0, b - t));
+    g.fillRect(r, t, Math.max(0, w - r), Math.max(0, b - t));
+
+    // Rolling smoke clouds spread and overlap around all four margins.
+    for (let i = 0; i < 28; i++) {
+      const phase = (time * .17 + i * .137) % 1;
+      const side = i % 4;
+      const along = (i * .618 + time * .045) % 1;
+      const x = side === 2 ? l * along : side === 3 ? r + (w - r) * along : along * w;
+      const y = side === 0 ? t * along : side === 1 ? b + (h - b) * along : t + (b - t) * along;
+      const radius = 16 + phase * 25;
+      g.fillStyle(i % 2 ? 0x55403A : 0x876052, .10 + phase * .08);
+      g.fillCircle(x, y, radius);
+      g.fillStyle(0xC17A4E, .06 + phase * .04);
+      g.fillCircle(x - radius * .2, y - radius * .2, radius * .62);
     }
-    g.lineStyle(6+pulse*5,0xFF542E,.28+pulse*.22);g.strokeRoundedRect(l,t0,r-l,b0-t0,14);
-    g.lineStyle(2,0xFFD18A,.62+pulse*.2);g.strokeRoundedRect(l-3,t0-3,r-l+6,b0-t0+6,17);
-    // Rolling smoke blooms drift through the top, bottom, left and right margins.
-    for(let i=0;i<20;i++){
-      const phase=(t*.2+i*.137)%1,side=i%4,along=(i*.381966+t*.035)%1;
-      const x=side===2?l-12-phase*24:side===3?r+12+phase*24:along*w;
-      const y=side===0?t0-10-phase*22:side===1?b0+10+phase*22:t0+along*(b0-t0);
-      const rad=14+phase*20;
-      g.fillStyle(i%2?0x66514A:0x9A6550,(1-phase)*.15);g.fillCircle(x,y,rad);
-      g.fillStyle(0xD18A5A,(1-phase)*.06);g.fillCircle(x-rad*.2,y-rad*.2,rad*.68);
-    }
-    const respawn=()=>{
-      const side=Phaser.Math.Between(0,3);
-      if(side===0)return{x:Phaser.Math.FloatBetween(0,w),y:Phaser.Math.FloatBetween(0,Math.max(1,t0))};
-      if(side===1)return{x:Phaser.Math.FloatBetween(0,w),y:b0+Math.random()*Math.max(1,h-b0)};
-      if(side===2)return{x:Math.random()*Math.max(1,l),y:Phaser.Math.FloatBetween(t0,b0)};
-      return{x:r+Math.random()*Math.max(1,w-r),y:Phaser.Math.FloatBetween(t0,b0)};
-    };
-    for(const p of this.bombFxParticles){
-      p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*(p.ember?1.05:.48);p.rotation+=p.spin*dt;
-      if(p.life<=0||this.isInsideBoard(p.x,p.y,10)||p.x< -12||p.x>w+12||p.y< -12||p.y>h+12){
-        const q=respawn();p.x=q.x;p.y=q.y;p.vx=Phaser.Math.FloatBetween(-110,110);p.vy=Phaser.Math.FloatBetween(-140,35);
-        p.life=p.maxLife=Phaser.Math.FloatBetween(.45,1);p.size=Phaser.Math.FloatBetween(1.5,p.ember?4:9);
+
+    // Bright, layered blast flashes, expanding shock rings and flying debris.
+    for (const blast of this.bombFxBursts) {
+      const age = (now - blast.born) / 1000;
+      if (age > 1.05) continue;
+      const life = Math.max(0, 1 - age / .72);
+      const radius = blast.size + age * 115;
+      const flash = Math.max(0, 1 - age / .18);
+      // Hot center and orange fireball glow.
+      g.fillStyle(0xFF3B16, flash * .45);
+      g.fillCircle(blast.x, blast.y, blast.size * (1 + age * 2.2));
+      g.fillStyle(0xFF8A24, flash * .72);
+      g.fillCircle(blast.x, blast.y, blast.size * .72 * (1 + age));
+      g.fillStyle(0xFFF0B0, flash * .95);
+      g.fillCircle(blast.x, blast.y, blast.size * .28);
+      // Multiple thick shock rings.
+      for (let ring = 0; ring < 3; ring++) {
+        const ringAge = Math.max(0, age - ring * .075);
+        const ringRadius = blast.size * .35 + ringAge * (145 + ring * 35);
+        const alpha = Math.max(0, 1 - ringAge / .72);
+        g.lineStyle(7 - ring * 1.7, ring === 0 ? 0xFFF0B0 : ring === 1 ? 0xFF8A24 : 0xE94320, alpha * .9);
+        g.strokeCircle(blast.x, blast.y, ringRadius);
       }
-      const alpha=Phaser.Math.Clamp(p.life/p.maxLife,0,1);
-      if(p.ember){
-        g.lineStyle(p.size*1.3,0xF45A2D,alpha*.6);g.lineBetween(p.x-p.vx*.05,p.y-p.vy*.05,p.x,p.y);
-        g.fillStyle(0xFF9A42,alpha);g.fillCircle(p.x,p.y,p.size);
-        g.fillStyle(0xFFF0B5,alpha*.9);g.fillCircle(p.x,p.y,Math.max(.8,p.size*.3));
-      }else if(p.shard){
-        const dx=Math.cos(p.rotation)*p.size,dy=Math.sin(p.rotation)*p.size;
-        g.lineStyle(2,0xB9A69A,alpha*.8);g.lineBetween(p.x-dx,p.y-dy,p.x+dx,p.y+dy);
-        g.lineStyle(1,0xFFD09A,alpha*.65);g.lineBetween(p.x-dy*.35,p.y+dx*.35,p.x+dy*.35,p.y-dx*.35);
-      }else{
-        g.fillStyle(0x554B47,alpha*.27);g.fillCircle(p.x,p.y,p.size*2.1);
-        g.fillStyle(0xA9826E,alpha*.14);g.fillCircle(p.x-p.size*.3,p.y-p.size*.25,p.size*1.2);
+      // Radial flame tongues and sparks.
+      for (let ray = 0; ray < 12; ray++) {
+        const angle = ray * Math.PI / 6 + age * 2.2;
+        const inner = blast.size * .55 + age * 28;
+        const outer = inner + (1 - Math.min(1, age)) * 27;
+        g.lineStyle(3, ray % 2 ? 0xFFB13B : 0xFF5424, life * .9);
+        g.lineBetween(blast.x + Math.cos(angle) * inner, blast.y + Math.sin(angle) * inner,
+          blast.x + Math.cos(angle) * outer, blast.y + Math.sin(angle) * outer);
+      }
+      for (const p of blast.debris) {
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vx *= .985; p.vy = p.vy * .985 + 95 * dt; p.life -= dt;
+        if (p.life <= 0) continue;
+        const alpha = p.life / p.maxLife;
+        g.lineStyle(p.size, 0xFF762C, alpha);
+        g.lineBetween(p.x, p.y, p.x - p.vx * .035, p.y - p.vy * .035);
+        g.fillStyle(0xFFD08A, alpha);
+        g.fillCircle(p.x, p.y, p.size * .55);
+      }
+      // Thick soot puffs billow outward from the explosion.
+      for (let puff = 0; puff < 7; puff++) {
+        const angle = puff * Math.PI * 2 / 7 + age * .8;
+        const distance = 10 + age * 48;
+        const puffRadius = 7 + age * 17;
+        g.fillStyle(0x382B27, life * .25);
+        g.fillCircle(blast.x + Math.cos(angle) * distance, blast.y + Math.sin(angle) * distance, puffRadius);
       }
     }
+    this.bombFxBursts = this.bombFxBursts.filter(blast => now - blast.born < 1100);
   }
 
   stopBombAtmosphere() {
     if(this.bombFxG)this.bombFxG.clear();
-    this.bombFxParticles=[];this.bombFxRemainingMs=0;this.bombFxActive=false;this.bombFxElapsedMs=0;
+    this.bombFxParticles=[];this.bombFxBursts=[];this.bombFxNextBurstMs=0;this.bombFxRemainingMs=0;this.bombFxActive=false;this.bombFxElapsedMs=0;
   }
 
   grantPowerUp(type) {
