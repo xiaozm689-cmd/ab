@@ -41,7 +41,6 @@ export class LevelSelectScene extends Phaser.Scene {
     this.selectedFruitIndex = null;
     this.inventoryHitRects = [];
     this.popup = null;
-    this.provincePicker = null;
     this.locatedProvince = null;
   }
 
@@ -358,10 +357,6 @@ export class LevelSelectScene extends Phaser.Scene {
     this.dragStartY = null;
     if (this.didDrag) return;
     const x = pointer.x, y = pointer.y, w = this.scale.width, h = this.scale.height;
-    if (this.provincePicker) {
-      this.handleProvincePickerPointer(x, y);
-      return;
-    }
     if (this.popup) {
       const action = this.popup.actions.find(a => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h);
       if (action) action.run();
@@ -375,7 +370,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (y >= this.listTop && y <= this.listBottom) {
       const index = Math.floor((y - this.listTop + this.scrollOffset) / this.rowHeight);
       const item = this.getRankedProvinces()[index];
-      if (item) this.beginProvinceEncouragement();
+      if (item) this.beginProvinceEncouragement(item.name);
       return;
     }
     if (y >= this.footerTop) {
@@ -406,7 +401,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
 
-  async beginProvinceEncouragement() {
+  async beginProvinceEncouragement(province) {
     if (!this.fruitInventory.length) {
       this.showPopup(
         '还没有获得水果',
@@ -416,12 +411,12 @@ export class LevelSelectScene extends Phaser.Scene {
       );
       return;
     }
-    if (this.homeProvince) {
-      this.locatedProvince = this.homeProvince;
-      this.showFruitContributionPrompt();
-      return;
-    }
-    this.showProvincePicker();
+    if (!PROVINCES.includes(province)) return;
+    // The province is determined by the table the player tapped.
+    this.homeProvince = province;
+    this.locatedProvince = province;
+    localStorage.setItem(STORAGE.homeProvince, province);
+    this.showFruitContributionPrompt();
   }
 
   showFruitContributionPrompt() {
@@ -430,104 +425,8 @@ export class LevelSelectScene extends Phaser.Scene {
       '给所在省份打气吗？',
       `你有${fruitNames}，是否把这些水果送给${this.homeProvince}？`,
       [{ label: '是，全部放上桌', run: () => this.contributeAllFruits() },
-       { label: '更换省份', run: () => { this.closePopup(); this.showProvincePicker(); }, secondary: true }]
+       { label: '取消', run: () => this.closePopup(), secondary: true }]
     );
-  }
-
-  showProvincePicker(page = 0) {
-    this.closePopup();
-    this.closeProvincePicker();
-    const w = this.scale.width, h = this.scale.height;
-    const panelW = Math.min(w - 24, 340);
-    const panelH = Math.min(h - 24, 326);
-    const x = (w - panelW) / 2, y = (h - panelH) / 2;
-    const pageSize = 12;
-    const pageCount = Math.ceil(PROVINCES.length / pageSize);
-    const currentPage = Phaser.Math.Clamp(page, 0, pageCount - 1);
-    const items = PROVINCES.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
-    this.pickerG = this.add.graphics().setDepth(110);
-    this.pickerTexts = [];
-    this.pickerG.fillStyle(0x101827, 0.62);
-    this.pickerG.fillRect(0, 0, w, h);
-    this.pickerG.fillStyle(0xFFFFFF, 1);
-    this.pickerG.fillRoundedRect(x, y, panelW, panelH, 16);
-    this.pickerG.lineStyle(2, 0xE8BD70, 1);
-    this.pickerG.strokeRoundedRect(x, y, panelW, panelH, 16);
-    const heading = this.add.text(w / 2, y + 24, '选择你所在的省份', {
-      fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#26364A'
-    }).setOrigin(0.5).setDepth(112);
-    const pageLabel = this.add.text(w / 2, y + 48, (currentPage + 1) + ' / ' + pageCount, {
-      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: '#77879A'
-    }).setOrigin(0.5).setDepth(112);
-    this.pickerTexts.push(heading, pageLabel);
-    this.provincePicker = { x, y, panelW, panelH, page: currentPage, pageCount, options: [] };
-    const cols = 2, gap = 8, side = 16;
-    const cellW = (panelW - side * 2 - gap) / 2;
-    const rowH = 31;
-    const listTop = y + 68;
-    items.forEach((province, index) => {
-      const col = index % cols, row = Math.floor(index / cols);
-      const bx = x + side + col * (cellW + gap);
-      const by = listTop + row * (rowH + 3);
-      const isCurrent = province === this.homeProvince;
-      this.pickerG.fillStyle(isCurrent ? 0xE4F1FF : 0xF1F4F8, 1);
-      this.pickerG.fillRoundedRect(bx, by, cellW, rowH, 7);
-      const label = this.add.text(bx + cellW / 2, by + rowH / 2, SHORT[province] || province, {
-        fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: isCurrent ? 'bold' : 'normal',
-        color: isCurrent ? '#2477C9' : '#35465B'
-      }).setOrigin(0.5).setDepth(112);
-      this.pickerTexts.push(label);
-      this.provincePicker.options.push({ x: bx, y: by, w: cellW, h: rowH, province });
-    });
-    const footerY = y + panelH - 34;
-    const navW = 76;
-    const prevX = x + 18, nextX = x + panelW - 18 - navW;
-    this.pickerG.fillStyle(currentPage > 0 ? 0xEEF1F5 : 0xF7F8FA, 1);
-    this.pickerG.fillRoundedRect(prevX, footerY - 12, navW, 26, 7);
-    this.pickerG.fillStyle(currentPage < pageCount - 1 ? 0xEEF1F5 : 0xF7F8FA, 1);
-    this.pickerG.fillRoundedRect(nextX, footerY - 12, navW, 26, 7);
-    const prev = this.add.text(prevX + navW / 2, footerY + 1, '上一页', {
-      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: currentPage > 0 ? '#536174' : '#B8C0CA'
-    }).setOrigin(0.5).setDepth(112);
-    const next = this.add.text(nextX + navW / 2, footerY + 1, '下一页', {
-      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: currentPage < pageCount - 1 ? '#536174' : '#B8C0CA'
-    }).setOrigin(0.5).setDepth(112);
-    this.pickerTexts.push(prev, next);
-    this.provincePicker.prev = { x: prevX, y: footerY - 12, w: navW, h: 26 };
-    this.provincePicker.next = { x: nextX, y: footerY - 12, w: navW, h: 26 };
-    this.pickerG.setDepth(110);
-  }
-
-  handleProvincePickerPointer(x, y) {
-    const picker = this.provincePicker;
-    if (!picker) return;
-    const option = picker.options.find(a => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h);
-    if (option) {
-      this.homeProvince = option.province;
-      this.locatedProvince = option.province;
-      localStorage.setItem(STORAGE.homeProvince, option.province);
-      this.closeProvincePicker();
-      this.showFruitContributionPrompt();
-      return;
-    }
-    const inside = x >= picker.x && x <= picker.x + picker.panelW && y >= picker.y && y <= picker.y + picker.panelH;
-    if (!inside) {
-      this.closeProvincePicker();
-      return;
-    }
-    if (x >= picker.prev.x && x <= picker.prev.x + picker.prev.w && y >= picker.prev.y && y <= picker.prev.y + picker.prev.h && picker.page > 0) {
-      this.showProvincePicker(picker.page - 1);
-    } else if (x >= picker.next.x && x <= picker.next.x + picker.next.w && y >= picker.next.y && y <= picker.next.y + picker.next.h && picker.page < picker.pageCount - 1) {
-      this.showProvincePicker(picker.page + 1);
-    }
-  }
-
-  closeProvincePicker() {
-    if (this.pickerG) this.pickerG.destroy();
-    (this.pickerTexts || []).forEach(t => t.destroy());
-    this.pickerG = null;
-    this.pickerTexts = [];
-    this.provincePicker = null;
   }
 
   async contributeAllFruits() {
