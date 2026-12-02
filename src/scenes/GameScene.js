@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { vibrateShort, playPop } from '../platform/runtime.js';
+import { vibrateShort, playWoodBreak } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
 import LEVELS from '../data/levels.json';
 
@@ -604,7 +604,7 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     this.combo = this.lastConsumeAt && now - this.lastConsumeAt < 1800 ? this.combo + 1 : 1;
     this.lastConsumeAt = now;
-    playPop(1 + Math.min(8, this.combo - 1) * 0.055);
+    playWoodBreak(1 + Math.min(8, this.combo - 1) * 0.035);
     const unlockedNextGate = this.level.sequentialGates && this.level.gates.length > 0;
     if (unlockedNextGate) this.gateStage = (this.gateStage + 1) % this.level.gates.length;
     if (this.pieces.length === 0) {
@@ -634,7 +634,7 @@ export class GameScene extends Phaser.Scene {
       scaleX: 0.08,
       scaleY: 0.08,
       alpha: 0,
-      duration: 230,
+      duration: 390,
       ease: 'Cubic.easeIn',
       onComplete: () => {
         visual.destroy();
@@ -729,17 +729,17 @@ export class GameScene extends Phaser.Scene {
     const flash = this.add.circle(x, y, 7, 0xFFFFFF, 0.9).setDepth(31);
     this.tweens.add({
       targets: flash,
-      radius: 22,
+      radius: 38,
       alpha: 0,
-      duration: 170,
+      duration: 320,
       ease: 'Cubic.easeOut',
       onComplete: () => flash.destroy()
     });
 
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 30; i++) {
       const angle = baseAngle + Phaser.Math.FloatBetween(-0.9, 0.9);
-      const distance = Phaser.Math.Between(24, 58);
-      const size = Phaser.Math.Between(3, 7);
+      const distance = Phaser.Math.Between(42, 92);
+      const size = Phaser.Math.Between(4, 10);
       const shard = this.add.rectangle(
         x, y, size, size * Phaser.Math.FloatBetween(0.55, 1.4), color, 1
       ).setDepth(32).setRotation(Phaser.Math.FloatBetween(-Math.PI, Math.PI));
@@ -750,16 +750,16 @@ export class GameScene extends Phaser.Scene {
         rotation: shard.rotation + Phaser.Math.FloatBetween(-2.8, 2.8),
         alpha: 0,
         scale: 0.18,
-        duration: Phaser.Math.Between(210, 330),
+        duration: Phaser.Math.Between(520, 760),
         ease: 'Cubic.easeOut',
         onComplete: () => shard.destroy()
       });
     }
 
     // A few tiny white splinters add a crisp impact highlight.
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       const angle = baseAngle + Phaser.Math.FloatBetween(-0.75, 0.75);
-      const distance = Phaser.Math.Between(16, 42);
+      const distance = Phaser.Math.Between(30, 68);
       const spark = this.add.circle(x, y, Phaser.Math.FloatBetween(1.2, 2.2), 0xFFFFFF, 0.95)
         .setDepth(33);
       this.tweens.add({
@@ -768,7 +768,7 @@ export class GameScene extends Phaser.Scene {
         y: y + Math.sin(angle) * distance,
         alpha: 0,
         scale: 0.2,
-        duration: Phaser.Math.Between(150, 240),
+        duration: Phaser.Math.Between(360, 560),
         ease: 'Cubic.easeOut',
         onComplete: () => spark.destroy()
       });
