@@ -512,17 +512,14 @@ export class GameScene extends Phaser.Scene {
     if (this.levelIndex !== 1 || this.rewardGranted) return null;
     this.rewardGranted = true;
     const fruits = LEVEL_DATA.fruits || [];
+    if (!fruits.length) return null;
     const fruit = fruits[Math.floor(Math.random() * fruits.length)];
     this.rewardFruit = fruit;
-    localStorage.setItem('colorblock_latest_reward_fruit', JSON.stringify(fruit));
-    const province = localStorage.getItem('colorblock_selected_province');
-    if (province) {
-      let collection = {};
-      try { collection = JSON.parse(localStorage.getItem('colorblock_province_fruits') || '{}') || {}; }
-      catch { collection = {}; }
-      collection[province] = [...(collection[province] || []), fruit];
-      localStorage.setItem('colorblock_province_fruits', JSON.stringify(collection));
-    }
+    let inventory = [];
+    try { inventory = JSON.parse(localStorage.getItem('colorblock_fruit_inventory') || '[]') || []; }
+    catch { inventory = []; }
+    inventory.push(fruit);
+    localStorage.setItem('colorblock_fruit_inventory', JSON.stringify(inventory));
     return fruit;
   }
 
