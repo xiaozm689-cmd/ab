@@ -349,15 +349,15 @@ export class GameScene extends Phaser.Scene {
 
     this.pieces = this.pieces.filter(piece => piece.id !== p.id);
     this.moves++;
-    const unlockedNextGate = this.level.sequentialGates && this.gateStage < this.level.gates.length - 1;
-    if (unlockedNextGate) this.gateStage++;
+    const unlockedNextGate = this.level.sequentialGates && this.level.gates.length > 0;
+    if (unlockedNextGate) this.gateStage = (this.gateStage + 1) % this.level.gates.length;
     if (this.pieces.length === 0) {
       this.completed = true;
       this.message.setText(this.levelIndex === LEVELS.length - 1
         ? '本轮完成！点击「再来一轮」从第一关开始'
         : '关卡完成！点击「下一关」继续');
     } else if (unlockedNextGate) {
-      this.message.setText('第 ' + this.gateStage + ' 扇门已开启，前一扇门已关闭');
+      this.message.setText('第 ' + (this.gateStage + 1) + ' 扇门已开启，前一扇门已关闭');
     } else {
       this.message.setText('漂亮！方块被出口吸入了');
     }
