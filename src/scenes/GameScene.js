@@ -445,10 +445,6 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
-
-    // Exit handling happens during dragging. On release, choose the nearest
-    // legal grid-aligned position around the actual drag endpoint. Never
-    // leave a piece at a fractional cell coordinate.
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
     const { w, h } = this.pieceSize(piece);
@@ -466,47 +462,71 @@ export class GameScene extends Phaser.Scene {
       });
     };
 
-    // Check the short local snap path in small increments, not the entire
-    // route from pointer-down. This preserves turns while preventing a
-    // snap from crossing a blocker.
-    const clearPath = (fromX, fromY, toX, toY) => {
-      const distance = Math.hypot(toX - fromX, toY - fromY);
-      const count = Math.max(1, Math.ceil(distance / 0.025));
-      for (let i = 1; i <= count; i++) {
-        const t = i / count;
-        if (!clearAt(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t)) return false;
-      }
-      return true;
+    // Snap directly from the block's actual drag endpoint. Resolve X and Y
+    // independently; a blocked axis must not cancel movement on the other.
+    const nearestGrid = (value, max) => {
+      const low = Phaser.Math.Clamp(Math.floor(value), 0, max);
+      const high = Phaser.Math.Clamp(Math.ceil(value), 0, max);
+      return [...new Set([low, high])].sort((a, b) =>
+        Math.abs(a - value) - Math.abs(b - value)
+      );
     };
 
-    // Search the whole board for the nearest legal grid cell reachable
-    // from the actual release point. Restricting this to floor/ceil around
-    // the endpoint can produce zero candidates; falling back to drag-start
-    // then visibly teleports a turned piece back to its original position.
-    const candidates = [];
-    const legalCells = [];
-    for (let y = 0; y <= this.level.rows - h; y++) {
-      for (let x = 0; x <= this.level.cols - w; x++) {
-        if (!clearAt(x, y)) continue;
-        const candidate = { x, y, distance: (x - freeX) ** 2 + (y - freeY) ** 2 };
-        legalCells.push(candidate);
-        const direct = clearPath(freeX, freeY, x, y);
-        const xThenY = clearPath(freeX, freeY, x, freeY) && clearPath(x, freeY, x, y);
-        const yThenX = clearPath(freeX, freeY, freeX, y) && clearPath(freeX, y, x, y);
-        if (direct || xThenY || yThenX) candidates.push(candidate);
+    const xOptions = nearestGrid(freeX, this.level.cols - w);
+    const yOptions = nearestGrid(freeY, this.level.rows - h);
+    let snappedX = xOptions[0];
+    let snappedY = yOptions[0];
+
+    // Prefer the nearest X at the current drag Y. If that exact combination
+    // is blocked, try the other adjacent X grid line; do not jump to drag-start.
+    let xAtDragY = xOptions.find(x => blockers.every(other => {
+      const size = other.shape === 'square'
+        ? { w: other.size || 2, h: other.size || 2 }
+        : this.pieceSize(other);
+      const overlapX = Math.min(x + w, other.x + size.w) - Math.max(x, other.x);
+      const overlapY = Math.min(freeY + h, other.y + size.h) - Math.max(freeY, other.y);
+      return !(overlapX > 0 && overlapY > 0);
+    }));
+    if (xAtDragY !== undefined) snappedX = xAtDragY;
+
+    // Then resolve Y independently at the snapped X. If the nearest Y is
+    // blocked, use the other adjacent grid line when it is clear.
+    const yAtSnappedX = yOptions.find(y => clearAt(snappedX, y));
+    if (yAtSnappedX !== undefined) snappedY = yAtSnappedX;
+
+    // Keep the result on legal integer cells. If independent rounding still
+    // creates a corner overlap, prefer a clear adjacent Y, not the drag origin.
+    if (!clearAt(snappedX, snappedY)) {
+      const alternateY = yOptions.find(y => clearAt(snappedX, y));
+      if (alternateY !== undefined) snappedY = alternateY;
+      else {
+        const alternateX = xOptions.find(x => clearAt(x, snappedY));
+        if (alternateX !== undefined) snappedX = alternateX;
       }
     }
 
-    candidates.sort((a, b) => a.distance - b.distance);
-    legalCells.sort((a, b) => a.distance - b.distance);
-    // If the release point is fractionally overlapping a blocker and no
-    // continuous snap path is available, use the nearest free grid cell,
-    // never the drag-start cell merely as a generic fallback.
-    const chosen = candidates[0] || legalCells[0] || { x: start.px, y: start.py };
-    piece.x = chosen.x;
-    piece.y = chosen.y;
-    piece.visualTargetX = chosen.x;
-    piece.visualTargetY = chosen.y;
+    // Last-resort safety for an impossible local corner: retain the nearest
+    // legal grid location to the actual endpoint, never automatically reset
+    // to the original drag position.
+    if (!clearAt(snappedX, snappedY)) {
+      const nearby = [];
+      for (const x of xOptions) for (const y of yOptions) {
+        if (clearAt(x, y)) nearby.push({ x, y });
+      }
+      if (nearby.length) {
+        nearby.sort((a, b) =>
+          (a.x - freeX) ** 2 + (a.y - freeY) ** 2 -
+          ((b.x - freeX) ** 2 + (b.y - freeY) ** 2)
+        );
+        snappedX = nearby[0].x;
+        snappedY = nearby[0].y;
+      }
+    }
+
+    piece.x = snappedX;
+    piece.y = snappedY;
+    piece.visualTargetX = snappedX;
+    piece.visualTargetY = snappedY;
 
     if (Math.abs(piece.x - freeX) > 0.001 || Math.abs(piece.y - freeY) > 0.001) {
       this.bumpPiece(piece, Math.sign(piece.x - freeX), Math.sign(piece.y - freeY));
