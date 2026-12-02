@@ -55,7 +55,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const gapY = Math.min(22, Math.max(12, h * 0.018));
     const startY = h * 0.29;
     const startX = w / 2 - (cardW + gapX) / 2;
-    const available = new Set([1, 2, 3, 10]);
+    const available = new Set([1, 2, 3, 4, 10]);
 
     for (let n = 1; n <= 10; n++) {
       const i = n - 1;
@@ -73,7 +73,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.g.strokeRoundedRect(x - cardW / 2, y - cardH / 2, cardW, cardH, 16);
 
       const label = enabled ? '第 ' + n + ' 关' : '第 ' + n + ' 关';
-      const sub = n === 10 ? '双阶段出口' : enabled ? '点击进入' : '未开放';
+      const sub = n === 10 ? '双阶段出口' : n === 4 ? '固定障碍' : enabled ? '点击进入' : '未开放';
       const main = this.add.text(x, y - 8, label, {
         fontFamily: T.family, fontSize: '18px', fontStyle: 'bold',
         color: enabled ? C.buttonTextHex : C.buttonDisabledTextHex
@@ -86,7 +86,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
       if (enabled) {
         const zone = this.add.zone(x, y, cardW, cardH).setInteractive({ useHandCursor: true });
-        zone.on('pointerdown', () => this.scene.start('GameScene', { levelIndex: n === 10 ? 3 : n - 1 }));
+        zone.on('pointerdown', () => this.scene.start('GameScene', { levelIndex: n === 10 ? 4 : n - 1 }));
         this.cardZones.push(zone);
       }
     }
