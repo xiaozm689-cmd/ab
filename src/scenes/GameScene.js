@@ -241,6 +241,10 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(color, 1); g.fillEllipse(x - r * 0.02, y + r * 0.32, r * 0.55, r * 0.34);
       g.fillEllipse(x + r * 0.5, y + r * 0.12, r * 0.55, r * 0.34);
       if (!active) g.lineBetween(x - r * 0.65, y - r * 0.72, x + r * 0.72, y + r * 0.72);
+    } else if (type === 'next') {
+      g.lineBetween(x - r * 0.68, y, x + r * 0.55, y);
+      g.lineBetween(x + r * 0.55, y, x + r * 0.02, y - r * 0.5);
+      g.lineBetween(x + r * 0.55, y, x + r * 0.02, y + r * 0.5);
     } else if (type === 'back') {
       g.lineBetween(x + r * 0.7, y, x - r * 0.55, y);
       g.lineBetween(x - r * 0.55, y, x - r * 0.05, y - r * 0.5);
