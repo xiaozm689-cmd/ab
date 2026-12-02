@@ -2,64 +2,53 @@ import Phaser from 'phaser';
 import { vibrateShort } from '../platform/runtime.js';
 import { VISUAL, pieceColor } from '../theme/visual.js';
 
+function makePackedPieces(cols, rows, colors) {
+  const pieces = [];
+  for (let y = 0; y < rows; y++) {
+    let x = 0;
+    let index = 0;
+    while (x < cols) {
+      const len = Math.min(2, cols - x);
+      const colorName = colors[index] || colors[colors.length - 1];
+      pieces.push({
+        id: `L${cols}-${y}-${x}`,
+        color: pieceColor(colorName),
+        x, y, len, axis: 'h'
+      });
+      x += len;
+      index++;
+    }
+  }
+  return pieces;
+}
+
 const LEVELS = [
   {
     cols: 5, rows: 5,
     gates: [
-      { side: 'left', lane: 0, color: pieceColor('red') },
-      { side: 'top', lane: 0, color: pieceColor('blue') },
-      { side: 'right', lane: 3, color: pieceColor('green') },
-      { side: 'bottom', lane: 2, color: pieceColor('yellow') },
-      { side: 'left', lane: 4, color: pieceColor('purple') }
+      { side: 'left', lane: 0, length: 2, color: pieceColor('red') },
+      { side: 'top', lane: 2, length: 2, color: pieceColor('blue') },
+      { side: 'right', lane: 0, length: 2, color: pieceColor('green') }
     ],
-    pieces: [
-      { id: 'red', color: pieceColor('red'), x: 1, y: 0, len: 2, axis: 'h' },
-      { id: 'blue', color: pieceColor('blue'), x: 0, y: 1, len: 2, axis: 'v' },
-      { id: 'green', color: pieceColor('green'), x: 3, y: 3, len: 2, axis: 'h' },
-      { id: 'yellow', color: pieceColor('yellow'), x: 2, y: 2, len: 2, axis: 'v' },
-      { id: 'purple', color: pieceColor('purple'), x: 0, y: 4, len: 2, axis: 'h' },
-      { id: 'red-square', color: pieceColor('red'), x: 3, y: 0, shape: 'square', size: 2 }
-    ]
+    pieces: makePackedPieces(5, 5, ['red', 'blue', 'green'])
   },
   {
     cols: 6, rows: 6,
     gates: [
-      { side: 'left', lane: 1, color: pieceColor('red') },
-      { side: 'top', lane: 1, color: pieceColor('blue') },
-      { side: 'bottom', lane: 3, color: pieceColor('green') },
-      { side: 'right', lane: 4, color: pieceColor('yellow') },
-      { side: 'left', lane: 5, color: pieceColor('purple') },
-      { side: 'top', lane: 5, color: pieceColor('orange') }
+      { side: 'left', lane: 0, length: 2, color: pieceColor('green') },
+      { side: 'top', lane: 2, length: 2, color: pieceColor('blue') },
+      { side: 'right', lane: 0, length: 2, color: pieceColor('red') }
     ],
-    pieces: [
-      { id: 'red', color: pieceColor('red'), x: 2, y: 1, len: 2, axis: 'h' },
-      { id: 'blue', color: pieceColor('blue'), x: 1, y: 0, len: 2, axis: 'v' },
-      { id: 'green', color: pieceColor('green'), x: 3, y: 2, len: 3, axis: 'v' },
-      { id: 'yellow', color: pieceColor('yellow'), x: 1, y: 4, len: 2, axis: 'h' },
-      { id: 'purple', color: pieceColor('purple'), x: 0, y: 5, len: 2, axis: 'h' },
-      { id: 'orange', color: pieceColor('orange'), x: 5, y: 0, len: 2, axis: 'v' }
-    ]
+    pieces: makePackedPieces(6, 6, ['green', 'blue', 'red'])
   },
   {
     cols: 7, rows: 7,
     gates: [
-      { side: 'left', lane: 2, color: pieceColor('red') },
-      { side: 'top', lane: 1, color: pieceColor('blue') },
-      { side: 'top', lane: 4, color: pieceColor('purple') },
-      { side: 'right', lane: 4, color: pieceColor('yellow') },
-      { side: 'bottom', lane: 5, color: pieceColor('green') },
-      { side: 'left', lane: 6, color: pieceColor('cyan') },
-      { side: 'right', lane: 0, color: pieceColor('orange') }
+      { side: 'left', lane: 0, length: 2, color: pieceColor('blue') },
+      { side: 'bottom', lane: 2, length: 2, color: pieceColor('green') },
+      { side: 'right', lane: 0, length: 2, color: pieceColor('red') }
     ],
-    pieces: [
-      { id: 'red', color: pieceColor('red'), x: 2, y: 2, len: 2, axis: 'h' },
-      { id: 'blue', color: pieceColor('blue'), x: 1, y: 0, len: 3, axis: 'v' },
-      { id: 'purple', color: pieceColor('purple'), x: 4, y: 1, len: 2, axis: 'v' },
-      { id: 'yellow', color: pieceColor('yellow'), x: 3, y: 4, len: 2, axis: 'h' },
-      { id: 'green', color: pieceColor('green'), x: 5, y: 4, len: 2, axis: 'v' },
-      { id: 'cyan', color: pieceColor('cyan'), x: 0, y: 6, len: 2, axis: 'h' },
-      { id: 'orange', color: pieceColor('orange'), x: 4, y: 0, len: 2, axis: 'h' }
-    ]
+    pieces: makePackedPieces(7, 7, ['blue', 'green', 'red', 'red'])
   }
 ];
 
@@ -189,24 +178,25 @@ export class GameScene extends Phaser.Scene {
     const g = this.g;
     for (const gate of this.level.gates) {
       const color = Phaser.Display.Color.HexStringToColor(gate.color).color;
+      const span = (gate.length || 2) * this.cell;
       if (gate.side === 'left' || gate.side === 'right') {
         const x = gate.side === 'left' ? this.boardX - 4 : this.boardX + this.boardW - 4;
-        const y = this.boardY + gate.lane * this.cell + this.cell * 0.29;
-        g.fillStyle(color, 0.18);
-        g.fillRoundedRect(x - 5, y, 10, this.cell * 0.42, 5);
+        const y = this.boardY + gate.lane * this.cell + this.cell * 0.08;
+        g.fillStyle(color, 0.16);
+        g.fillRoundedRect(x - 6, y, 12, span - this.cell * 0.16, 6);
         g.fillStyle(color, 1);
-        g.fillRoundedRect(x - 3, y + 3, 6, this.cell * 0.34, 3);
-        const ax = gate.side === 'left' ? x - 10 : x + 10;
-        const bx = gate.side === 'left' ? x - 3 : x + 3;
-        g.lineStyle(2, color, 0.9);
-        g.lineBetween(ax, y + this.cell * 0.21, bx, y + this.cell * 0.21);
+        g.fillRoundedRect(x - 3, y + 4, 6, span - this.cell * 0.16 - 8, 3);
+        g.lineStyle(2, color, 0.95);
+        const midY = y + span / 2 - this.cell * 0.08;
+        g.lineBetween(gate.side === 'left' ? x - 11 : x + 5, midY,
+          gate.side === 'left' ? x - 5 : x + 11, midY);
       } else {
-        const x = this.boardX + gate.lane * this.cell + this.cell * 0.29;
+        const x = this.boardX + gate.lane * this.cell + this.cell * 0.08;
         const y = gate.side === 'top' ? this.boardY - 4 : this.boardY + this.boardH - 4;
-        g.fillStyle(color, 0.18);
-        g.fillRoundedRect(x, y - 5, this.cell * 0.42, 10, 5);
+        g.fillStyle(color, 0.16);
+        g.fillRoundedRect(x, y - 6, span - this.cell * 0.16, 12, 6);
         g.fillStyle(color, 1);
-        g.fillRoundedRect(x + 3, y - 3, this.cell * 0.34, 6, 3);
+        g.fillRoundedRect(x + 4, y - 3, span - this.cell * 0.16 - 8, 6, 3);
       }
     }
   }
@@ -348,7 +338,12 @@ export class GameScene extends Phaser.Scene {
 
   gateFor(p, side, laneStart, laneEnd) {
     const color = p.color.toLowerCase();
-    return this.level.gates.some(g => g.side === side && g.lane >= laneStart && g.lane <= laneEnd && g.color.toLowerCase() === color);
+    return this.level.gates.some(g =>
+      g.side === side &&
+      g.color.toLowerCase() === color &&
+      laneStart >= g.lane &&
+      laneEnd <= g.lane + (g.length || 2) - 1
+    );
   }
 
   isAtExit(p) {
