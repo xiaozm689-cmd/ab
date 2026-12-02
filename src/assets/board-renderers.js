@@ -4,6 +4,12 @@ import { VISUAL } from '../theme/visual.js';
 const COLORS = VISUAL.colors;
 const SHAPE = VISUAL.geometry;
 
+export function drawLevelSelectBackground(scene) {
+ const g=scene.g,w=scene.scale.width,h=scene.scale.height;
+ g.fillStyle(COLORS.background,1);g.fillRect(0,0,w,h);
+ g.fillStyle(COLORS.backdrop,0.35);g.fillCircle(w*0.08,h*0.34,34);g.fillCircle(w*0.92,h*0.72,46);
+}
+
 export function drawGameBackground(scene) {
  const g=scene.g, w=scene.scale.width, h=scene.scale.height;
  g.fillStyle(COLORS.background,1); g.fillRect(0,0,w,h);
