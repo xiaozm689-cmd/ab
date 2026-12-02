@@ -446,28 +446,51 @@ export class GameScene extends Phaser.Scene {
     const piece = this.selected;
     const start = this.dragStart;
 
-    // Pointer movement (including gate detection/consumption) is handled
-    // during pointermove only. Releasing never performs another exit test.
+    // Dragging handles exits. Releasing only performs independent grid snaps.
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
     const cellsX = Math.round(freeX - start.px);
     const cellsY = Math.round(freeY - start.py);
 
-    // Restore the logical origin, then snap each axis independently.
-    // A blocked axis stays at its original coordinate; the other axis
-    // is still allowed to complete its own grid snap.
-    piece.x = start.px;
-    piece.y = start.py;
-    piece.visualTargetX = start.px;
-    piece.visualTargetY = start.py;
-    this.selected = piece;
-
     const { w, h } = this.pieceSize(piece);
     const targetX = Phaser.Math.Clamp(start.px + cellsX, 0, this.level.cols - w);
     const targetY = Phaser.Math.Clamp(start.py + cellsY, 0, this.level.rows - h);
 
-    if (cellsX !== 0) this.moveSelectedAxis(targetX, start.py, 'x');
-    if (cellsY !== 0) this.moveSelectedAxis(piece.x, targetY, 'y');
+    // Test each axis from the original position, with the other axis held
+    // at its original coordinate. A blocked axis returns to its own origin;
+    // it must not cancel or obstruct the other axis's snap calculation.
+    const canSnapAxis = (axis, target) => {
+      const blockers = this.pieces.filter(other => other !== piece)
+        .concat(this.level.obstacles || []);
+      const delta = target - (axis === 'x' ? start.px : start.py);
+      const direction = Math.sign(delta);
+      for (let step = 1; step <= Math.abs(delta); step++) {
+        const testX = axis === 'x' ? start.px + direction * step : start.px;
+        const testY = axis === 'y' ? start.py + direction * step : start.py;
+        if (testX < 0 || testY < 0 ||
+            testX + w > this.level.cols || testY + h > this.level.rows) return false;
+
+        for (const other of blockers) {
+          const size = other.shape === 'square'
+            ? { w: other.size || 2, h: other.size || 2 }
+            : this.pieceSize(other);
+          if (testX < other.x + size.w && testX + w > other.x &&
+              testY < other.y + size.h && testY + h > other.y) return false;
+        }
+      }
+      return true;
+    };
+
+    const canX = cellsX === 0 || canSnapAxis('x', targetX);
+    const canY = cellsY === 0 || canSnapAxis('y', targetY);
+
+    piece.x = canX ? targetX : start.px;
+    piece.y = canY ? targetY : start.py;
+    piece.visualTargetX = piece.x;
+    piece.visualTargetY = piece.y;
+
+    if (!canX) this.bumpPiece(piece, Math.sign(cellsX), 0);
+    if (!canY) this.bumpPiece(piece, 0, Math.sign(cellsY));
 
     this.selected = null;
     this.dragStart = null;
@@ -476,7 +499,7 @@ export class GameScene extends Phaser.Scene {
     this.lastDragPointer = null;
     this.settlePiece(piece);
 
-    if (start && (piece.x !== start.px || piece.y !== start.py)) this.moves++;
+    if (piece.x !== start.px || piece.y !== start.py) this.moves++;
     this.message.setText('上下左右移动，寻找同色出口');
     this.draw();
   }
