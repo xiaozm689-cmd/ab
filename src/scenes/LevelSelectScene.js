@@ -38,6 +38,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.didDrag = false;
     this.selectedFruitIndex = null;
     this.inventoryHitRects = [];
+    this.popup = null;
+    this.locatedProvince = null;
   }
 
   create() {
@@ -92,6 +94,8 @@ export class LevelSelectScene extends Phaser.Scene {
       ...textStyle, fontSize: '22px', fontStyle: 'bold', color: '#3289E8'
     }).setOrigin(0.5).setDepth(11);
 
+    this.popupG = this.add.graphics().setDepth(100);
+    this.popupTexts = [];
     this.input.on('pointerdown', this.onPointerDown, this);
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
@@ -177,10 +181,9 @@ export class LevelSelectScene extends Phaser.Scene {
       const row = Math.floor(index / maxCols);
       const x = 20 + col * 38;
       const y = 30 + row * 38;
-      const selected = this.selectedFruitIndex === index;
-      this.inventoryG.fillStyle(selected ? 0xDCEBFF : 0xFFFFFF, 0.98);
+      this.inventoryG.fillStyle(0xFFFFFF, 0.98);
       this.inventoryG.fillCircle(x, y, 16);
-      this.inventoryG.lineStyle(selected ? 2.5 : 1, selected ? 0x3289E8 : 0xD7DEE8, 1);
+      this.inventoryG.lineStyle(1, 0xD7DEE8, 1);
       this.inventoryG.strokeCircle(x, y, 16);
       const label = this.add.text(x, y, fruit.emoji || '🍎', {
         fontFamily: 'Arial, sans-serif', fontSize: '23px'
@@ -189,7 +192,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.inventoryHitRects.push({ x, y, r: 19, index });
     });
     if (this.fruitInventory.length) {
-      this.inventoryHint = this.inventoryHint || this.add.text(0, 0, '选择水果，再点击桌子放入', {
+      this.inventoryHint = this.inventoryHint || this.add.text(0, 0, '点击桌子，为所在省份加油', {
         fontFamily: 'Arial, sans-serif', fontSize: '10px', color: '#536174',
         backgroundColor: '#FFFFFF', padding: { x: 5, y: 2 }
       }).setDepth(27);
@@ -287,10 +290,9 @@ export class LevelSelectScene extends Phaser.Scene {
     this.dragStartY = null;
     if (this.didDrag) return;
     const x = pointer.x, y = pointer.y, w = this.scale.width, h = this.scale.height;
-    const fruitHit = this.inventoryHitRects.find(item => Math.hypot(x - item.x, y - item.y) <= item.r);
-    if (fruitHit) {
-      this.selectedFruitIndex = this.selectedFruitIndex === fruitHit.index ? null : fruitHit.index;
-      this.layout();
+    if (this.popup) {
+      const action = this.popup.actions.find(a => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h);
+      if (action) action.run();
       return;
     }
     if (this.startGameHit && Math.hypot(x - this.startGameHit.x, y - this.startGameHit.y) <= this.startGameHit.r) {
@@ -301,19 +303,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (y >= this.listTop && y <= this.listBottom) {
       const index = Math.floor((y - this.listTop + this.scrollOffset) / this.rowHeight);
       const item = this.getRankedProvinces()[index];
-      if (item) {
-        if (this.selectedFruitIndex !== null && this.fruitInventory[this.selectedFruitIndex]) {
-          const fruit = this.fruitInventory.splice(this.selectedFruitIndex, 1)[0];
-          this.provinceFruits[item.name] = [...(this.provinceFruits[item.name] || []), fruit];
-          localStorage.setItem(STORAGE.fruits, JSON.stringify(this.provinceFruits));
-          localStorage.setItem(STORAGE.inventory, JSON.stringify(this.fruitInventory));
-          this.selectedFruitIndex = null;
-        }
-        this.selectedProvince = item.name;
-        localStorage.setItem(STORAGE.selected, item.name);
-        this.clearTableLabels();
-        this.layout();
-      }
+      if (item) this.beginProvinceEncouragement();
       return;
     }
     if (y >= this.footerTop) {
@@ -341,6 +331,152 @@ export class LevelSelectScene extends Phaser.Scene {
 
   isInList(y) {
     return y >= this.listTop && y <= this.listBottom;
+  }
+
+
+  async beginProvinceEncouragement() {
+    if (!this.fruitInventory.length) {
+      this.showPopup(
+        '还没有获得水果',
+        '快去通关获取水果，再来给所在省份打气吧！',
+        [{ label: '开始游戏', run: () => { this.closePopup(); this.scene.start('GameScene', { levelIndex: 0 }); } },
+         { label: '取消', run: () => this.closePopup(), secondary: true }]
+      );
+      return;
+    }
+    this.showPopup('正在获取位置', '请允许浏览器使用你的位置…', []);
+    if (!navigator.geolocation) {
+      this.showLocationFailure();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(async position => {
+      try {
+        const { latitude, longitude } = position.coords;
+        const response = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`
+        );
+        if (!response.ok) throw new Error('reverse geocode failed');
+        const data = await response.json();
+        const province = this.resolveProvince(data);
+        if (!province) throw new Error('province not recognized');
+        this.locatedProvince = province;
+        const fruitNames = this.fruitInventory.map(f => f.name).join('、');
+        this.showPopup(
+          '给所在省份打气吗？',
+          `你有${fruitNames}，是否把这些水果送给${province}？`,
+          [{ label: '是，全部放上桌', run: () => this.contributeAllFruits() },
+           { label: '否', run: () => this.closePopup(), secondary: true }]
+        );
+      } catch (error) {
+        this.showLocationFailure();
+      }
+    }, () => this.showLocationFailure(), {
+      enableHighAccuracy: false, timeout: 12000, maximumAge: 300000
+    });
+  }
+
+  resolveProvince(data) {
+    const code = String(data.principalSubdivisionCode || '').toUpperCase();
+    const codeMap = {
+      'CN-11':'北京市','CN-12':'天津市','CN-13':'河北省','CN-14':'山西省','CN-15':'内蒙古自治区',
+      'CN-21':'辽宁省','CN-22':'吉林省','CN-23':'黑龙江省','CN-31':'上海市','CN-32':'江苏省',
+      'CN-33':'浙江省','CN-34':'安徽省','CN-35':'福建省','CN-36':'江西省','CN-37':'山东省',
+      'CN-41':'河南省','CN-42':'湖北省','CN-43':'湖南省','CN-44':'广东省','CN-45':'广西壮族自治区',
+      'CN-46':'海南省','CN-50':'重庆市','CN-51':'四川省','CN-52':'贵州省','CN-53':'云南省',
+      'CN-54':'西藏自治区','CN-61':'陕西省','CN-62':'甘肃省','CN-63':'青海省','CN-64':'宁夏回族自治区',
+      'CN-65':'新疆维吾尔自治区','CN-71':'台湾省','CN-91':'香港特别行政区','CN-92':'澳门特别行政区'
+    };
+    if (codeMap[code]) return codeMap[code];
+    const raw = String(data.principalSubdivision || '');
+    return PROVINCES.find(p => raw.includes(p) || raw.includes(SHORT[p])) || null;
+  }
+
+  showLocationFailure() {
+    this.showPopup(
+      '无法获取所在省份',
+      '请开启手机定位和本网站的位置权限，然后重试。',
+      [{ label: '开启定位', run: () => this.openLocationSettings() },
+       { label: '取消', run: () => this.closePopup(), secondary: true }]
+    );
+  }
+
+  openLocationSettings() {
+    // Android browsers may honor the settings intent; otherwise fall back to browser site settings.
+    this.closePopup();
+    const siteSettings = 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(location.origin);
+    const androidSettings = 'intent://settings/location#Intent;scheme=android-app;package=com.android.settings;end';
+    const link = document.createElement('a');
+    link.href = androidSettings;
+    link.click();
+    this.time.delayedCall(700, () => {
+      if (!document.hidden) window.open(siteSettings, '_blank');
+    });
+  }
+
+  contributeAllFruits() {
+    if (!this.locatedProvince || !this.fruitInventory.length) {
+      this.closePopup();
+      return;
+    }
+    const province = this.locatedProvince;
+    this.provinceFruits[province] = [
+      ...(this.provinceFruits[province] || []),
+      ...this.fruitInventory
+    ];
+    this.fruitInventory = [];
+    localStorage.setItem(STORAGE.fruits, JSON.stringify(this.provinceFruits));
+    localStorage.setItem(STORAGE.inventory, JSON.stringify(this.fruitInventory));
+    this.locatedProvince = null;
+    this.closePopup();
+    this.layout();
+  }
+
+  showPopup(title, message, actions) {
+    this.closePopup();
+    const w = this.scale.width, h = this.scale.height;
+    const panelW = Math.min(w - 36, 340), panelH = actions.length ? 206 : 150;
+    const x = (w - panelW) / 2, y = (h - panelH) / 2;
+    this.popupG.clear();
+    this.popupG.fillStyle(0x101827, 0.55);
+    this.popupG.fillRect(0, 0, w, h);
+    this.popupG.fillStyle(0xFFFFFF, 1);
+    this.popupG.fillRoundedRect(x, y, panelW, panelH, 18);
+    this.popupG.lineStyle(2, 0xE8BD70, 1);
+    this.popupG.strokeRoundedRect(x, y, panelW, panelH, 18);
+    const heading = this.add.text(w / 2, y + 34, title, {
+      fontFamily: 'Arial, sans-serif', fontSize: '19px', fontStyle: 'bold', color: '#26364A'
+    }).setOrigin(0.5).setDepth(102);
+    const body = this.add.text(w / 2, y + 86, message, {
+      fontFamily: 'Arial, sans-serif', fontSize: '14px', color: '#536174',
+      align: 'center', wordWrap: { width: panelW - 40 }, lineSpacing: 7
+    }).setOrigin(0.5).setDepth(102);
+    this.popupTexts = [heading, body];
+    const buttonY = y + panelH - 43;
+    const buttonW = actions.length === 2 ? (panelW - 54) / 2 : panelW - 48;
+    const buttonGap = 12;
+    const totalW = actions.length * buttonW + Math.max(0, actions.length - 1) * buttonGap;
+    const startX = w / 2 - totalW / 2;
+    this.popup = { actions: [] };
+    actions.forEach((action, index) => {
+      const bx = startX + index * (buttonW + buttonGap);
+      this.popupG.fillStyle(action.secondary ? 0xEEF1F5 : 0x3289E8, 1);
+      this.popupG.fillRoundedRect(bx, buttonY - 17, buttonW, 36, 10);
+      const label = this.add.text(bx + buttonW / 2, buttonY + 1, action.label, {
+        fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: 'bold',
+        color: action.secondary ? '#536174' : '#FFFFFF'
+      }).setOrigin(0.5).setDepth(102);
+      this.popupTexts.push(label);
+      this.popup.actions.push({ x: bx, y: buttonY - 19, w: buttonW, h: 40, run: action.run });
+    });
+    this.popupG.setDepth(100);
+  }
+
+  closePopup() {
+    if (!this.popupG) return;
+    this.popupG.clear();
+    (this.popupTexts || []).forEach(t => t.destroy());
+    this.popupTexts = [];
+    this.popup = null;
   }
 
   contribute() {
