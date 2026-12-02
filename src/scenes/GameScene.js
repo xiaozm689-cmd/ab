@@ -994,6 +994,7 @@ export class GameScene extends Phaser.Scene {
     const unlockedNextGate = this.level.sequentialGates && this.level.gates.length > 0;
     if (unlockedNextGate) this.gateStage = (this.gateStage + 1) % this.level.gates.length;
     if (this.pieces.length === 0) {
+      this.grantBanquetFruit();
       this.completed = true;
       this.isPaused = true;
       this.message.setText('关卡完成！');
