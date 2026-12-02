@@ -60,6 +60,9 @@ export class GameScene extends Phaser.Scene {
     this.powerUpsG = this.add.graphics().setDepth(40);
     this.freezeFxG = this.add.graphics().setDepth(36);
     this.freezeSnow = [];
+    this.bombFxG = this.add.graphics().setDepth(36);
+    this.bombFxParticles = [];
+    this.bombFxRemainingMs = 0;
     this.pausePanelG = this.add.graphics().setDepth(50);
     this.pauseIconsG = this.add.graphics().setDepth(52);
     this.pauseTitle = this.add.text(0, 0, '', {
@@ -92,6 +95,11 @@ export class GameScene extends Phaser.Scene {
         this.drawFreezeAtmosphere(delta);
         if (this.freezeRemainingMs <= 0) this.stopFreezeAtmosphere();
       } else {
+        if (this.bombFxRemainingMs > 0) {
+          this.bombFxRemainingMs = Math.max(0, this.bombFxRemainingMs - elapsed);
+          this.drawBombAtmosphere(elapsed);
+          if (this.bombFxRemainingMs <= 0) this.stopBombAtmosphere();
+        }
         this.countdownAccumulator += elapsed;
         while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
           this.countdownAccumulator -= 1000;
@@ -141,6 +149,8 @@ export class GameScene extends Phaser.Scene {
     this.timeRemaining = this.timeLimit;
     this.countdownAccumulator = 0;
     this.freezeRemainingMs = 0;
+    this.stopFreezeAtmosphere();
+    this.stopBombAtmosphere();
     this.rocketTargeting = false;
     this.isPaused = false;
     this.timeExpired = false;
@@ -232,55 +242,132 @@ export class GameScene extends Phaser.Scene {
 
   startFreezeAtmosphere() {
     if (!this.freezeFxG || !this.boardW) return;
-    this.freezeSnow = Array.from({ length: 28 }, () => ({
-      side: Phaser.Math.Between(0, 3),
-      t: Math.random(),
-      speed: Phaser.Math.FloatBetween(0.10, 0.24),
-      size: Phaser.Math.FloatBetween(1.2, 2.8),
-      sway: Phaser.Math.FloatBetween(0, Math.PI * 2)
-    }));
+    this.freezeSnow = Array.from({ length: 150 }, () => ({
+      x: Phaser.Math.FloatBetween(0, this.scale.width),
+      y: Phaser.Math.FloatBetween(0, this.scale.height),
+      speed: Phaser.Math.FloatBetween(24, 78),
+      drift: Phaser.Math.FloatBetween(-22, 22),
+      size: Phaser.Math.FloatBetween(1.2, 3.6),
+      phase: Phaser.Math.FloatBetween(0, Math.PI * 2)
+    })).filter(p => !this.isInsideBoard(p.x, p.y));
     this.drawFreezeAtmosphere(0);
+  }
+
+  isInsideBoard(x, y, padding = 3) {
+    return x >= this.boardX - padding && x <= this.boardX + this.boardW + padding &&
+      y >= this.boardY - padding && y <= this.boardY + this.boardH + padding;
   }
 
   drawFreezeAtmosphere(delta = 0) {
     if (!this.freezeFxG || this.freezeRemainingMs <= 0 || !this.boardW) return;
-    const g = this.freezeFxG;
-    const left = this.boardX - 15, top = this.boardY - 15;
-    const right = this.boardX + this.boardW + 15, bottom = this.boardY + this.boardH + 15;
-    const width = right - left, height = bottom - top;
+    const g = this.freezeFxG, w = this.scale.width, h = this.scale.height;
+    const left = this.boardX - 9, top = this.boardY - 9;
+    const right = this.boardX + this.boardW + 9, bottom = this.boardY + this.boardH + 9;
     g.clear();
-    // A soft icy frame stays outside the playfield, leaving pieces unobstructed.
-    g.lineStyle(10, 0x8EDFFF, 0.12);
-    g.strokeRoundedRect(left, top, width, height, 15);
-    g.lineStyle(3, 0xBCEEFF, 0.72);
-    g.strokeRoundedRect(left, top, width, height, 13);
-    g.lineStyle(2, 0xFFFFFF, 0.8);
-    for (const corner of [[left + 5, top + 5], [right - 5, top + 5], [left + 5, bottom - 5], [right - 5, bottom - 5]]) {
-      const [x, y] = corner;
-      g.lineBetween(x - 7, y, x + 7, y);
-      g.lineBetween(x, y - 7, x, y + 7);
-      g.lineBetween(x - 5, y - 5, x + 5, y + 5);
-      g.lineBetween(x - 5, y + 5, x + 5, y - 5);
+    // Cover every area surrounding the board with a translucent icy veil.
+    g.fillStyle(0x9DEBFF, 0.18);
+    g.fillRect(0, 0, w, Math.max(0, top));
+    g.fillRect(0, bottom, w, Math.max(0, h - bottom));
+    g.fillRect(0, top, Math.max(0, left), Math.max(0, bottom - top));
+    g.fillRect(right, top, Math.max(0, w - right), Math.max(0, bottom - top));
+    // Frosted bands and snow banks make the whole outer field read as frozen.
+    g.fillStyle(0xDDF8FF, 0.18);
+    g.fillRect(0, 0, w, 18); g.fillRect(0, h - 24, w, 24);
+    g.fillRect(0, 0, 18, h); g.fillRect(w - 18, 0, 18, h);
+    g.lineStyle(2, 0xD9F7FF, 0.72);
+    g.strokeRoundedRect(left, top, right - left, bottom - top, 13);
+    // Ice crystals distributed around all four outside zones.
+    for (let i = 0; i < 34; i++) {
+      const edge = i % 4;
+      const t = (i * 0.61803398875) % 1;
+      const x = edge === 2 ? left * t : edge === 3 ? right + (w - right) * t : t * w;
+      const y = edge === 0 ? top * t : edge === 1 ? bottom + (h - bottom) * t : top + t * (bottom - top);
+      if (this.isInsideBoard(x, y, 10)) continue;
+      const r = 3 + (i % 4) * 1.2;
+      g.lineStyle(1.2, 0xF2FDFF, 0.62);
+      g.lineBetween(x - r, y, x + r, y);
+      g.lineBetween(x, y - r, x, y + r);
+      g.lineBetween(x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7);
+      g.lineBetween(x - r * 0.7, y + r * 0.7, x + r * 0.7, y - r * 0.7);
     }
     const dt = Math.max(0, delta) / 1000;
     for (const flake of this.freezeSnow) {
-      flake.t = (flake.t + flake.speed * dt) % 1;
-      const drift = Math.sin(this.time.now / 430 + flake.sway) * 4;
-      let x, y;
-      if (flake.side === 0) { x = left + flake.t * width; y = top - 4 + drift; }
-      else if (flake.side === 1) { x = right + drift; y = top + flake.t * height; }
-      else if (flake.side === 2) { x = right - flake.t * width; y = bottom + drift; }
-      else { x = left + drift; y = bottom - flake.t * height; }
-      g.fillStyle(0xEAFBFF, 0.88);
-      g.fillCircle(x, y, flake.size);
-      g.fillStyle(0x8EDFFF, 0.55);
-      g.fillCircle(x + flake.size * 1.4, y - flake.size, flake.size * 0.55);
+      flake.y += flake.speed * dt;
+      flake.x += (flake.drift + Math.sin(this.time.now / 360 + flake.phase) * 18) * dt;
+      if (flake.y > h + 8) { flake.y = -8; flake.x = Phaser.Math.Between(0, w); }
+      if (flake.x < -8) flake.x = w + 8;
+      if (flake.x > w + 8) flake.x = -8;
+      if (this.isInsideBoard(flake.x, flake.y, 7)) continue;
+      g.fillStyle(0xF4FDFF, 0.88);
+      g.fillCircle(flake.x, flake.y, flake.size);
+      g.fillStyle(0x79DFFF, 0.5);
+      g.fillCircle(flake.x + flake.size * 1.4, flake.y - flake.size, flake.size * 0.48);
     }
   }
 
   stopFreezeAtmosphere() {
     if (this.freezeFxG) this.freezeFxG.clear();
     this.freezeSnow = [];
+  }
+
+  startBombAtmosphere() {
+    if (!this.bombFxG) return;
+    this.bombFxRemainingMs = 2200;
+    this.bombFxParticles = Array.from({ length: 90 }, () => ({
+      x: Phaser.Math.FloatBetween(0, this.scale.width),
+      y: Phaser.Math.FloatBetween(0, this.scale.height),
+      vx: Phaser.Math.FloatBetween(-70, 70),
+      vy: Phaser.Math.FloatBetween(-95, 45),
+      life: Phaser.Math.FloatBetween(0.35, 1),
+      size: Phaser.Math.FloatBetween(1.5, 5),
+      ember: Math.random() > 0.48
+    })).filter(p => !this.isInsideBoard(p.x, p.y, 12));
+    this.drawBombAtmosphere(0);
+  }
+
+  drawBombAtmosphere(delta = 0) {
+    if (!this.bombFxG || this.bombFxRemainingMs <= 0) return;
+    const g = this.bombFxG, w = this.scale.width, h = this.scale.height;
+    const left = this.boardX - 10, top = this.boardY - 10;
+    const right = this.boardX + this.boardW + 10, bottom = this.boardY + this.boardH + 10;
+    const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 75);
+    g.clear();
+    // A smoky, orange-red blast surrounds the complete playfield, never covering tiles.
+    g.fillStyle(0x542B25, 0.12 + pulse * 0.07);
+    g.fillRect(0, 0, w, Math.max(0, top));
+    g.fillRect(0, bottom, w, Math.max(0, h - bottom));
+    g.fillRect(0, top, Math.max(0, left), Math.max(0, bottom - top));
+    g.fillRect(right, top, Math.max(0, w - right), Math.max(0, bottom - top));
+    g.lineStyle(5 + pulse * 3, 0xFF7138, 0.2 + pulse * 0.16);
+    g.strokeRoundedRect(left, top, right - left, bottom - top, 13);
+    g.lineStyle(2, 0xFFC36A, 0.62);
+    g.strokeRoundedRect(left - 4, top - 4, right - left + 8, bottom - top + 8, 16);
+    const dt = Math.max(0, delta) / 1000;
+    for (const p of this.bombFxParticles) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.55;
+      if (p.life <= 0 || p.x < -10 || p.x > w + 10 || p.y < -10 || p.y > h + 10 || this.isInsideBoard(p.x, p.y, 12)) {
+        const side = Phaser.Math.Between(0, 3);
+        if (side === 0) { p.x = Phaser.Math.Between(0, w); p.y = Phaser.Math.Between(0, Math.max(1, top)); }
+        else if (side === 1) { p.x = Phaser.Math.Between(0, w); p.y = bottom + Math.random() * Math.max(1, h - bottom); }
+        else if (side === 2) { p.x = Math.random() * Math.max(1, left); p.y = Phaser.Math.Between(top, bottom); }
+        else { p.x = right + Math.random() * Math.max(1, w - right); p.y = Phaser.Math.Between(top, bottom); }
+        p.vx = Phaser.Math.FloatBetween(-70, 70); p.vy = Phaser.Math.FloatBetween(-100, 35);
+        p.life = Phaser.Math.FloatBetween(0.45, 1); p.size = Phaser.Math.FloatBetween(1.5, 5);
+      }
+      const alpha = Phaser.Math.Clamp(p.life, 0, 1) * (p.ember ? 0.9 : 0.34);
+      g.fillStyle(p.ember ? 0xFF9A42 : 0x5C5552, alpha);
+      g.fillCircle(p.x, p.y, p.size * (p.ember ? 0.75 : 1.7));
+      if (p.ember) {
+        g.fillStyle(0xFFE0A0, alpha * 0.8);
+        g.fillCircle(p.x, p.y, Math.max(1, p.size * 0.28));
+      }
+    }
+  }
+
+  stopBombAtmosphere() {
+    if (this.bombFxG) this.bombFxG.clear();
+    this.bombFxParticles = [];
+    this.bombFxRemainingMs = 0;
   }
 
   grantPowerUp(type) {
@@ -324,6 +411,7 @@ export class GameScene extends Phaser.Scene {
     const x = this.boardX + (piece.x + w / 2) * this.cell;
     const y = this.boardY + (piece.y + h / 2) * this.cell;
     const color = Phaser.Display.Color.HexStringToColor(piece.color).color;
+    this.startBombAtmosphere();
     this.pieces = this.pieces.filter(p => p !== piece);
     this.rocketTargeting = false;
     this.moves++;
