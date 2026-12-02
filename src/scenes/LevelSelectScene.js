@@ -49,6 +49,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.bg = this.add.graphics();
     this.startIconG = this.add.graphics().setDepth(20);
+    this.rewardFruitText = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '28px' }).setOrigin(0.5).setDepth(30);
     this.startGameHit = null;
     this.headerG = this.add.graphics().setDepth(10);
     this.listG = this.add.graphics().setDepth(2);
@@ -139,7 +140,10 @@ export class LevelSelectScene extends Phaser.Scene {
     this.clearTableLabels();
     this.drawTables(w);
     this.startIconG.clear();
+    let latestFruit = null;
+    try { latestFruit = JSON.parse(localStorage.getItem('colorblock_latest_reward_fruit') || 'null'); } catch { latestFruit = null; }
     const sx = w - 34, sy = 34;
+    this.rewardFruitText?.setText(latestFruit?.emoji || '').setPosition(w - 88, 34).setVisible(!!latestFruit?.emoji);
     this.startIconG.fillStyle(0xFFFFFF, 0.96);
     this.startIconG.fillCircle(sx, sy, 23);
     this.startIconG.lineStyle(2, 0xD9B56D, 1);
