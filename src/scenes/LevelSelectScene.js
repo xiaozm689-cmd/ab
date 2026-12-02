@@ -105,7 +105,11 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.on('pointerup', this.onPointerUp, this);
     this.input.on('wheel', this.onWheel, this);
     this.scale.on('resize', this.layout, this);
+    this.cloudProvinceFruits = null;
+    this.cloudProvinceTotals = null;
+    this.cloudDataLoaded = false;
     this.layout();
+    this.loadCloudFruitData();
     // Location is requested only when the player chooses to contribute fruit.
     if (this.homeProvince) this.locatedProvince = this.homeProvince;
   }
@@ -140,8 +144,49 @@ export class LevelSelectScene extends Phaser.Scene {
 
   getRankedProvinces() {
     return PROVINCES.map((name, index) => ({
-      name, index, heat: Math.max(0, Number(this.provinceHeat[name] || 0))
+      name, index,
+      heat: Math.max(0, Number(
+        this.cloudProvinceTotals
+          ? (this.cloudProvinceTotals[name] || 0)
+          : (this.provinceHeat[name] || 0)
+      ))
     })).sort((a, b) => b.heat - a.heat || a.index - b.index);
+  }
+
+  async loadCloudFruitData() {
+    const base = 'https://hezhitlssspovurwwnia.supabase.co';
+    const headers = {
+      apikey: 'sb_publishable_zGA8ZCyT-rtTp7JeeLzirQ_AXInqvcL',
+      Authorization: 'Bearer sb_publishable_zGA8ZCyT-rtTp7JeeLzirQ_AXInqvcL'
+    };
+    try {
+      const [totalsResponse, rankResponse] = await Promise.all([
+        fetch(base + '/rest/v1/province_fruit_totals?select=province,fruit_name,fruit_emoji,quantity', { headers }),
+        fetch(base + '/rest/v1/province_leaderboard?select=province,total_fruits,ranking&order=ranking.asc', { headers })
+      ]);
+      if (!totalsResponse.ok) throw new Error('读取水果数据失败：' + totalsResponse.status);
+      if (!rankResponse.ok) throw new Error('读取排行榜失败：' + rankResponse.status);
+      const totals = await totalsResponse.json();
+      const ranks = await rankResponse.json();
+      this.cloudProvinceFruits = {};
+      this.cloudProvinceTotals = {};
+      totals.forEach(row => {
+        if (!this.cloudProvinceFruits[row.province]) this.cloudProvinceFruits[row.province] = [];
+        this.cloudProvinceFruits[row.province].push({
+          name: row.fruit_name,
+          emoji: row.fruit_emoji,
+          quantity: Number(row.quantity) || 0
+        });
+      });
+      ranks.forEach(row => {
+        this.cloudProvinceTotals[row.province] = Number(row.total_fruits) || 0;
+      });
+      this.cloudDataLoaded = true;
+      this.clearTableLabels();
+      this.drawTables(this.scale.width);
+    } catch (error) {
+      console.warn('云端排行榜读取失败，暂时显示本地数据：', error);
+    }
   }
 
   layout() {
@@ -249,10 +294,15 @@ export class LevelSelectScene extends Phaser.Scene {
       }
 
       const rankColor = i === 0 ? '#FFE9A8' : i === 1 ? '#E6EDF5' : i === 2 ? '#F3D0A7' : '#FFF8EC';
-      const fruitList = (this.provinceFruits[item.name] || []).slice(-6);
-      const fruitLines = fruitList.length > 3
-        ? fruitList.slice(0, 3).map(f => f.emoji).join(' ') + '\\n' + fruitList.slice(3).map(f => f.emoji).join(' ')
-        : fruitList.map(f => f.emoji).join(' ');
+      const fruitList = this.cloudDataLoaded
+        ? (this.cloudProvinceFruits[item.name] || [])
+        : (this.provinceFruits[item.name] || []).reduce((list, f) => {
+            const found = list.find(entry => entry.emoji === (f.emoji || '🍎'));
+            if (found) found.quantity += 1;
+            else list.push({ emoji: f.emoji || '🍎', quantity: 1 });
+            return list;
+          }, []);
+      const fruitLines = fruitList.map(f => (f.emoji || '🍎') + '×' + (f.quantity || 1)).join('  ');
       const fruit = this.add.text(cx, cy, fruitLines, {
         fontFamily: 'Arial, sans-serif', fontSize: Math.max(18, Math.min(28, d * 0.17)) + 'px',
         align: 'center', color: '#FFFFFF', lineSpacing: 4
@@ -266,7 +316,7 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily: 'Arial, sans-serif', fontSize: '22px', fontStyle: 'bold',
         color: '#26364A'
       }).setOrigin(0.5, 0.5).setDepth(5);
-      const heat = this.add.text(infoX, cy + d * 0.29, item.heat.toLocaleString('zh-CN') + ' 热度', {
+      const heat = this.add.text(infoX, cy + d * 0.29, item.heat.toLocaleString('zh-CN') + (this.cloudDataLoaded ? ' 个水果' : ' 热度'), {
         fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold',
         color: '#77879A'
       }).setOrigin(0.5, 0.5).setDepth(5);
@@ -449,22 +499,70 @@ export class LevelSelectScene extends Phaser.Scene {
     );
   }
 
-  contributeAllFruits() {
+  async contributeAllFruits() {
     if (!this.locatedProvince || !this.fruitInventory.length) {
       this.closePopup();
       return;
     }
     const province = this.locatedProvince;
-    this.provinceFruits[province] = [
-      ...(this.provinceFruits[province] || []),
-      ...this.fruitInventory
-    ];
-    this.fruitInventory = [];
-    localStorage.setItem(STORAGE.fruits, JSON.stringify(this.provinceFruits));
-    localStorage.setItem(STORAGE.inventory, JSON.stringify(this.fruitInventory));
-    this.locatedProvince = null;
-    this.closePopup();
-    this.layout();
+    const pendingKey = 'colorblock_pending_fruit_contribution';
+    let pending;
+    try {
+      pending = JSON.parse(localStorage.getItem(pendingKey) || 'null');
+    } catch { pending = null; }
+    if (!pending || pending.province !== province) {
+      pending = {
+        eventId: window.crypto?.randomUUID
+          ? window.crypto.randomUUID()
+          : 'event-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
+        province,
+        fruits: this.fruitInventory.map(f => ({ name: f.name, emoji: f.emoji || '🍎' }))
+      };
+      localStorage.setItem(pendingKey, JSON.stringify(pending));
+    }
+    this.showPopup('正在贡献水果', '正在把水果放到省份桌子上，请稍候…', []);
+    try {
+      const response = await fetch(
+        'https://hezhitlssspovurwwnia.supabase.co/rest/v1/rpc/contribute_fruits',
+        {
+          method: 'POST',
+          headers: {
+            apikey: 'sb_publishable_zGA8ZCyT-rtTp7JeeLzirQ_AXInqvcL',
+            Authorization: 'Bearer sb_publishable_zGA8ZCyT-rtTp7JeeLzirQ_AXInqvcL',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            p_event_id: pending.eventId,
+            p_player_id: this.playerId,
+            p_province: pending.province,
+            p_fruits: pending.fruits
+          })
+        }
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || result.details || ('服务器错误 ' + response.status));
+      this.provinceFruits[province] = [
+        ...(this.provinceFruits[province] || []),
+        ...this.fruitInventory
+      ];
+      this.fruitInventory = [];
+      localStorage.setItem(STORAGE.fruits, JSON.stringify(this.provinceFruits));
+      localStorage.setItem(STORAGE.inventory, JSON.stringify(this.fruitInventory));
+      localStorage.removeItem(pendingKey);
+      this.locatedProvince = null;
+      this.closePopup();
+      await this.loadCloudFruitData();
+      this.layout();
+      this.showPopup('贡献成功', '水果已经放到' + province + '的桌子上！', [
+        { label: '好的', run: () => this.closePopup() }
+      ]);
+    } catch (error) {
+      console.error('水果贡献失败：', error);
+      this.showPopup('贡献失败', '水果还在你的背包里，没有丢失。请检查网络后重试。', [
+        { label: '重试', run: () => this.contributeAllFruits() },
+        { label: '稍后再试', run: () => this.closePopup(), secondary: true }
+      ]);
+    }
   }
 
   showPopup(title, message, actions) {
