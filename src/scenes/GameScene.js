@@ -446,56 +446,71 @@ export class GameScene extends Phaser.Scene {
     const piece = this.selected;
     const start = this.dragStart;
 
-    // Exit handling happens during dragging. On release, snap from the
-    // actual endpoint reached by the drag path, never replay the route
-    // from the original pointer-down position.
+    // Exit handling happens during dragging. On release, choose the nearest
+    // legal grid-aligned position around the actual drag endpoint. Never
+    // leave a piece at a fractional cell coordinate.
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
     const { w, h } = this.pieceSize(piece);
-    const targetX = Phaser.Math.Clamp(Math.round(freeX), 0, this.level.cols - w);
-    const targetY = Phaser.Math.Clamp(Math.round(freeY), 0, this.level.rows - h);
     const blockers = this.pieces.filter(other => other !== piece)
       .concat(this.level.obstacles || []);
 
-    // Each axis independently checks only its short snap from the actual
-    // drag endpoint. The other coordinate stays at that endpoint while
-    // checking, so a previous turn in the drag path is preserved.
-    const canSnapAxis = (axis, target) => {
-      const from = axis === 'x' ? freeX : freeY;
-      const delta = target - from;
-      const distance = Math.abs(delta);
-      const count = Math.max(1, Math.ceil(distance / 0.025));
-      const step = delta / count;
-      for (let i = 1; i <= count; i++) {
-        const testX = axis === 'x' ? freeX + step * i : freeX;
-        const testY = axis === 'y' ? freeY + step * i : freeY;
-        if (testX < 0 || testY < 0 ||
-            testX + w > this.level.cols || testY + h > this.level.rows) return false;
+    const clearAt = (x, y) => {
+      if (x < 0 || y < 0 || x + w > this.level.cols || y + h > this.level.rows) return false;
+      return blockers.every(other => {
+        const size = other.shape === 'square'
+          ? { w: other.size || 2, h: other.size || 2 }
+          : this.pieceSize(other);
+        return !(x < other.x + size.w && x + w > other.x &&
+          y < other.y + size.h && y + h > other.y);
+      });
+    };
 
-        for (const other of blockers) {
-          const size = other.shape === 'square'
-            ? { w: other.size || 2, h: other.size || 2 }
-            : this.pieceSize(other);
-          const overlapX = Math.min(testX + w, other.x + size.w) - Math.max(testX, other.x);
-          const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
-          if (overlapX > 0.001 && overlapY > 0.001) return false;
-        }
+    // Check the short local snap path in small increments, not the entire
+    // route from pointer-down. This preserves turns while preventing a
+    // snap from crossing a blocker.
+    const clearPath = (fromX, fromY, toX, toY) => {
+      const distance = Math.hypot(toX - fromX, toY - fromY);
+      const count = Math.max(1, Math.ceil(distance / 0.025));
+      for (let i = 1; i <= count; i++) {
+        const t = i / count;
+        if (!clearAt(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t)) return false;
       }
       return true;
     };
 
-    const canX = Math.abs(targetX - freeX) < 0.001 || canSnapAxis('x', targetX);
-    const canY = Math.abs(targetY - freeY) < 0.001 || canSnapAxis('y', targetY);
+    const xs = [...new Set([
+      Phaser.Math.Clamp(Math.floor(freeX), 0, this.level.cols - w),
+      Phaser.Math.Clamp(Math.ceil(freeX), 0, this.level.cols - w)
+    ])];
+    const ys = [...new Set([
+      Phaser.Math.Clamp(Math.floor(freeY), 0, this.level.rows - h),
+      Phaser.Math.Clamp(Math.ceil(freeY), 0, this.level.rows - h)
+    ])];
 
-    // If a local snap is blocked, keep that axis exactly where the drag
-    // actually stopped instead of rewinding it to the turn point or origin.
-    piece.x = canX ? targetX : freeX;
-    piece.y = canY ? targetY : freeY;
-    piece.visualTargetX = piece.x;
-    piece.visualTargetY = piece.y;
+    const candidates = [];
+    for (const x of xs) for (const y of ys) {
+      if (!clearAt(x, y)) continue;
+      const direct = clearPath(freeX, freeY, x, y);
+      const xThenY = clearPath(freeX, freeY, x, freeY) && clearPath(x, freeY, x, y);
+      const yThenX = clearPath(freeX, freeY, freeX, y) && clearPath(freeX, y, x, y);
+      if (direct || xThenY || yThenX) {
+        candidates.push({ x, y, distance: (x - freeX) ** 2 + (y - freeY) ** 2 });
+      }
+    }
 
-    if (!canX) this.bumpPiece(piece, Math.sign(targetX - freeX), 0);
-    if (!canY) this.bumpPiece(piece, 0, Math.sign(targetY - freeY));
+    candidates.sort((a, b) => a.distance - b.distance);
+    // The drag began on a legal grid cell, so this is a safe last resort
+    // if the local endpoint has no adjacent legal snap cell.
+    const chosen = candidates[0] || { x: start.px, y: start.py };
+    piece.x = chosen.x;
+    piece.y = chosen.y;
+    piece.visualTargetX = chosen.x;
+    piece.visualTargetY = chosen.y;
+
+    if (Math.abs(piece.x - freeX) > 0.001 || Math.abs(piece.y - freeY) > 0.001) {
+      this.bumpPiece(piece, Math.sign(piece.x - freeX), Math.sign(piece.y - freeY));
+    }
 
     this.selected = null;
     this.dragStart = null;
