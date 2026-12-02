@@ -247,53 +247,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  drawGates() {
-    const g = this.g;
-    const gates = this.level.gates;
-    for (let gateIndex = 0; gateIndex < gates.length; gateIndex++) {
-      const gate = gates[gateIndex];
-      const isActive = !this.level.sequentialGates || gateIndex === this.gateStage;
-      // Locked gates remain visible as neutral grey outlines, without revealing their color.
-      const color = isActive
-        ? Phaser.Display.Color.HexStringToColor(gate.color).color
-        : 0xAEB8C6;
-      const glowAlpha = isActive ? 0.16 : 0;
-      const bodyAlpha = isActive ? 1 : 0.32;
-      const lineAlpha = isActive ? 0.95 : 0.45;
-      const span = 2 * this.cell; // Render every gate at the fixed two-cell length.
-
-      if (gate.side === 'left' || gate.side === 'right') {
-        const x = gate.side === 'left' ? this.boardX - 4 : this.boardX + this.boardW - 4;
-        const y = this.boardY + gate.lane * this.cell + this.cell * 0.08;
-        if (isActive) {
-          g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x - 6, y, 12, span - this.cell * 0.16, 6);
-        }
-        g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x - 3, y + 4, 6, span - this.cell * 0.16 - 8, 3);
-        g.lineStyle(2, color, lineAlpha);
-        const midY = y + span / 2 - this.cell * 0.08;
-        g.lineBetween(gate.side === 'left' ? x - 11 : x + 5, midY,
-          gate.side === 'left' ? x - 5 : x + 11, midY);
-      } else {
-        const x = this.boardX + gate.lane * this.cell + this.cell * 0.08;
-        const y = gate.side === 'top' ? this.boardY - 4 : this.boardY + this.boardH - 4;
-        if (isActive) {
-          g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x, y - 6, span - this.cell * 0.16, 12, 6);
-        }
-        g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x + 4, y - 3, span - this.cell * 0.16 - 8, 6, 3);
-        g.lineStyle(2, color, lineAlpha);
-        const midX = x + span / 2 - this.cell * 0.08;
-        g.lineBetween(midX, y - 11, midX, y - 5);
-      }
-    }
-  }
-
-
-
-
 
    returnToLevelSelect() {
     // Explicitly stop the gameplay scene before returning. This guarantees a
