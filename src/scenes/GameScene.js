@@ -305,7 +305,6 @@ export class GameScene extends Phaser.Scene {
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
     if (!piece) return;
     this.selected = piece;
-    this.pendingExitSide = null;
     this.dragStart = { px: piece.x, py: piece.y };
     // Track the latest pointer position so a single drag can change direction.
     this.dragPointer = { x: pointer.x, y: pointer.y };
@@ -394,8 +393,7 @@ export class GameScene extends Phaser.Scene {
     this.dragPointer = null;
     this.dragAxis = null;
     this.settlePiece(piece);
-    const releasedAtExit = this.isAtExit(piece);
-    if (releasedAtExit) {
+    if (this.isAtExit(piece)) {
       const { w, h } = this.pieceSize(piece);
       const side = piece.x + w <= 0 ? 'left'
         : piece.x >= this.level.cols ? 'right'
@@ -515,13 +513,6 @@ export class GameScene extends Phaser.Scene {
     if (!p) return false;
     let movedAny = false;
     const others = this.pieces.filter(other => other !== p);
-    if (this.pendingExitSide) {
-      const { w: currentW, h: currentH } = this.pieceSize(p);
-      const isBackInside = targetX >= 0 && targetY >= 0 &&
-        targetX + currentW <= this.level.cols && targetY + currentH <= this.level.rows;
-      if (isBackInside) this.pendingExitSide = null;
-      else return false;
-    }
     let dx = targetX - p.x, dy = targetY - p.y;
     if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
     else dx = 0;
@@ -568,10 +559,8 @@ export class GameScene extends Phaser.Scene {
       // The moment the block starts entering its matching gate, pull it in.
       // It does not need to travel all the way beyond the board.
       if (side) {
-        // Entering a matching gate is only a pending exit while the finger is down.
-        // Actual removal and feedback happen in onUp after the player releases.
-        this.pendingExitSide = side;
-        break;
+        this.consumePieceAtGate(p, side);
+        return true;
       }
     }
     return movedAny;
