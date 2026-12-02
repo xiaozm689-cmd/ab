@@ -566,8 +566,8 @@ export class GameScene extends Phaser.Scene {
     if (this.timeExpired || this.completed) {
       const finalReward = this.completed && this.levelIndex === 1;
       const reachedLevel = this.levelIndex + 1;
-      const remainingLevels = Math.max(0, LEVELS.length - reachedLevel);
-      const progressLine = '第' + reachedLevel + '关，还差' + remainingLevels + '关就通关';
+      const remainingLevels = Math.max(0, LEVELS.length - this.levelIndex);
+      const progressLine = '第' + reachedLevel + '关，本关卡还差' + remainingLevels + '关就通关';
       const line = this.timeExpired
         ? '已经打到' + progressLine
         : '恭喜打到' + progressLine;
