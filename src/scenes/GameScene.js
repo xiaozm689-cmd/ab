@@ -383,25 +383,41 @@ export class GameScene extends Phaser.Scene {
         break;
       }
 
-      // Keep the block within the board, with only a small permitted rim
-      // overhang. A blocked step stops the whole pointer vector, not one axis.
-      if (nx < -edgeBleed || ny < -edgeBleed ||
-          nx + w > this.level.cols + edgeBleed ||
-          ny + h > this.level.rows + edgeBleed) break;
+      // Test collision independently for each candidate position. When a
+      // diagonal step is blocked, keep the unblocked component following the
+      // pointer instead of freezing both axes (e.g. horizontal motion while
+      // the pointer is vertically offset from the block).
+      const canOccupy = (testX, testY) => {
+        if (testX < -edgeBleed || testY < -edgeBleed ||
+            testX + w > this.level.cols + edgeBleed ||
+            testY + h > this.level.rows + edgeBleed) return false;
+        return !blockers.some(other => {
+          const size = other.shape === 'square'
+            ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
+          const overlapX = Math.min(testX + w, other.x + size.w) - Math.max(testX, other.x);
+          const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
+          return overlapX > edgeBleed && overlapY > edgeBleed;
+        });
+      };
 
-      const blocked = blockers.some(other => {
-        const size = other.shape === 'square'
-          ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
-        // Allow a small, consistent penetration into any blocker
-        // (movable blocks as well as fixed obstacles) before stopping.
-        const edgeBleed = 0.18;
-        const overlapX = Math.min(nx + w, other.x + size.w) - Math.max(nx, other.x);
-        const overlapY = Math.min(ny + h, other.y + size.h) - Math.max(ny, other.y);
-        return overlapX > edgeBleed && overlapY > edgeBleed;
-      });
-      if (blocked) break;
-      x = nx;
-      y = ny;
+      if (canOccupy(nx, ny)) {
+        x = nx;
+        y = ny;
+      } else {
+        // Resolve the free axis only. This is collision sliding, not corner
+        // forgiveness: no extra turn or snap is introduced during dragging.
+        const xFirst = Math.abs(stepX) >= Math.abs(stepY);
+        const axes = xFirst ? ['x', 'y'] : ['y', 'x'];
+        for (const axis of axes) {
+          if (axis === 'x') {
+            const candidateX = x + stepX;
+            if (canOccupy(candidateX, y)) x = candidateX;
+          } else {
+            const candidateY = y + stepY;
+            if (canOccupy(x, candidateY)) y = candidateY;
+          }
+        }
+      }
     }
     return { x, y };
   }
