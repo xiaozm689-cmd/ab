@@ -57,6 +57,7 @@ export class GameScene extends Phaser.Scene {
       color: COLORS.levelText
     }).setOrigin(0, 0.5).setDepth(40);
     this.topIconsG = this.add.graphics().setDepth(40);
+    this.progressText = this.add.text(0, 0, '', { fontFamily: TYPE.family, fontSize: '11px', fontStyle: 'bold', color: '#536174' }).setOrigin(0.5).setDepth(40);
     this.powerUpsG = this.add.graphics().setDepth(40);
     this.freezeFxG = this.add.graphics().setDepth(36);
     this.freezeSnow = [];
@@ -534,6 +535,14 @@ export class GameScene extends Phaser.Scene {
     this.pauseIconHit = { x, y, r: 25 };
     // Small clock symbol sits beside the numeric countdown.
     drawIcon(g, 28, y, 12, 'clock', 0x536174, true);
+    const total = LEVELS.length;
+    const progress = Phaser.Math.Clamp((this.levelIndex + 1) / total, 0, 1);
+    const barX = 88, barY = y - 3, barW = Math.max(70, this.scale.width - 150);
+    g.fillStyle(0xDCE3EA, 1);
+    g.fillRoundedRect(barX, barY, barW, 6, 3);
+    g.fillStyle(0x36A878, 1);
+    g.fillRoundedRect(barX, barY, barW * progress, 6, 3);
+    this.progressText?.setText('第 ' + (this.levelIndex + 1) + ' / ' + total + ' 关').setPosition(barX + barW / 2, y + 13).setVisible(true);
   }
 
 
@@ -580,8 +589,7 @@ export class GameScene extends Phaser.Scene {
     // keeps the sound/music toggles and the return-to-levels action.
     const actions = this.timeExpired
       ? [
-          { type: 'back', action: 'back', x: centerX - 52, y: centerY + 35, active: true },
-          { type: 'ad', action: 'ad', x: centerX + 52, y: centerY + 35, active: true }
+          { type: 'restart', action: 'restart', x: centerX, y: centerY + 35, active: true }
         ]
       : this.completed
         ? [
@@ -629,7 +637,7 @@ export class GameScene extends Phaser.Scene {
       if (hit.action === 'back') {
         this.returnToLevelSelect();
       } else if (hit.action === 'restart') {
-        this.loadLevel(this.levelIndex);
+        this.loadLevel(this.timeExpired ? 0 : this.levelIndex);
       } else if (hit.action === 'next') {
         if (this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
         else this.returnToLevelSelect();
