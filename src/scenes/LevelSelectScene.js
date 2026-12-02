@@ -48,6 +48,8 @@ export class LevelSelectScene extends Phaser.Scene {
     }
 
     this.bg = this.add.graphics();
+    this.startIconG = this.add.graphics().setDepth(20);
+    this.startGameHit = null;
     this.headerG = this.add.graphics().setDepth(10);
     this.listG = this.add.graphics().setDepth(2);
     this.footerG = this.add.graphics().setDepth(10);
@@ -136,6 +138,15 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.clearTableLabels();
     this.drawTables(w);
+    this.startIconG.clear();
+    const sx = w - 34, sy = 34;
+    this.startIconG.fillStyle(0xFFFFFF, 0.96);
+    this.startIconG.fillCircle(sx, sy, 23);
+    this.startIconG.lineStyle(2, 0xD9B56D, 1);
+    this.startIconG.strokeCircle(sx, sy, 23);
+    this.startIconG.fillStyle(0x2F9B68, 1);
+    this.startIconG.fillTriangle(sx - 6, sy - 10, sx - 6, sy + 10, sx + 11, sy);
+    this.startGameHit = { x: sx, y: sy, r: 27 };
   }
 
   drawTables(w) {
@@ -172,7 +183,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const fruitLines = fruitList.length > 3
         ? fruitList.slice(0, 3).map(f => f.emoji).join(' ') + '\\n' + fruitList.slice(3).map(f => f.emoji).join(' ')
         : fruitList.map(f => f.emoji).join(' ');
-      const fruit = this.add.text(cx, cy, fruitLines || '🍎  🍊', {
+      const fruit = this.add.text(cx, cy, fruitLines, {
         fontFamily: 'Arial, sans-serif', fontSize: Math.max(18, Math.min(28, d * 0.17)) + 'px',
         align: 'center', color: '#FFFFFF', lineSpacing: 4
       }).setOrigin(0.5).setDepth(5);
@@ -226,7 +237,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.dragStartY = null;
     if (this.didDrag) return;
     const x = pointer.x, y = pointer.y, w = this.scale.width, h = this.scale.height;
-    if (y >= 111 && y <= 143 && x >= 30 && x <= w - 30) {
+    if (this.startGameHit && Math.hypot(x - this.startGameHit.x, y - this.startGameHit.y) <= this.startGameHit.r) {
       this.scene.start('GameScene', { levelIndex: 0 });
       return;
     }
