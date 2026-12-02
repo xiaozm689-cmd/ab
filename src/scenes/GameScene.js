@@ -68,6 +68,13 @@ export class GameScene extends Phaser.Scene {
       p.renderX = Math.abs(tx - nx) < 0.002 ? tx : nx;
       p.renderY = Math.abs(ty - ny) < 0.002 ? ty : ny;
     }
+    // Apply the forgiving half-cell snap and corner assist only after
+    // the finger has paused, never while it is actively moving.
+    if (this.selected && this.lastDragPointer && !this.pauseAssistDone &&
+        time - (this.lastDragMoveAt ?? time) >= 120) {
+      this.pauseAssistDone = true;
+      this.applyDrag({ ...this.lastDragPointer, isDown: true }, true);
+    }
     if (changed) this.draw();
   }
 
@@ -305,6 +312,10 @@ export class GameScene extends Phaser.Scene {
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
     if (!piece) return;
     this.selected = piece;
+    this.pendingExitSide = null;
+    this.pauseAssistDone = false;
+    this.lastDragMoveAt = this.time.now;
+    this.lastDragPointer = { x: pointer.x, y: pointer.y };
     this.dragStart = { px: piece.x, py: piece.y };
     // Track the latest pointer position so a single drag can change direction.
     this.dragPointer = { x: pointer.x, y: pointer.y };
@@ -314,13 +325,20 @@ export class GameScene extends Phaser.Scene {
 
   onMove(pointer) {
     if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer || !pointer.isDown) return;
+    this.lastDragMoveAt = this.time.now;
+    this.pauseAssistDone = false;
+    this.lastDragPointer = { x: pointer.x, y: pointer.y };
+    this.applyDrag(pointer, false);
+  }
+
+  applyDrag(pointer, paused) {
+    if (this.isConsuming || !this.selected || !this.dragStart || !this.dragPointer) return;
     const dx = pointer.x - this.dragPointer.x;
     const dy = pointer.y - this.dragPointer.y;
-    const dragStep = this.cell * 0.5;
+    // During active movement require a full cell. After a pause, allow half-cell snapping.
+    const dragStep = this.cell * (paused ? 0.5 : 1);
     const absX = Math.abs(dx), absY = Math.abs(dy);
-    if (Math.max(absX, absY) <= dragStep) {
-      // Even before a full grid step is reached, let the visual block
-      // softly follow the finger. The logical cell coordinates stay intact.
+    if (Math.max(absX, absY) < dragStep) {
       const p = this.selected;
       if (!this.dragAxis && Math.max(absX, absY) > 1) this.dragAxis = absX >= absY ? 'x' : 'y';
       if (this.dragAxis === 'x') {
@@ -334,8 +352,6 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Lock the dominant axis briefly to prevent diagonal jitter, but allow
-    // a natural turn as soon as the finger clearly changes direction.
     if (!this.dragAxis || Math.max(absX, absY) > this.cell * 0.85) {
       this.dragAxis = absX >= absY ? 'x' : 'y';
     }
@@ -352,9 +368,8 @@ export class GameScene extends Phaser.Scene {
     if (moved) {
       if (primary === 'x') this.dragPointer.x += cells * dragStep;
       else this.dragPointer.y += cells * dragStep;
-    } else if (Math.abs(secondaryDelta) >= this.cell * 0.3) {
-      // Corner forgiveness: if the main direction is blocked, accept a
-      // meaningful perpendicular swipe instead of making the player restart.
+    } else if (paused && Math.abs(secondaryDelta) >= this.cell * 0.3) {
+      // Corner forgiveness is reserved for a stationary finger.
       const sideCells = Math.trunc(secondaryDelta / dragStep);
       if (sideCells) {
         const sideMoved = primary === 'x'
@@ -388,18 +403,24 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
+    const pendingSide = this.pendingExitSide;
     this.selected = null;
     this.dragStart = null;
     this.dragPointer = null;
     this.dragAxis = null;
+    this.lastDragPointer = null;
+    this.pauseAssistDone = true;
+    this.pendingExitSide = null;
     this.settlePiece(piece);
-    if (this.isAtExit(piece)) {
-      const { w, h } = this.pieceSize(piece);
-      const side = piece.x + w <= 0 ? 'left'
-        : piece.x >= this.level.cols ? 'right'
-        : piece.y + h <= 0 ? 'top'
-        : piece.y >= this.level.rows ? 'bottom' : null;
-      if (side) {
+    const { w, h } = this.pieceSize(piece);
+    const side = pendingSide || (piece.x + w <= 0 ? 'left'
+      : piece.x >= this.level.cols ? 'right'
+      : piece.y + h <= 0 ? 'top'
+      : piece.y >= this.level.rows ? 'bottom' : null);
+    if (side) {
+      const laneStart = side === 'left' || side === 'right' ? piece.y : piece.x;
+      const laneEnd = side === 'left' || side === 'right' ? piece.y + h - 1 : piece.x + w - 1;
+      if (this.gateFor(piece, side, laneStart, laneEnd)) {
         this.consumePieceAtGate(piece, side);
         return;
       }
@@ -554,14 +575,9 @@ export class GameScene extends Phaser.Scene {
       p.y = ny;
       p.visualTargetX = nx;
       p.visualTargetY = ny;
+      // Remember a valid gate entry, but defer absorption until pointer release.
+      this.pendingExitSide = side;
       movedAny = true;
-
-      // The moment the block starts entering its matching gate, pull it in.
-      // It does not need to travel all the way beyond the board.
-      if (side) {
-        this.consumePieceAtGate(p, side);
-        return true;
-      }
     }
     return movedAny;
   }
