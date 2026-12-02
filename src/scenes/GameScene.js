@@ -281,19 +281,18 @@ export class GameScene extends Phaser.Scene {
     this.selected = null;
     this.dragStart = null;
     if (this.isAtExit(piece)) {
-      vibrateShort();
-      this.pieces = this.pieces.filter(p => p.id !== piece.id);
-      this.moves++;
-      if (this.pieces.length === 0) {
-        this.completed = true;
-        this.message.setText(this.levelIndex === LEVELS.length - 1 ? '本轮完成！点击「再来一轮」从第一关开始' : '关卡完成！点击「下一关」继续');
-      } else {
-        this.message.setText('漂亮！继续清除其他积木');
+      const { w, h } = this.pieceSize(piece);
+      const side = piece.x + w <= 0 ? 'left'
+        : piece.x >= this.level.cols ? 'right'
+        : piece.y + h <= 0 ? 'top'
+        : piece.y >= this.level.rows ? 'bottom' : null;
+      if (side) {
+        this.consumePieceAtGate(piece, side);
+        return;
       }
-    } else {
-      this.moves++;
-      this.message.setText('上下左右移动，寻找同色出口');
     }
+    this.moves++;
+    this.message.setText('上下左右移动，寻找同色出口');
     this.draw();
   }
 
@@ -358,7 +357,7 @@ export class GameScene extends Phaser.Scene {
         ? '本轮完成！点击「再来一轮」从第一关开始'
         : '关卡完成！点击「下一关」继续');
     } else if (unlockedNextGate) {
-      this.message.setText('第一扇门已关闭，第二扇门开启！');
+      this.message.setText('第 ' + this.gateStage + ' 扇门已开启，前一扇门已关闭');
     } else {
       this.message.setText('漂亮！方块被出口吸入了');
     }
