@@ -331,52 +331,60 @@ export class GameScene extends Phaser.Scene {
     // cannot tunnel through walls, other blocks, or fixed obstacles.
     const currentX = Number.isFinite(p.visualTargetX) ? p.visualTargetX : p.x;
     const currentY = Number.isFinite(p.visualTargetY) ? p.visualTargetY : p.y;
-    const movedX = this.applyFreeDragAxis(p, currentX, currentY, dx, 0);
-    if (movedX?.exit) {
-      p.x = movedX.x; p.y = currentY;
-      this.consumePieceAtGate(p, movedX.exit);
+    const moved = this.applyFreeDragAxis(p, currentX, currentY, dx, dy);
+    if (moved?.exit) {
+      p.x = moved.x; p.y = moved.y;
+      this.consumePieceAtGate(p, moved.exit);
       return;
     }
-    const movedY = this.applyFreeDragAxis(p, movedX.x, currentY, 0, dy);
-    if (movedY?.exit) {
-      p.x = movedX.x; p.y = movedY.y;
-      this.consumePieceAtGate(p, movedY.exit);
-      return;
-    }
-    p.visualTargetX = movedY.x;
-    p.visualTargetY = movedY.y;
+    p.visualTargetX = moved.x;
+    p.visualTargetY = moved.y;
     this.draw();
   }
 
   applyFreeDragAxis(piece, fromX, fromY, dx, dy) {
     const { w, h } = this.pieceSize(piece);
-    const distance = dx || dy;
-    if (!distance) return { x: fromX, y: fromY };
-    const count = Math.max(1, Math.ceil(Math.abs(distance) / 0.04));
+    if (!dx && !dy) return { x: fromX, y: fromY };
+
+    // Move along the actual pointer vector. Do not split X/Y into separate
+    // passes: doing so would create an unintended corner-sliding assist.
+    const distance = Math.hypot(dx, dy);
+    const count = Math.max(1, Math.ceil(distance / 0.025));
     const stepX = dx / count, stepY = dy / count;
-    let x = fromX, y = fromY;
+    const edgeBleed = 0.12; // A tiny visual overhang at the board rim is allowed.
     const blockers = this.pieces.filter(other => other !== piece)
       .concat(this.level.obstacles || []);
+    const gates = this.level.sequentialGates
+      ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
+    let x = fromX, y = fromY;
+
     for (let i = 0; i < count; i++) {
       const nx = x + stepX, ny = y + stepY;
       let exit = null;
-      if (nx < 0) exit = 'left';
-      else if (nx + w > this.level.cols) exit = 'right';
-      else if (ny < 0) exit = 'top';
-      else if (ny + h > this.level.rows) exit = 'bottom';
+      if (nx + w < 0) exit = 'left';
+      else if (nx > this.level.cols) exit = 'right';
+      else if (ny + h < 0) exit = 'top';
+      else if (ny > this.level.rows) exit = 'bottom';
+
+      // Trigger immediately once the whole piece clears the rim through a
+      // matching gate whose full opening covers the piece's complete span.
       if (exit) {
         const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
         const laneEnd = exit === 'left' || exit === 'right' ? ny + h : nx + w;
-        const gates = this.level.sequentialGates
-          ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
         const fits = gates.some(g => g.side === exit &&
           g.color.toLowerCase() === piece.color.toLowerCase() &&
           laneStart >= g.lane - 0.001 &&
           laneEnd <= g.lane + (g.length || 2) + 0.001);
         if (fits) return { x: nx, y: ny, exit };
-        // A non-matching or misaligned edge acts as a solid wall.
         break;
       }
+
+      // Keep the block within the board, with only a small permitted rim
+      // overhang. A blocked step stops the whole pointer vector, not one axis.
+      if (nx < -edgeBleed || ny < -edgeBleed ||
+          nx + w > this.level.cols + edgeBleed ||
+          ny + h > this.level.rows + edgeBleed) break;
+
       const blocked = blockers.some(other => {
         const size = other.shape === 'square'
           ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
@@ -384,7 +392,8 @@ export class GameScene extends Phaser.Scene {
           ny < other.y + size.h - 0.001 && ny + h > other.y + 0.001;
       });
       if (blocked) break;
-      x = nx; y = ny;
+      x = nx;
+      y = ny;
     }
     return { x, y };
   }
@@ -400,20 +409,14 @@ export class GameScene extends Phaser.Scene {
       const finalDy = (pointer.y - this.lastDragPointer.y) / this.cell;
       const fx = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
       const fy = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
-      const mx = this.applyFreeDragAxis(piece, fx, fy, finalDx, 0);
-      if (mx.exit) {
-        piece.x = mx.x; piece.y = fy;
-        this.consumePieceAtGate(piece, mx.exit);
+      const moved = this.applyFreeDragAxis(piece, fx, fy, finalDx, finalDy);
+      if (moved.exit) {
+        piece.x = moved.x; piece.y = moved.y;
+        this.consumePieceAtGate(piece, moved.exit);
         return;
       }
-      const my = this.applyFreeDragAxis(piece, mx.x, fy, 0, finalDy);
-      if (my.exit) {
-        piece.x = mx.x; piece.y = my.y;
-        this.consumePieceAtGate(piece, my.exit);
-        return;
-      }
-      piece.visualTargetX = my.x;
-      piece.visualTargetY = my.y;
+      piece.visualTargetX = moved.x;
+      piece.visualTargetY = moved.y;
     }
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
