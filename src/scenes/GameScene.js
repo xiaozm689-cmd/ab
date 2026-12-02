@@ -542,7 +542,7 @@ export class GameScene extends Phaser.Scene {
     g.fillRoundedRect(barX, barY, barW, 6, 3);
     g.fillStyle(0x36A878, 1);
     g.fillRoundedRect(barX, barY, barW * progress, 6, 3);
-    this.progressText?.setText('第 ' + (this.levelIndex + 1) + ' / ' + total + ' 关').setPosition(barX + barW / 2, y + 13).setVisible(true);
+    this.progressText?.setVisible(false);
   }
 
 
