@@ -360,10 +360,13 @@ export class GameScene extends Phaser.Scene {
         ? this.moveSelected(start.px + primaryCells, start.py)
         : this.moveSelected(start.px, start.py + primaryCells);
     }
+    const primaryReached = primary === 'x'
+      ? piece.x === start.px + primaryCells
+      : piece.y === start.py + primaryCells;
 
-    // If the dominant direction is blocked, release-time corner forgiveness
-    // may redirect the move onto the secondary axis (0.3-cell tolerance).
-    if ((!moved || (primaryCells === 0 && secondaryCells !== 0)) &&
+    // If the dominant direction is blocked (including a partial move),
+    // release-time corner forgiveness may redirect onto the secondary axis.
+    if ((!primaryReached || primaryCells === 0) &&
         Math.abs(primary === 'x' ? dy : dx) >= 0.3) {
       if (secondaryCells !== 0) {
         const sideMoved = primary === 'x'
