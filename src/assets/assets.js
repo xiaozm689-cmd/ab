@@ -55,13 +55,18 @@ export function drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
         g.lineBetween(bx, by, bx - Math.cos(angle + 0.55) * r * 0.22, by - Math.sin(angle + 0.55) * r * 0.22);
       }
     } else if (type === 'rocket') {
+      // Bomb icon for the single-piece clear power-up.
       g.fillStyle(color, 1);
-      g.fillTriangle(x, y - r * 0.9, x - r * 0.52, y + r * 0.45, x + r * 0.52, y + r * 0.45);
-      g.fillCircle(x, y - r * 0.05, r * 0.19);
-      g.lineStyle(2, color, 1);
-      g.lineBetween(x - r * 0.34, y + r * 0.35, x - r * 0.72, y + r * 0.78);
-      g.lineBetween(x + r * 0.34, y + r * 0.35, x + r * 0.72, y + r * 0.78);
-      g.lineBetween(x, y + r * 0.48, x, y + r * 0.9);
+      g.fillCircle(x, y + r * 0.12, r * 0.62);
+      g.fillRoundedRect(x - r * 0.2, y - r * 0.62, r * 0.4, r * 0.22, 2);
+      g.lineStyle(2.4, color, 1);
+      g.beginPath();
+      g.moveTo(x + r * 0.02, y - r * 0.62);
+      g.lineTo(x + r * 0.22, y - r * 0.9);
+      g.lineTo(x + r * 0.48, y - r * 0.94);
+      g.strokePath();
+      g.lineStyle(1.8, 0xFFFFFF, 0.9);
+      g.strokeCircle(x - r * 0.18, y - r * 0.02, r * 0.12);
     } else if (type === 'restart') {
       g.beginPath(); g.arc(x, y, r * 0.58, -0.8, 4.7, false); g.strokePath();
       g.lineBetween(x + r * 0.38, y - r * 0.72, x + r * 0.76, y - r * 0.68);
