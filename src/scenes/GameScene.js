@@ -351,7 +351,7 @@ export class GameScene extends Phaser.Scene {
     const distance = Math.hypot(dx, dy);
     const count = Math.max(1, Math.ceil(distance / 0.025));
     const stepX = dx / count, stepY = dy / count;
-    const edgeBleed = 0.12; // A tiny visual overhang at the board rim is allowed.
+    const edgeBleed = 0.18; // A small, consistent overhang at the board rim is allowed.
     const blockers = this.pieces.filter(other => other !== piece)
       .concat(this.level.obstacles || []);
     const gates = this.level.sequentialGates
@@ -371,10 +371,14 @@ export class GameScene extends Phaser.Scene {
       if (exit) {
         const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
         const laneEnd = exit === 'left' || exit === 'right' ? ny + h : nx + w;
-        const fits = gates.some(g => g.side === exit &&
-          g.color.toLowerCase() === piece.color.toLowerCase() &&
-          laneStart >= g.lane - 0.001 &&
-          laneEnd <= g.lane + (g.length || 2) + 0.001);
+        const pieceSpan = exit === 'left' || exit === 'right' ? h : w;
+        const fits = gates.some(g => {
+          if (g.side !== exit || g.color.toLowerCase() !== piece.color.toLowerCase()) return false;
+          const gateStart = g.lane;
+          const gateEnd = g.lane + (g.length || 2);
+          const overlap = Math.max(0, Math.min(laneEnd, gateEnd) - Math.max(laneStart, gateStart));
+          return overlap >= pieceSpan * 0.9;
+        });
         if (fits) return { x: nx, y: ny, exit };
         break;
       }
@@ -388,13 +392,12 @@ export class GameScene extends Phaser.Scene {
       const blocked = blockers.some(other => {
         const size = other.shape === 'square'
           ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
-        // Permit a tiny visual edge probe into every blocker, including
-        // other movable pieces; deeper overlap remains a hard collision.
-        const edgeBleed = 0.12;
-        return nx < other.x + size.w - edgeBleed &&
-          nx + w > other.x + edgeBleed &&
-          ny < other.y + size.h - edgeBleed &&
-          ny + h > other.y + edgeBleed;
+        // Allow a small, consistent penetration into any blocker
+        // (movable blocks as well as fixed obstacles) before stopping.
+        const edgeBleed = 0.18;
+        const overlapX = Math.min(nx + w, other.x + size.w) - Math.max(nx, other.x);
+        const overlapY = Math.min(ny + h, other.y + size.h) - Math.max(ny, other.y);
+        return overlapX > edgeBleed && overlapY > edgeBleed;
       });
       if (blocked) break;
       x = nx;
