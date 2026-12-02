@@ -217,9 +217,9 @@ export class GameScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
     const centerX = x + width / 2;
     const centerY = y + height / 2;
-    this.pauseTitle.setText(this.timeExpired ? '时间到' : this.completed ? '挑战成功' : '游戏暂停');
+    this.pauseTitle.setText(this.timeExpired ? '时间到' : this.completed ? '恭喜通过' : '游戏暂停');
     this.pauseTitle.setPosition(centerX, centerY - 62).setVisible(true);
-    this.pauseHint.setText(this.timeExpired ? '本关挑战失败' : this.completed ? '恭喜完成本关' : '休息一下，准备继续');
+    this.pauseHint.setText(this.timeExpired ? '太遗憾了！' : this.completed ? '下一关更难了！' : '休息一下，准备继续');
     this.pauseHint.setPosition(centerX, centerY - 24).setVisible(true);
 
     const g2 = this.pauseIconsG;
