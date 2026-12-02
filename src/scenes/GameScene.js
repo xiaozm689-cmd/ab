@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { vibrateShort, playWoodBreak } from '../platform/runtime.js';
+import { vibrateShort, playWoodBreak, setSoundEnabled, setMusicEnabled, isSoundEnabled, isMusicEnabled } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
 import LEVELS from '../data/levels.json';
 
@@ -48,38 +48,22 @@ export class GameScene extends Phaser.Scene {
     this.footer = this.add.text(0, 0, '拖动积木  ·  对准同色出口  ·  清空棋盘', {
       fontFamily: TYPE.family, fontSize: TYPE.footerSize, color: COLORS.footerText
     }).setOrigin(0.5);
-    this.timerText = this.add.text(0, 0, 'TIME 02:00', {
+    this.timerText = this.add.text(0, 0, '02:00', {
       fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
       color: COLORS.levelText
-    }).setOrigin(0.5).setDepth(40);
-    this.pauseText = this.add.text(0, 0, '暂停', {
-      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
-      color: COLORS.buttonTextHex
-    }).setOrigin(0.5).setDepth(40);
+    }).setOrigin(0, 0.5).setDepth(40);
+    this.topIconsG = this.add.graphics().setDepth(40);
     this.pausePanelG = this.add.graphics().setDepth(50);
+    this.pauseIconsG = this.add.graphics().setDepth(52);
     this.pauseTitle = this.add.text(0, 0, '', {
       fontFamily: TYPE.family, fontSize: '24px', fontStyle: 'bold',
-      color: COLORS.titleText, align: 'center'
+      color: '#FFFFFF', align: 'center'
     }).setOrigin(0.5).setDepth(51);
     this.pauseHint = this.add.text(0, 0, '', {
       fontFamily: TYPE.family, fontSize: TYPE.messageSize,
-      color: COLORS.messageText, align: 'center'
+      color: '#E5EAF2', align: 'center'
     }).setOrigin(0.5).setDepth(51);
-    this.pauseContinue = this.add.text(0, 0, '继续游戏', {
-      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
-      color: COLORS.buttonTextHex, backgroundColor: '#FFFFFF',
-      padding: { x: 16, y: 10 }
-    }).setOrigin(0.5).setDepth(52);
-    this.pauseBack = this.add.text(0, 0, '返回选关页面', {
-      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
-      color: COLORS.buttonTextHex, backgroundColor: '#FFFFFF',
-      padding: { x: 16, y: 10 }
-    }).setOrigin(0.5).setDepth(52);
-    this.pauseRestart = this.add.text(0, 0, '重新开始', {
-      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
-      color: COLORS.buttonTextHex, backgroundColor: '#FFFFFF',
-      padding: { x: 16, y: 10 }
-    }).setOrigin(0.5).setDepth(52);
+    this.pauseActionRects = [];
 
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
@@ -152,11 +136,15 @@ export class GameScene extends Phaser.Scene {
   layout() {
     if (!this.g || !this.level) return;
     const w = this.scale.width, h = this.scale.height;
-    this.title.setPosition(w / 2, Math.max(36, h * 0.065));
-    this.subtitle.setPosition(w / 2, h * 0.125);
-    this.levelText.setPosition(w / 2, h * 0.19);
-    this.timerText?.setPosition(Math.max(48, w * 0.16), h * 0.19);
-    this.pauseText?.setPosition(w - Math.max(42, w * 0.14), h * 0.19);
+    // Keep the playfield clean: only the timer and pause icon remain at the top.
+    this.title.setVisible(false);
+    this.subtitle.setVisible(false);
+    this.levelText.setVisible(false);
+    this.message.setVisible(false);
+    this.footer.setVisible(false);
+    const statusY = Math.max(28, h * 0.075);
+    this.timerText?.setPosition(52, statusY);
+    this.drawTopIcons();
     this.message.setPosition(w / 2, h * 0.235);
     const availableW = w - 48;
     const availableH = h * 0.48;
@@ -165,7 +153,7 @@ export class GameScene extends Phaser.Scene {
     this.boardW = this.cell * this.level.cols;
     this.boardH = this.cell * this.level.rows;
     this.boardX = (w - this.boardW) / 2;
-    this.boardY = Math.max(h * 0.29, (h - this.boardH) / 2 + 6);
+    this.boardY = Math.max(h * 0.15, (h - this.boardH) / 2 + 6);
     this.footer.setPosition(w / 2, h - 34);
     this.buttonY = h - 88;
     this.buttons = [
@@ -215,9 +203,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.selected && this.pieces.includes(this.selected)) this.drawPiece(this.selected, true);
     this.drawButtons();
-    this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关');
     this.updateTimerText();
-    this.pauseText.setText(this.isPaused ? '' : '暂停');
+    this.drawTopIcons();
     if (this.isPaused) this.showPauseOverlay();
   }
 
@@ -226,18 +213,67 @@ export class GameScene extends Phaser.Scene {
     const seconds = Math.max(0, Math.ceil(this.timeRemaining ?? this.timeLimit));
     const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
     const ss = String(seconds % 60).padStart(2, '0');
-    this.timerText.setText('TIME ' + mm + ':' + ss);
+    this.timerText.setText(mm + ':' + ss);
     this.timerText.setColor(seconds <= 20 ? '#D94B45' : COLORS.levelText);
+  }
+
+  drawTopIcons() {
+    if (!this.topIconsG) return;
+    const g = this.topIconsG;
+    const x = this.scale.width - 42;
+    const y = Math.max(28, this.scale.height * 0.075);
+    g.clear();
+    this.drawIcon(g, x, y, 13, 'pause', 0x536174, true);
+    this.pauseIconHit = { x, y, r: 25 };
+    // Small clock symbol sits beside the numeric countdown.
+    this.drawIcon(g, 28, y, 12, 'clock', 0x536174, true);
+  }
+
+  drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
+    g.lineStyle(2.2, color, 1);
+    if (type === 'pause') {
+      g.fillStyle(color, 1);
+      g.fillRoundedRect(x - r * 0.58, y - r * 0.72, r * 0.38, r * 1.44, 2);
+      g.fillRoundedRect(x + r * 0.2, y - r * 0.72, r * 0.38, r * 1.44, 2);
+    } else if (type === 'clock') {
+      g.strokeCircle(x, y, r * 0.82);
+      g.lineBetween(x, y, x, y - r * 0.48);
+      g.lineBetween(x, y, x + r * 0.38, y + r * 0.22);
+    } else if (type === 'sound') {
+      g.fillStyle(color, 1);
+      g.fillTriangle(x - r * 0.78, y - r * 0.28, x - r * 0.3, y - r * 0.28, x - r * 0.3, y + r * 0.28);
+      g.fillRect(x - r * 0.88, y - r * 0.28, r * 0.28, r * 0.56);
+      g.lineStyle(2, color, 1);
+      g.beginPath(); g.arc(x - r * 0.12, y, r * 0.48, -0.85, 0.85, false); g.strokePath();
+      if (!active) g.lineBetween(x - r * 0.65, y - r * 0.72, x + r * 0.72, y + r * 0.72);
+    } else if (type === 'music') {
+      g.lineBetween(x + r * 0.25, y - r * 0.65, x + r * 0.25, y + r * 0.28);
+      g.lineBetween(x + r * 0.25, y - r * 0.65, x + r * 0.78, y - r * 0.78);
+      g.lineBetween(x + r * 0.78, y - r * 0.78, x + r * 0.78, y + r * 0.1);
+      g.fillStyle(color, 1); g.fillEllipse(x - r * 0.02, y + r * 0.32, r * 0.55, r * 0.34);
+      g.fillEllipse(x + r * 0.5, y + r * 0.12, r * 0.55, r * 0.34);
+      if (!active) g.lineBetween(x - r * 0.65, y - r * 0.72, x + r * 0.72, y + r * 0.72);
+    } else if (type === 'back') {
+      g.lineBetween(x + r * 0.7, y, x - r * 0.55, y);
+      g.lineBetween(x - r * 0.55, y, x - r * 0.05, y - r * 0.5);
+      g.lineBetween(x - r * 0.55, y, x - r * 0.05, y + r * 0.5);
+    } else if (type === 'play') {
+      g.fillStyle(color, 1);
+      g.fillTriangle(x - r * 0.35, y - r * 0.62, x - r * 0.35, y + r * 0.62, x + r * 0.62, y);
+    } else if (type === 'restart') {
+      g.beginPath(); g.arc(x, y, r * 0.58, -0.8, 4.7, false); g.strokePath();
+      g.lineBetween(x + r * 0.38, y - r * 0.72, x + r * 0.76, y - r * 0.68);
+      g.lineBetween(x + r * 0.76, y - r * 0.68, x + r * 0.66, y - r * 0.28);
+    }
   }
 
   hidePauseOverlay() {
     if (!this.pausePanelG) return;
     this.pausePanelG.clear();
+    this.pauseIconsG.clear();
     this.pauseTitle.setVisible(false);
     this.pauseHint.setVisible(false);
-    this.pauseContinue.setVisible(false);
-    this.pauseBack.setVisible(false);
-    this.pauseRestart.setVisible(false);
+    this.pauseActionRects = [];
   }
 
   showPauseOverlay() {
@@ -246,21 +282,32 @@ export class GameScene extends Phaser.Scene {
     const x = this.boardX - 8, y = this.boardY - 8;
     const width = this.boardW + 16, height = this.boardH + 16;
     g.clear();
-    g.fillStyle(0x172033, 0.91);
+    g.fillStyle(0x172033, 0.93);
     g.fillRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
     g.lineStyle(2, 0xFFFFFF, 0.28);
     g.strokeRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
     const centerX = x + width / 2;
     const centerY = y + height / 2;
     this.pauseTitle.setText(this.timeExpired ? '时间到' : '游戏暂停');
-    this.pauseTitle.setPosition(centerX, centerY - 66).setVisible(true);
+    this.pauseTitle.setPosition(centerX, centerY - 62).setVisible(true);
     this.pauseHint.setText(this.timeExpired ? '本关挑战失败' : '休息一下，准备继续');
-    this.pauseHint.setPosition(centerX, centerY - 28).setVisible(true);
-    this.pauseContinue.setVisible(!this.timeExpired);
-    this.pauseContinue.setPosition(centerX, centerY + 18);
-    this.pauseRestart.setVisible(this.timeExpired);
-    this.pauseRestart.setPosition(centerX, centerY + 18);
-    this.pauseBack.setPosition(centerX, centerY + 68).setVisible(true);
+    this.pauseHint.setPosition(centerX, centerY - 24).setVisible(true);
+
+    const g2 = this.pauseIconsG;
+    g2.clear();
+    this.pauseActionRects = [];
+    const actions = [
+      { type: 'sound', action: 'sound', x: centerX - 78, y: centerY + 35, active: isSoundEnabled() },
+      { type: 'music', action: 'music', x: centerX - 26, y: centerY + 35, active: isMusicEnabled() },
+      { type: this.timeExpired ? 'restart' : 'play', action: this.timeExpired ? 'restart' : 'continue', x: centerX + 26, y: centerY + 35, active: true },
+      { type: 'back', action: 'back', x: centerX + 78, y: centerY + 35, active: true }
+    ];
+    for (const item of actions) {
+      g2.fillStyle(0xFFFFFF, 1);
+      g2.fillCircle(item.x, item.y, 20);
+      this.drawIcon(g2, item.x, item.y, 12, item.type, 0x344054, item.active);
+      this.pauseActionRects.push({ action: item.action, x: item.x, y: item.y, r: 24 });
+    }
   }
 
   drawGates() {
@@ -398,29 +445,28 @@ export class GameScene extends Phaser.Scene {
 
   onDown(pointer) {
     if (this.isPaused) {
-      const x = this.boardX - 8, y = this.boardY - 8;
-      const centerX = x + (this.boardW + 16) / 2;
-      const centerY = y + (this.boardH + 16) / 2;
-      if (Math.abs(pointer.x - centerX) < 110 && Math.abs(pointer.y - (centerY + 68)) < 26) {
+      const hit = this.pauseActionRects.find(item =>
+        Math.hypot(pointer.x - item.x, pointer.y - item.y) <= item.r
+      );
+      if (!hit) return;
+      if (hit.action === 'back') {
         this.scene.start('LevelSelectScene');
-        return;
-      }
-      if (this.timeExpired && Math.abs(pointer.x - centerX) < 100 &&
-          Math.abs(pointer.y - (centerY + 18)) < 26) {
-        this.loadLevel(this.levelIndex);
-        return;
-      }
-      if (!this.timeExpired && Math.abs(pointer.x - centerX) < 100 &&
-          Math.abs(pointer.y - (centerY + 18)) < 26) {
+      } else if (hit.action === 'continue') {
         this.isPaused = false;
         this.hidePauseOverlay();
         this.draw();
-        return;
+      } else if (hit.action === 'restart') {
+        this.loadLevel(this.levelIndex);
+      } else if (hit.action === 'sound') {
+        setSoundEnabled(!isSoundEnabled());
+        this.showPauseOverlay();
+      } else if (hit.action === 'music') {
+        setMusicEnabled(!isMusicEnabled());
+        this.showPauseOverlay();
       }
       return;
     }
-    if (this.pauseText && Math.abs(pointer.x - this.pauseText.x) < 42 &&
-        Math.abs(pointer.y - this.pauseText.y) < 24) {
+    if (this.pauseIconHit && Math.hypot(pointer.x - this.pauseIconHit.x, pointer.y - this.pauseIconHit.y) <= this.pauseIconHit.r) {
       this.isPaused = true;
       this.showPauseOverlay();
       return;
