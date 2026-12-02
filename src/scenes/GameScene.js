@@ -149,7 +149,11 @@ export class GameScene extends Phaser.Scene {
 
     this.drawGates();
     for (const obstacle of (this.level.obstacles || [])) this.drawObstacle(obstacle);
-    // Draw every idle piece first, then the actively dragged piece last so it is always visually on top.\n    for (const p of this.pieces) {\n      if (p !== this.selected) this.drawPiece(p, false);\n    }\n    if (this.selected && this.pieces.includes(this.selected)) this.drawPiece(this.selected, true);
+    // Draw every idle piece first, then the actively dragged piece last so it is always visually on top.
+    for (const p of this.pieces) {
+      if (p !== this.selected) this.drawPiece(p, false);
+    }
+    if (this.selected && this.pieces.includes(this.selected)) this.drawPiece(this.selected, true);
     this.drawButtons();
     this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' 次');
   }
