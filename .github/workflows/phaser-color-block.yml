@@ -1,4 +1,4 @@
-name: Phaser 3 Color Block - Development Build
+name: Phaser 3 Color Block - Development Build v2
 on:
   push:
     branches: [cocos-color-block]
