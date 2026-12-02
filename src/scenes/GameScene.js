@@ -635,13 +635,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   emitGateBurst(x, y, color, side) {
-    const vectors = side === 'left' || side === 'right'
-      ? [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]
-      : [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
-    for (const [vx, vy] of vectors) {
-      const particle = this.add.circle(x, y, Phaser.Math.Between(2, 4), color, 0.95).setDepth(30);
-      const distance = Phaser.Math.Between(12, 26);
-      this.tweens.add({ targets: particle, x: x + vx * distance, y: y + vy * distance, alpha: 0, scale: 0.2, duration: 260, ease: 'Cubic.easeOut', onComplete: () => particle.destroy() });
+    // Small colored shards make the exit feedback read as a smash,
+    // rather than only a soft suction/fade.
+    for (let i = 0; i < 12; i++) {
+      const angle = (Math.PI * 2 * i) / 12 + Phaser.Math.FloatBetween(-0.18, 0.18);
+      const distance = Phaser.Math.Between(18, 38);
+      const size = Phaser.Math.Between(3, 7);
+      const shard = this.add.rectangle(x, y, size, size * Phaser.Math.FloatBetween(0.65, 1.35), color, 1)
+        .setDepth(30)
+        .setRotation(Phaser.Math.FloatBetween(-Math.PI, Math.PI));
+      this.tweens.add({
+        targets: shard,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance,
+        rotation: shard.rotation + Phaser.Math.FloatBetween(-2.2, 2.2),
+        alpha: 0,
+        scale: 0.25,
+        duration: Phaser.Math.Between(190, 290),
+        ease: 'Cubic.easeOut',
+        onComplete: () => shard.destroy()
+      });
     }
   }
 }
