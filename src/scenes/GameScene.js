@@ -529,7 +529,10 @@ export class GameScene extends Phaser.Scene {
       if (side) {
         const laneStart = side === 'left' || side === 'right' ? ny : nx;
         const laneEnd = side === 'left' || side === 'right' ? ny + h - 1 : nx + w - 1;
-        if (!this.gateFor(p, side, laneStart, laneEnd)) break;
+        if (!this.gateFor(p, side, laneStart, laneEnd)) {
+          this.bumpPiece(p, sx, sy);
+          break;
+        }
       }
       let blocked = false;
       for (const other of [...others, ...(this.level.obstacles || [])]) {
