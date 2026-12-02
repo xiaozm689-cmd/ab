@@ -365,11 +365,14 @@ export class GameScene extends Phaser.Scene {
       const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
       return overlapX > minOverlap && overlapY > minOverlap;
     });
-    // The board rim is not a wall: keep following the finger even when
-    // the pointer (and the dragged block) move beyond the board. Only actual
-    // pieces and obstacles can block movement; a matching gate still controls
-    // whether the block is consumed.
-    const canOccupy = (testX, testY) => clearOfBlocks(testX, testY);
+    // The board rim blocks movement beyond the edge, just like a wall.
+    // Resolve collisions per axis so a blocked vertical move never freezes
+    // valid horizontal movement (and vice versa).
+    const canOccupy = (testX, testY) =>
+      testX >= -edgeBleed && testY >= -edgeBleed &&
+      testX + w <= this.level.cols + edgeBleed &&
+      testY + h <= this.level.rows + edgeBleed &&
+      clearOfBlocks(testX, testY);
 
     for (let i = 0; i < count; i++) {
       const nx = x + stepX, ny = y + stepY;
@@ -410,13 +413,20 @@ export class GameScene extends Phaser.Scene {
           continue;
         }
 
-        // A non-matching block may only make the small visual edge overhang.
-        if (canOccupy(nx, ny)) {
-          x = nx;
-          y = ny;
-          continue;
+        // The edge blocks only the component that pushes through it.
+        // Keep the other free component following the pointer.
+        const xFirst = Math.abs(stepX) >= Math.abs(stepY);
+        const axes = xFirst ? ['x', 'y'] : ['y', 'x'];
+        for (const axis of axes) {
+          if (axis === 'x') {
+            const candidateX = x + stepX;
+            if (canOccupy(candidateX, y)) x = candidateX;
+          } else {
+            const candidateY = y + stepY;
+            if (canOccupy(x, candidateY)) y = candidateY;
+          }
         }
-        break;
+        continue;
       }
 
       // Test collision independently for each candidate position. When a
