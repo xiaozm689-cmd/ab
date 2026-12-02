@@ -26,13 +26,24 @@ jobs:
         with:
           ref: cocos-color-block
 
+      - name: Restore Cocos Creator 3.8.5 cache
+        id: cocos-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cocos-creator
+          key: cocos-creator-3.8.5-win-122116-v1
+
       - name: Download Cocos Creator 3.8.5
+        if: steps.cocos-cache.outputs.cache-hit != 'true'
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'CocosCreator-3.8.5.zip'
           Invoke-WebRequest -Uri 'https://download.cocos.com/CocosCreator/v3.8.5/CocosCreator-v3.8.5-win-122116.zip' -OutFile $zip
           Expand-Archive -Path $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'cocos-creator') -Force
+
+      - name: Locate Cocos Creator executable
+        run: |
           $creator = Get-ChildItem -Path (Join-Path $env:RUNNER_TEMP 'cocos-creator') -Filter 'CocosCreator.exe' -Recurse | Select-Object -First 1
-          if (-not $creator) { throw 'CocosCreator.exe was not found in the downloaded archive.' }
+          if (-not $creator) { throw 'CocosCreator.exe was not found in the cached or downloaded archive.' }
           "COCOS_CREATOR_EXE=$($creator.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build Web Mobile
