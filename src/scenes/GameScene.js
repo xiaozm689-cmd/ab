@@ -63,6 +63,8 @@ export class GameScene extends Phaser.Scene {
     this.bombFxG = this.add.graphics().setDepth(36);
     this.bombFxParticles = [];
     this.bombFxRemainingMs = 0;
+    this.bombFxActive = false;
+    this.bombFxElapsedMs = 0;
     this.pausePanelG = this.add.graphics().setDepth(50);
     this.pauseIconsG = this.add.graphics().setDepth(52);
     this.pauseTitle = this.add.text(0, 0, '', {
@@ -95,10 +97,12 @@ export class GameScene extends Phaser.Scene {
         this.drawFreezeAtmosphere(delta);
         if (this.freezeRemainingMs <= 0) this.stopFreezeAtmosphere();
       } else {
-        if (this.bombFxRemainingMs > 0) {
-          this.bombFxRemainingMs = Math.max(0, this.bombFxRemainingMs - elapsed);
-          this.drawBombAtmosphere(elapsed);
-          if (this.bombFxRemainingMs <= 0) this.stopBombAtmosphere();
+        if (this.bombFxActive) {
+          if (!this.rocketTargeting) {
+            this.bombFxRemainingMs = Math.max(0, this.bombFxRemainingMs - elapsed);
+            if (this.bombFxRemainingMs <= 0) this.stopBombAtmosphere();
+          }
+          if (this.bombFxActive) this.drawBombAtmosphere(elapsed);
         }
         this.countdownAccumulator += elapsed;
         while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
@@ -311,63 +315,87 @@ export class GameScene extends Phaser.Scene {
   }
 
   startBombAtmosphere() {
-    if (!this.bombFxG) return;
-    this.bombFxRemainingMs = 2200;
-    this.bombFxParticles = Array.from({ length: 90 }, () => ({
-      x: Phaser.Math.FloatBetween(0, this.scale.width),
-      y: Phaser.Math.FloatBetween(0, this.scale.height),
-      vx: Phaser.Math.FloatBetween(-70, 70),
-      vy: Phaser.Math.FloatBetween(-95, 45),
-      life: Phaser.Math.FloatBetween(0.35, 1),
-      size: Phaser.Math.FloatBetween(1.5, 5),
-      ember: Math.random() > 0.48
-    })).filter(p => !this.isInsideBoard(p.x, p.y, 12));
+    if (!this.bombFxG || !this.boardW) return;
+    this.bombFxActive = true;
+    this.bombFxRemainingMs = 0;
+    this.bombFxElapsedMs = 0;
+    const w = this.scale.width, h = this.scale.height;
+    const spawn = () => {
+      const side = Phaser.Math.Between(0, 3);
+      if (side === 0) return { x: Phaser.Math.FloatBetween(0,w), y: Phaser.Math.FloatBetween(0,Math.max(1,this.boardY-12)) };
+      if (side === 1) return { x: Phaser.Math.FloatBetween(0,w), y: Phaser.Math.FloatBetween(this.boardY+this.boardH+12,h) };
+      if (side === 2) return { x: Phaser.Math.FloatBetween(0,Math.max(1,this.boardX-12)), y: Phaser.Math.FloatBetween(this.boardY,this.boardY+this.boardH) };
+      return { x: Phaser.Math.FloatBetween(this.boardX+this.boardW+12,w), y: Phaser.Math.FloatBetween(this.boardY,this.boardY+this.boardH) };
+    };
+    this.bombFxParticles = Array.from({length:160},(_,i)=>{
+      const p=spawn(), ember=i%3!==0;
+      return {x:p.x,y:p.y,vx:Phaser.Math.FloatBetween(-100,100),vy:Phaser.Math.FloatBetween(-135,40),
+        life:Phaser.Math.FloatBetween(.4,1),maxLife:1,size:Phaser.Math.FloatBetween(1.5,ember?4:10),
+        rotation:Phaser.Math.FloatBetween(0,Math.PI*2),spin:Phaser.Math.FloatBetween(-5,5),ember,shard:!ember&&i%2===0};
+    });
     this.drawBombAtmosphere(0);
   }
 
-  drawBombAtmosphere(delta = 0) {
-    if (!this.bombFxG || this.bombFxRemainingMs <= 0) return;
-    const g = this.bombFxG, w = this.scale.width, h = this.scale.height;
-    const left = this.boardX - 10, top = this.boardY - 10;
-    const right = this.boardX + this.boardW + 10, bottom = this.boardY + this.boardH + 10;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 75);
+  drawBombAtmosphere(delta=0) {
+    if(!this.bombFxG||!this.bombFxActive)return;
+    const g=this.bombFxG,w=this.scale.width,h=this.scale.height,dt=Math.max(0,delta)/1000;
+    const l=this.boardX-11,t0=this.boardY-11,r=this.boardX+this.boardW+11,b0=this.boardY+this.boardH+11;
+    this.bombFxElapsedMs+=Math.max(0,delta);
+    const t=this.bombFxElapsedMs/1000,pulse=.5+.5*Math.sin(t*9);
     g.clear();
-    // A smoky, orange-red blast surrounds the complete playfield, never covering tiles.
-    g.fillStyle(0x542B25, 0.12 + pulse * 0.07);
-    g.fillRect(0, 0, w, Math.max(0, top));
-    g.fillRect(0, bottom, w, Math.max(0, h - bottom));
-    g.fillRect(0, top, Math.max(0, left), Math.max(0, bottom - top));
-    g.fillRect(right, top, Math.max(0, w - right), Math.max(0, bottom - top));
-    g.lineStyle(5 + pulse * 3, 0xFF7138, 0.2 + pulse * 0.16);
-    g.strokeRoundedRect(left, top, right - left, bottom - top, 13);
-    g.lineStyle(2, 0xFFC36A, 0.62);
-    g.strokeRoundedRect(left - 4, top - 4, right - left + 8, bottom - top + 8, 16);
-    const dt = Math.max(0, delta) / 1000;
-    for (const p of this.bombFxParticles) {
-      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.55;
-      if (p.life <= 0 || p.x < -10 || p.x > w + 10 || p.y < -10 || p.y > h + 10 || this.isInsideBoard(p.x, p.y, 12)) {
-        const side = Phaser.Math.Between(0, 3);
-        if (side === 0) { p.x = Phaser.Math.Between(0, w); p.y = Phaser.Math.Between(0, Math.max(1, top)); }
-        else if (side === 1) { p.x = Phaser.Math.Between(0, w); p.y = bottom + Math.random() * Math.max(1, h - bottom); }
-        else if (side === 2) { p.x = Math.random() * Math.max(1, left); p.y = Phaser.Math.Between(top, bottom); }
-        else { p.x = right + Math.random() * Math.max(1, w - right); p.y = Phaser.Math.Between(top, bottom); }
-        p.vx = Phaser.Math.FloatBetween(-70, 70); p.vy = Phaser.Math.FloatBetween(-100, 35);
-        p.life = Phaser.Math.FloatBetween(0.45, 1); p.size = Phaser.Math.FloatBetween(1.5, 5);
+    // Dark orange smoke veil covers all four zones outside the board.
+    g.fillStyle(0x291E1B,.25+pulse*.09);
+    g.fillRect(0,0,w,Math.max(0,t0));g.fillRect(0,b0,w,Math.max(0,h-b0));
+    g.fillRect(0,t0,Math.max(0,l),Math.max(0,b0-t0));g.fillRect(r,t0,Math.max(0,w-r),Math.max(0,b0-t0));
+    // Three expanding shock waves continuously sweep around the board.
+    for(let i=0;i<3;i++){
+      const phase=(t*.72+i/3)%1,spread=5+phase*28,alpha=(1-phase)*(.3+pulse*.12);
+      g.lineStyle(3+(1-phase)*4,i===1?0xFFD18A:0xFF542E,alpha);
+      g.strokeRoundedRect(l-spread,t0-spread,r-l+spread*2,b0-t0+spread*2,16+spread);
+    }
+    g.lineStyle(6+pulse*5,0xFF542E,.28+pulse*.22);g.strokeRoundedRect(l,t0,r-l,b0-t0,14);
+    g.lineStyle(2,0xFFD18A,.62+pulse*.2);g.strokeRoundedRect(l-3,t0-3,r-l+6,b0-t0+6,17);
+    // Rolling smoke blooms drift through the top, bottom, left and right margins.
+    for(let i=0;i<20;i++){
+      const phase=(t*.2+i*.137)%1,side=i%4,along=(i*.381966+t*.035)%1;
+      const x=side===2?l-12-phase*24:side===3?r+12+phase*24:along*w;
+      const y=side===0?t0-10-phase*22:side===1?b0+10+phase*22:t0+along*(b0-t0);
+      const rad=14+phase*20;
+      g.fillStyle(i%2?0x66514A:0x9A6550,(1-phase)*.15);g.fillCircle(x,y,rad);
+      g.fillStyle(0xD18A5A,(1-phase)*.06);g.fillCircle(x-rad*.2,y-rad*.2,rad*.68);
+    }
+    const respawn=()=>{
+      const side=Phaser.Math.Between(0,3);
+      if(side===0)return{x:Phaser.Math.FloatBetween(0,w),y:Phaser.Math.FloatBetween(0,Math.max(1,t0))};
+      if(side===1)return{x:Phaser.Math.FloatBetween(0,w),y:b0+Math.random()*Math.max(1,h-b0)};
+      if(side===2)return{x:Math.random()*Math.max(1,l),y:Phaser.Math.FloatBetween(t0,b0)};
+      return{x:r+Math.random()*Math.max(1,w-r),y:Phaser.Math.FloatBetween(t0,b0)};
+    };
+    for(const p of this.bombFxParticles){
+      p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*(p.ember?1.05:.48);p.rotation+=p.spin*dt;
+      if(p.life<=0||this.isInsideBoard(p.x,p.y,10)||p.x< -12||p.x>w+12||p.y< -12||p.y>h+12){
+        const q=respawn();p.x=q.x;p.y=q.y;p.vx=Phaser.Math.FloatBetween(-110,110);p.vy=Phaser.Math.FloatBetween(-140,35);
+        p.life=p.maxLife=Phaser.Math.FloatBetween(.45,1);p.size=Phaser.Math.FloatBetween(1.5,p.ember?4:9);
       }
-      const alpha = Phaser.Math.Clamp(p.life, 0, 1) * (p.ember ? 0.9 : 0.34);
-      g.fillStyle(p.ember ? 0xFF9A42 : 0x5C5552, alpha);
-      g.fillCircle(p.x, p.y, p.size * (p.ember ? 0.75 : 1.7));
-      if (p.ember) {
-        g.fillStyle(0xFFE0A0, alpha * 0.8);
-        g.fillCircle(p.x, p.y, Math.max(1, p.size * 0.28));
+      const alpha=Phaser.Math.Clamp(p.life/p.maxLife,0,1);
+      if(p.ember){
+        g.lineStyle(p.size*1.3,0xF45A2D,alpha*.6);g.lineBetween(p.x-p.vx*.05,p.y-p.vy*.05,p.x,p.y);
+        g.fillStyle(0xFF9A42,alpha);g.fillCircle(p.x,p.y,p.size);
+        g.fillStyle(0xFFF0B5,alpha*.9);g.fillCircle(p.x,p.y,Math.max(.8,p.size*.3));
+      }else if(p.shard){
+        const dx=Math.cos(p.rotation)*p.size,dy=Math.sin(p.rotation)*p.size;
+        g.lineStyle(2,0xB9A69A,alpha*.8);g.lineBetween(p.x-dx,p.y-dy,p.x+dx,p.y+dy);
+        g.lineStyle(1,0xFFD09A,alpha*.65);g.lineBetween(p.x-dy*.35,p.y+dx*.35,p.x+dy*.35,p.y-dx*.35);
+      }else{
+        g.fillStyle(0x554B47,alpha*.27);g.fillCircle(p.x,p.y,p.size*2.1);
+        g.fillStyle(0xA9826E,alpha*.14);g.fillCircle(p.x-p.size*.3,p.y-p.size*.25,p.size*1.2);
       }
     }
   }
 
   stopBombAtmosphere() {
-    if (this.bombFxG) this.bombFxG.clear();
-    this.bombFxParticles = [];
-    this.bombFxRemainingMs = 0;
+    if(this.bombFxG)this.bombFxG.clear();
+    this.bombFxParticles=[];this.bombFxRemainingMs=0;this.bombFxActive=false;this.bombFxElapsedMs=0;
   }
 
   grantPowerUp(type) {
@@ -400,6 +428,7 @@ export class GameScene extends Phaser.Scene {
       this.startFreezeAtmosphere();
     } else if (type === 'rocket') {
       this.rocketTargeting = true;
+      this.startBombAtmosphere();
     }
     this.drawPowerUps();
     return true;
@@ -411,9 +440,9 @@ export class GameScene extends Phaser.Scene {
     const x = this.boardX + (piece.x + w / 2) * this.cell;
     const y = this.boardY + (piece.y + h / 2) * this.cell;
     const color = Phaser.Display.Color.HexStringToColor(piece.color).color;
-    this.startBombAtmosphere();
-    this.pieces = this.pieces.filter(p => p !== piece);
     this.rocketTargeting = false;
+    this.bombFxRemainingMs = 950;
+    this.pieces = this.pieces.filter(p => p !== piece);
     this.moves++;
     playWoodBreak(1.15);
     vibrateShort();
@@ -583,8 +612,10 @@ export class GameScene extends Phaser.Scene {
         if (powerHit.type === 'freeze') {
           this.activatePowerUp('freeze');
         } else if (powerHit.type === 'rocket') {
-          if (this.rocketTargeting) this.rocketTargeting = false;
-          else this.activatePowerUp('rocket');
+          if (this.rocketTargeting) {
+            this.rocketTargeting = false;
+            this.stopBombAtmosphere();
+          } else this.activatePowerUp('rocket');
           this.drawPowerUps();
         }
       } else {
