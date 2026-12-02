@@ -358,6 +358,19 @@ export class GameScene extends Phaser.Scene {
       ? [this.level.gates[this.gateStage]].filter(Boolean) : this.level.gates;
     let x = fromX, y = fromY;
 
+    const clearOfBlocks = (testX, testY) => !blockers.some(other => {
+      const size = other.shape === 'square'
+        ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
+      const overlapX = Math.min(testX + w, other.x + size.w) - Math.max(testX, other.x);
+      const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
+      return overlapX > edgeBleed && overlapY > edgeBleed;
+    });
+    const canOccupy = (testX, testY) =>
+      testX >= -edgeBleed && testY >= -edgeBleed &&
+      testX + w <= this.level.cols + edgeBleed &&
+      testY + h <= this.level.rows + edgeBleed &&
+      clearOfBlocks(testX, testY);
+
     for (let i = 0; i < count; i++) {
       const nx = x + stepX, ny = y + stepY;
       let exit = null;
@@ -382,6 +395,7 @@ export class GameScene extends Phaser.Scene {
         });
 
         if (fits) {
+          if (!clearOfBlocks(nx, ny)) break;
           const enteredDepth = exit === 'left' ? -nx
             : exit === 'right' ? nx + w - this.level.cols
             : exit === 'top' ? -ny : ny + h - this.level.rows;
@@ -406,19 +420,6 @@ export class GameScene extends Phaser.Scene {
       // diagonal step is blocked, keep the unblocked component following the
       // pointer instead of freezing both axes (e.g. horizontal motion while
       // the pointer is vertically offset from the block).
-      const canOccupy = (testX, testY) => {
-        if (testX < -edgeBleed || testY < -edgeBleed ||
-            testX + w > this.level.cols + edgeBleed ||
-            testY + h > this.level.rows + edgeBleed) return false;
-        return !blockers.some(other => {
-          const size = other.shape === 'square'
-            ? { w: other.size || 2, h: other.size || 2 } : this.pieceSize(other);
-          const overlapX = Math.min(testX + w, other.x + size.w) - Math.max(testX, other.x);
-          const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
-          return overlapX > edgeBleed && overlapY > edgeBleed;
-        });
-      };
-
       if (canOccupy(nx, ny)) {
         x = nx;
         y = ny;
