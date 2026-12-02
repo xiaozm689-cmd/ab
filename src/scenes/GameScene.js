@@ -229,13 +229,12 @@ export class GameScene extends Phaser.Scene {
     // keeps the sound/music toggles and the return-to-levels action.
     const actions = this.timeExpired
       ? [
-          { type: 'restart', action: 'restart', x: centerX - 38, y: centerY + 35, active: true },
-          { type: 'back', action: 'back', x: centerX + 38, y: centerY + 35, active: true }
+          { type: 'back', action: 'back', x: centerX - 52, y: centerY + 35, active: true },
+          { type: 'ad', action: 'ad', x: centerX + 52, y: centerY + 35, active: true }
         ]
       : this.completed
         ? [
-            { type: 'next', action: 'next', x: centerX - 38, y: centerY + 35, active: true },
-            { type: 'back', action: 'back', x: centerX + 38, y: centerY + 35, active: true }
+            { type: 'next', action: 'next', x: centerX, y: centerY + 35, active: true }
           ]
         : [
             { type: 'sound', action: 'sound', x: centerX - 52, y: centerY + 35, active: isSoundEnabled() },
@@ -289,6 +288,9 @@ export class GameScene extends Phaser.Scene {
       } else if (hit.action === 'music') {
         setMusicEnabled(!isMusicEnabled());
         this.showPauseOverlay();
+      } else if (hit.action === 'ad') {
+        // A rewarded-ad provider must confirm completion before granting extra time.
+        this.pauseHint.setText('当前网页版本暂未接入广告服务');
       }
       return;
     }
