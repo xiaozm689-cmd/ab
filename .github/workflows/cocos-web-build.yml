@@ -53,7 +53,7 @@ jobs:
           $buildDir = Join-Path $project 'build/web-mobile'
           New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
           $log = Join-Path $env:RUNNER_TEMP 'cocos-build.log'
-          $buildOptions = "platform=web-mobile;debug=true;buildPath=./build;logDest=$log"
+          $buildOptions = "platform=web-mobile;debug=true;useSplashScreen=false;buildPath=./build;logDest=$log"
           $args = @('--project', $project, '--build', $buildOptions)
           $process = Start-Process -FilePath $env:COCOS_CREATOR_EXE -ArgumentList $args -PassThru
           $deadline = (Get-Date).AddMinutes(20)
