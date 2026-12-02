@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Color Block</title>
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">COLOR BLOCK</div>
+        <div class="subtitle">沿着轴线滑动，让方块找到同色出口</div>
+      </div>
+      <div class="level-box"><span>关卡</span><strong id="level">1 / 3</strong></div>
+    </header>
+    <div id="game"></div>
+    <footer class="bottom">
+      <div class="stats"><span>步数 <b id="moves">0</b></span><span>剩余 <b id="remaining">5</b></span></div>
+      <div class="actions">
+        <button id="restart" type="button">重新开始</button>
+        <button id="next" type="button" disabled>下一关</button>
+      </div>
+      <div class="tip" id="tip">按住方块，沿它的方向滑动</div>
+    </footer>
+    <div id="debug" aria-live="polite">DEV · Phaser 3.90</div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
