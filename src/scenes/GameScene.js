@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { vibrateShort, playWoodBreak, setSoundEnabled, setMusicEnabled, isSoundEnabled, isMusicEnabled } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
 import { drawIcon } from '../assets/assets.js';
+import { drawGameBackground, drawBoardBase, drawGates, drawObstacle, drawPiece } from '../assets/board-renderers.js';
 import LEVELS from '../data/levels.json';
 
 const COLORS = VISUAL.colors;
@@ -158,40 +159,11 @@ export class GameScene extends Phaser.Scene {
     if (!this.g || !this.level) return;
     const g = this.g, w = this.scale.width, h = this.scale.height;
     g.clear();
-    g.fillStyle(COLORS.background, 1);
-    g.fillRect(0, 0, w, h);
+    drawGameBackground(this);
+    drawBoardBase(this);
 
-    // Soft floating backdrop accents.
-    g.fillStyle(COLORS.backdrop, 0.35);
-    g.fillCircle(w * 0.08, h * 0.37, 34);
-    g.fillCircle(w * 0.91, h * 0.68, 48);
-
-    // Board tray.
-    g.fillStyle(COLORS.boardShadow, 0.18);
-    g.fillRoundedRect(this.boardX - 8, this.boardY - 8, this.boardW + 16, this.boardH + 16, SHAPE.boardOuterRadius);
-    g.fillStyle(COLORS.boardFrame, 1);
-    g.fillRoundedRect(this.boardX - 6, this.boardY - 6, this.boardW + 12, this.boardH + 12, SHAPE.boardFrameRadius);
-    g.fillStyle(COLORS.boardCell, 1);
-    g.fillRoundedRect(this.boardX, this.boardY, this.boardW, this.boardH, SHAPE.boardInnerRadius);
-
-    // Cell guides.
-    g.lineStyle(1, COLORS.gridLine, 0.85);
-    for (let c = 1; c < this.level.cols; c++) {
-      const x = this.boardX + c * this.cell;
-      g.lineBetween(x, this.boardY + 5, x, this.boardY + this.boardH - 5);
-    }
-    for (let r = 1; r < this.level.rows; r++) {
-      const y = this.boardY + r * this.cell;
-      g.lineBetween(this.boardX + 5, y, this.boardX + this.boardW - 5, y);
-    }
-
-    this.drawGates();
-    for (const obstacle of (this.level.obstacles || [])) this.drawObstacle(obstacle);
-    // Draw every idle piece first, then the actively dragged piece last so it is always visually on top.
-    for (const p of this.pieces) {
-      if (p !== this.selected) this.drawPiece(p, false);
-    }
-    if (this.selected && this.pieces.includes(this.selected)) this.drawPiece(this.selected, true);
+  
+    if (this.selected && this.pieces.includes(this.selected)) drawPiece(this, this.selected, true);
      this.updateTimerText();
     this.drawTopIcons();
     if (this.isPaused) this.showPauseOverlay();
@@ -319,67 +291,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  drawObstacle(obstacle) {
-    const g = this.g;
-    const x = this.boardX + obstacle.x * this.cell + SHAPE.pieceInset;
-    const y = this.boardY + obstacle.y * this.cell + SHAPE.pieceInset;
-    const size = (obstacle.size || 2) * this.cell - SHAPE.pieceInset * 2;
-    g.fillStyle(0x596273, 1);
-    g.fillRoundedRect(x + 2, y + 4, size, size, SHAPE.pieceRadius);
-    g.fillStyle(0x8792A2, 1);
-    g.fillRoundedRect(x, y, size, size, SHAPE.pieceRadius);
-    g.lineStyle(2, 0x4B5563, 1);
-    g.strokeRoundedRect(x, y, size, size, SHAPE.pieceRadius);
-    g.lineStyle(2, 0xD5DAE1, 0.75);
-    g.lineBetween(x + 8, y + 8, x + size - 8, y + size - 8);
-    g.lineBetween(x + size - 8, y + 8, x + 8, y + size - 8);
-  }
 
-  drawPiece(p, selected) {
-    const g = this.g;
-    const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
-    const drawY = Number.isFinite(p.renderY) ? p.renderY : p.y;
-    let x = this.boardX + drawX * this.cell + SHAPE.pieceInset;
-    let y = this.boardY + drawY * this.cell + SHAPE.pieceInset;
-    const { w: pieceW, h: pieceH } = this.pieceSize(p);
-    let pw = pieceW * this.cell - SHAPE.pieceInset * 2;
-    let ph = pieceH * this.cell - SHAPE.pieceInset * 2;
-    const scaleX = p.squashX ?? 1;
-    const scaleY = p.squashY ?? 1;
-    x += (pw - pw * scaleX) / 2;
-    y += (ph - ph * scaleY) / 2;
-    pw *= scaleX;
-    ph *= scaleY;
-    const color = Phaser.Display.Color.HexStringToColor(p.color).color;
-    const base = Phaser.Display.Color.IntegerToColor(color);
-    const dark = Phaser.Display.Color.GetColor(
-      Math.round(base.red * 0.72), Math.round(base.green * 0.72), Math.round(base.blue * 0.72)
-    );
-    const light = Phaser.Display.Color.GetColor(
-      Math.min(255, base.red + 45), Math.min(255, base.green + 45), Math.min(255, base.blue + 45)
-    );
-    g.fillStyle(COLORS.pieceShadow, selected ? 0.24 : 0.14);
-    g.fillRoundedRect(x + 2, y + 4, pw, ph, 11);
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
-    g.lineStyle(selected ? 3 : 1.5, selected ? 0xFFFFFF : dark, 1);
-    g.strokeRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
-    g.fillStyle(light, 0.62);
-    g.fillRoundedRect(x + 5, y + 5, Math.max(8, pw - 10), 5, 3);
 
-    const across = pieceW;
-    const along = pieceH;
-    for (let a = 0; a < across; a++) {
-      for (let b = 0; b < along; b++) {
-        const cx = x + (a + 0.5) * this.cell;
-        const cy = y + (b + 0.5) * this.cell;
-        const r = this.cell * 0.105;
-        g.fillStyle(dark, 0.65); g.fillCircle(cx + 1.5, cy + 2, r + 1);
-        g.fillStyle(light, 1); g.fillCircle(cx - 1, cy - 1, r);
-        g.fillStyle(0xFFFFFF, 0.52); g.fillCircle(cx - 3, cy - 4, Math.max(2, r * 0.28));
-      }
-    }
-  }
+
 
    returnToLevelSelect() {
     // Explicitly stop the gameplay scene before returning. This guarantees a
