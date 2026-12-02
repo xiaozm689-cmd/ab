@@ -1,7 +1,7 @@
 // Central game asset module: procedural UI icons and synthesized audio.
 // Keep visual asset drawing and sound generation here so scenes only consume them.
 
-drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
+export function drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
     g.lineStyle(2.2, color, 1);
     if (type === 'pause') {
       g.fillStyle(color, 1);
