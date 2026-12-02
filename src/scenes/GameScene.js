@@ -440,7 +440,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.isConsuming) return;
-     if (this.completed) return;
+    if (this.completed) {
+      // Bottom navigation is removed; tap the cleared playfield to continue.
+      if (this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
+      else this.returnToLevelSelect();
+      return;
+    }
     const cell = this.pointToCell(pointer.x, pointer.y);
     if (!cell) return;
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
@@ -747,7 +752,7 @@ export class GameScene extends Phaser.Scene {
     if (this.pieces.length === 0) {
       this.completed = true;
       this.isPaused = false;
-      this.message.setText('关卡完成！');
+      this.message.setText('关卡完成！点击棋盘进入下一关');
     } else if (unlockedNextGate) {
       this.message.setText('第 ' + (this.gateStage + 1) + ' 扇门已开启，前一扇门已关闭');
     } else {
