@@ -454,8 +454,16 @@ export class GameScene extends Phaser.Scene {
       p.x = nx;
       p.y = ny;
       if (side) {
-        this.consumePieceAtGate(p, side);
-        return;
+        // A piece only disappears after its entire footprint has crossed the
+        // boundary. The first step outside the board is only a partial exit.
+        const fullyOutside = side === 'left' ? nx + w <= 0
+          : side === 'right' ? nx >= this.level.cols
+          : side === 'top' ? ny + h <= 0
+          : ny >= this.level.rows;
+        if (fullyOutside) {
+          this.consumePieceAtGate(p, side);
+          return;
+        }
       }
     }
   }}
