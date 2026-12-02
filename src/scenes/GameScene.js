@@ -17,7 +17,8 @@ const LEVELS = [
       { id: 'blue', color: pieceColor('blue'), x: 0, y: 1, len: 2, axis: 'v' },
       { id: 'green', color: pieceColor('green'), x: 3, y: 3, len: 2, axis: 'h' },
       { id: 'yellow', color: pieceColor('yellow'), x: 2, y: 2, len: 2, axis: 'v' },
-      { id: 'purple', color: pieceColor('purple'), x: 0, y: 4, len: 2, axis: 'h' }
+      { id: 'purple', color: pieceColor('purple'), x: 0, y: 4, len: 2, axis: 'h' },
+      { id: 'red-square', color: pieceColor('red'), x: 3, y: 0, shape: 'square', size: 2 }
     ]
   },
   {
@@ -91,7 +92,7 @@ export class GameScene extends Phaser.Scene {
     this.levelText = this.add.text(0, 0, '', {
       fontFamily: TYPE.family, fontSize: TYPE.bodySize, color: COLORS.levelText
     }).setOrigin(0.5);
-    this.message = this.add.text(0, 0, '沿积木方向滑动，让它从同色出口离开', {
+    this.message = this.add.text(0, 0, '上下左右拖动方块，让它从同色出口离开', {
       fontFamily: TYPE.family, fontSize: TYPE.messageSize, color: COLORS.messageText,
       align: 'center'
     }).setOrigin(0.5);
@@ -214,8 +215,9 @@ export class GameScene extends Phaser.Scene {
     const g = this.g;
     const x = this.boardX + p.x * this.cell + SHAPE.pieceInset;
     const y = this.boardY + p.y * this.cell + SHAPE.pieceInset;
-    const pw = (p.axis === 'h' ? p.len : 1) * this.cell - SHAPE.pieceInset * 2;
-    const ph = (p.axis === 'v' ? p.len : 1) * this.cell - SHAPE.pieceInset * 2;
+    const { w: pieceW, h: pieceH } = this.pieceSize(p);
+    const pw = pieceW * this.cell - SHAPE.pieceInset * 2;
+    const ph = pieceH * this.cell - SHAPE.pieceInset * 2;
     const color = Phaser.Display.Color.HexStringToColor(p.color).color;
     const base = Phaser.Display.Color.IntegerToColor(color);
     const dark = Phaser.Display.Color.GetColor(
@@ -233,8 +235,8 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(light, 0.62);
     g.fillRoundedRect(x + 5, y + 5, Math.max(8, pw - 10), 5, 3);
 
-    const across = p.axis === 'h' ? p.len : 1;
-    const along = p.axis === 'v' ? p.len : 1;
+    const across = pieceW;
+    const along = pieceH;
     for (let a = 0; a < across; a++) {
       for (let b = 0; b < along; b++) {
         const cx = x + (a + 0.5) * this.cell;
@@ -293,11 +295,13 @@ export class GameScene extends Phaser.Scene {
 
   onMove(pointer) {
     if (!this.selected || !this.dragStart || !pointer.isDown) return;
-    const delta = this.selected.axis === 'h'
-      ? pointer.x - this.dragStart.x : pointer.y - this.dragStart.y;
-    const steps = Math.round(delta / this.cell);
-    this.moveSelected(this.dragStart.px + (this.selected.axis === 'h' ? steps : 0),
-      this.dragStart.py + (this.selected.axis === 'v' ? steps : 0));
+    const dx = pointer.x - this.dragStart.x;
+    const dy = pointer.y - this.dragStart.y;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      this.moveSelected(this.dragStart.px + Math.round(dx / this.cell), this.dragStart.py);
+    } else {
+      this.moveSelected(this.dragStart.px, this.dragStart.py + Math.round(dy / this.cell));
+    }
     this.draw();
   }
 
@@ -318,7 +322,7 @@ export class GameScene extends Phaser.Scene {
       }
     } else {
       this.moves++;
-      this.message.setText('继续寻找同色出口');
+      this.message.setText('上下左右移动，寻找同色出口');
     }
     this.draw();
   }
@@ -330,69 +334,61 @@ export class GameScene extends Phaser.Scene {
     return { x: col, y: row };
   }
 
-  contains(p, x, y) {
-    return p.axis === 'h'
-      ? y === p.y && x >= p.x && x < p.x + p.len
-      : x === p.x && y >= p.y && y < p.y + p.len;
+  pieceSize(p) {
+    if (p.shape === 'square') return { w: p.size || 2, h: p.size || 2 };
+    return p.axis === 'h' ? { w: p.len, h: 1 } : { w: 1, h: p.len };
   }
 
-  gateFor(p, side, lane) {
-    return this.level.gates.some(g => g.side === side && g.lane === lane && g.color.toLowerCase() === p.color.toLowerCase());
+  contains(p, x, y) {
+    const { w, h } = this.pieceSize(p);
+    return x >= p.x && x < p.x + w && y >= p.y && y < p.y + h;
+  }
+
+  gateFor(p, side, laneStart, laneEnd) {
+    const color = p.color.toLowerCase();
+    return this.level.gates.some(g => g.side === side && g.lane >= laneStart && g.lane <= laneEnd && g.color.toLowerCase() === color);
   }
 
   isAtExit(p) {
-    if (p.axis === 'h') {
-      if (p.x < 0) return this.gateFor(p, 'left', p.y);
-      if (p.x + p.len > this.level.cols) return this.gateFor(p, 'right', p.y);
-    } else {
-      if (p.y < 0) return this.gateFor(p, 'top', p.x);
-      if (p.y + p.len > this.level.rows) return this.gateFor(p, 'bottom', p.x);
-    }
+    const { w, h } = this.pieceSize(p);
+    if (p.x + w <= 0) return this.gateFor(p, 'left', p.y, p.y + h - 1);
+    if (p.x >= this.level.cols) return this.gateFor(p, 'right', p.y, p.y + h - 1);
+    if (p.y + h <= 0) return this.gateFor(p, 'top', p.x, p.x + w - 1);
+    if (p.y >= this.level.rows) return this.gateFor(p, 'bottom', p.x, p.x + w - 1);
     return false;
   }
 
   moveSelected(targetX, targetY) {
     const p = this.selected;
     const others = this.pieces.filter(other => other !== p);
-    const horizontal = p.axis === 'h';
-    const target = horizontal ? targetX : targetY;
-    let current = horizontal ? p.x : p.y;
-    const direction = Math.sign(target - current);
-    if (!direction) return;
-    let guard = 0;
-    while (current !== target && guard++ < 30) {
-      const next = current + direction;
-      let side = null, lane = horizontal ? p.y : p.x;
-      if (horizontal && next < 0) side = 'left';
-      else if (horizontal && next + p.len > this.level.cols) side = 'right';
-      else if (!horizontal && next < 0) side = 'top';
-      else if (!horizontal && next + p.len > this.level.rows) side = 'bottom';
-
+    let dx = targetX - p.x, dy = targetY - p.y;
+    if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+    else dx = 0;
+    const steps = Math.abs(dx || dy);
+    const sx = Math.sign(dx), sy = Math.sign(dy);
+    const { w, h } = this.pieceSize(p);
+    for (let step = 0; step < steps; step++) {
+      const nx = p.x + sx, ny = p.y + sy;
+      let side = null;
+      if (nx < 0) side = 'left';
+      else if (nx + w > this.level.cols) side = 'right';
+      else if (ny < 0) side = 'top';
+      else if (ny + h > this.level.rows) side = 'bottom';
       if (side) {
-        if (!this.gateFor(p, side, lane)) break;
-        current = next;
-        if (horizontal) p.x = current; else p.y = current;
-        // Once the matching piece has crossed the gate, allow it to leave the board.
-        continue;
+        const laneStart = side === 'left' || side === 'right' ? ny : nx;
+        const laneEnd = side === 'left' || side === 'right' ? ny + h - 1 : nx + w - 1;
+        if (!this.gateFor(p, side, laneStart, laneEnd)) break;
       }
-
-      const nx = horizontal ? next : p.x;
-      const ny = horizontal ? p.y : next;
       let blocked = false;
       for (const other of others) {
-        for (let k = 0; k < other.len; k++) {
-          const ox = other.x + (other.axis === 'h' ? k : 0);
-          const oy = other.y + (other.axis === 'v' ? k : 0);
-          for (let j = 0; j < p.len; j++) {
-            const px = nx + (horizontal ? j : 0);
-            const py = ny + (horizontal ? 0 : j);
-            if (px === ox && py === oy) blocked = true;
-          }
+        const size = this.pieceSize(other);
+        if (nx < other.x + size.w && nx + w > other.x && ny < other.y + size.h && ny + h > other.y) {
+          blocked = true;
+          break;
         }
       }
       if (blocked) break;
-      current = next;
-      if (horizontal) p.x = current; else p.y = current;
+      p.x = nx;
+      p.y = ny;
     }
-  }
-}
+  }}
