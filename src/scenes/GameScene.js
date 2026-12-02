@@ -21,6 +21,11 @@ export class GameScene extends Phaser.Scene {
     this.g = null;
     this.combo = 0;
     this.lastConsumeAt = 0;
+    this.timeLimit = 120;
+    this.timeRemaining = 120;
+    this.isPaused = false;
+    this.timeExpired = false;
+    this.countdownAccumulator = 0;
   }
 
   create() {
@@ -43,6 +48,38 @@ export class GameScene extends Phaser.Scene {
     this.footer = this.add.text(0, 0, '拖动积木  ·  对准同色出口  ·  清空棋盘', {
       fontFamily: TYPE.family, fontSize: TYPE.footerSize, color: COLORS.footerText
     }).setOrigin(0.5);
+    this.timerText = this.add.text(0, 0, 'TIME 02:00', {
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
+      color: COLORS.levelText
+    }).setOrigin(0.5).setDepth(40);
+    this.pauseText = this.add.text(0, 0, '暂停', {
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
+      color: COLORS.buttonTextHex
+    }).setOrigin(0.5).setDepth(40);
+    this.pausePanelG = this.add.graphics().setDepth(50);
+    this.pauseTitle = this.add.text(0, 0, '', {
+      fontFamily: TYPE.family, fontSize: '24px', fontStyle: 'bold',
+      color: COLORS.titleText, align: 'center'
+    }).setOrigin(0.5).setDepth(51);
+    this.pauseHint = this.add.text(0, 0, '', {
+      fontFamily: TYPE.family, fontSize: TYPE.messageSize,
+      color: COLORS.messageText, align: 'center'
+    }).setOrigin(0.5).setDepth(51);
+    this.pauseContinue = this.add.text(0, 0, '继续游戏', {
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
+      color: COLORS.buttonTextHex, backgroundColor: '#FFFFFF',
+      padding: { x: 16, y: 10 }
+    }).setOrigin(0.5).setDepth(52);
+    this.pauseBack = this.add.text(0, 0, '返回选关页面', {
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
+      color: COLORS.buttonTextHex, backgroundColor: '#FFFFFF',
+      padding: { x: 16, y: 10 }
+    }).setOrigin(0.5).setDepth(52);
+    this.pauseRestart = this.add.text(0, 0, '重新开始', {
+      fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
+      color: COLORS.buttonTextHex, backgroundColor: '#FFFFFF',
+      padding: { x: 16, y: 10 }
+    }).setOrigin(0.5).setDepth(52);
 
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
@@ -55,6 +92,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (!this.isPaused && !this.completed && !this.timeExpired) {
+      this.countdownAccumulator += Math.max(0, delta);
+      while (this.countdownAccumulator >= 1000 && this.timeRemaining > 0) {
+        this.countdownAccumulator -= 1000;
+        this.timeRemaining--;
+        this.updateTimerText();
+      }
+      if (this.timeRemaining <= 0) {
+        this.timeRemaining = 0;
+        this.timeExpired = true;
+        this.isPaused = true;
+        this.showPauseOverlay();
+      }
+    }
+    if (this.isPaused) return;
     const blend = 1 - Math.exp(-Math.max(0, delta) / 42);
     let changed = false;
     for (const p of this.pieces) {
@@ -86,6 +138,12 @@ export class GameScene extends Phaser.Scene {
     this.combo = 0;
     this.lastConsumeAt = 0;
     this.completed = false;
+    this.timeRemaining = this.timeLimit;
+    this.countdownAccumulator = 0;
+    this.isPaused = false;
+    this.timeExpired = false;
+    this.updateTimerText();
+    this.hidePauseOverlay();
     this.message.setText('上下左右拖动方块，让它从同色出口离开');
     this.layout();
     this.draw();
@@ -97,6 +155,8 @@ export class GameScene extends Phaser.Scene {
     this.title.setPosition(w / 2, Math.max(36, h * 0.065));
     this.subtitle.setPosition(w / 2, h * 0.125);
     this.levelText.setPosition(w / 2, h * 0.19);
+    this.timerText?.setPosition(Math.max(48, w * 0.16), h * 0.19);
+    this.pauseText?.setPosition(w - Math.max(42, w * 0.14), h * 0.19);
     this.message.setPosition(w / 2, h * 0.235);
     const availableW = w - 48;
     const availableH = h * 0.48;
@@ -155,7 +215,52 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.selected && this.pieces.includes(this.selected)) this.drawPiece(this.selected, true);
     this.drawButtons();
-    this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' 次');
+    this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关');
+    this.updateTimerText();
+    this.pauseText.setText(this.isPaused ? '' : '暂停');
+    if (this.isPaused) this.showPauseOverlay();
+  }
+
+  updateTimerText() {
+    if (!this.timerText) return;
+    const seconds = Math.max(0, Math.ceil(this.timeRemaining ?? this.timeLimit));
+    const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const ss = String(seconds % 60).padStart(2, '0');
+    this.timerText.setText('TIME ' + mm + ':' + ss);
+    this.timerText.setColor(seconds <= 20 ? '#D94B45' : COLORS.levelText);
+  }
+
+  hidePauseOverlay() {
+    if (!this.pausePanelG) return;
+    this.pausePanelG.clear();
+    this.pauseTitle.setVisible(false);
+    this.pauseHint.setVisible(false);
+    this.pauseContinue.setVisible(false);
+    this.pauseBack.setVisible(false);
+    this.pauseRestart.setVisible(false);
+  }
+
+  showPauseOverlay() {
+    if (!this.pausePanelG || !this.boardX) return;
+    const g = this.pausePanelG;
+    const x = this.boardX - 8, y = this.boardY - 8;
+    const width = this.boardW + 16, height = this.boardH + 16;
+    g.clear();
+    g.fillStyle(0x172033, 0.91);
+    g.fillRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
+    g.lineStyle(2, 0xFFFFFF, 0.28);
+    g.strokeRoundedRect(x, y, width, height, SHAPE.boardOuterRadius);
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+    this.pauseTitle.setText(this.timeExpired ? '时间到' : '游戏暂停');
+    this.pauseTitle.setPosition(centerX, centerY - 66).setVisible(true);
+    this.pauseHint.setText(this.timeExpired ? '本关挑战失败' : '休息一下，准备继续');
+    this.pauseHint.setPosition(centerX, centerY - 28).setVisible(true);
+    this.pauseContinue.setVisible(!this.timeExpired);
+    this.pauseContinue.setPosition(centerX, centerY + 18);
+    this.pauseRestart.setVisible(this.timeExpired);
+    this.pauseRestart.setPosition(centerX, centerY + 18);
+    this.pauseBack.setPosition(centerX, centerY + 68).setVisible(true);
   }
 
   drawGates() {
@@ -292,6 +397,34 @@ export class GameScene extends Phaser.Scene {
   }
 
   onDown(pointer) {
+    if (this.isPaused) {
+      const x = this.boardX - 8, y = this.boardY - 8;
+      const centerX = x + (this.boardW + 16) / 2;
+      const centerY = y + (this.boardH + 16) / 2;
+      if (Math.abs(pointer.x - centerX) < 110 && Math.abs(pointer.y - (centerY + 68)) < 26) {
+        this.scene.start('LevelSelectScene');
+        return;
+      }
+      if (this.timeExpired && Math.abs(pointer.x - centerX) < 100 &&
+          Math.abs(pointer.y - (centerY + 18)) < 26) {
+        this.loadLevel(this.levelIndex);
+        return;
+      }
+      if (!this.timeExpired && Math.abs(pointer.x - centerX) < 100 &&
+          Math.abs(pointer.y - (centerY + 18)) < 26) {
+        this.isPaused = false;
+        this.hidePauseOverlay();
+        this.draw();
+        return;
+      }
+      return;
+    }
+    if (this.pauseText && Math.abs(pointer.x - this.pauseText.x) < 42 &&
+        Math.abs(pointer.y - this.pauseText.y) < 24) {
+      this.isPaused = true;
+      this.showPauseOverlay();
+      return;
+    }
     if (this.isConsuming) return;
     if (pointer.y > this.buttonY - 28 && pointer.y < this.buttonY + 28) {
       const button = this.buttons.find(b => Math.abs(pointer.x - b.x) < 60);
@@ -324,7 +457,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMove(pointer) {
-    if (this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
+    if (this.isPaused || this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
     const p = this.selected;
     this.lastDragPointer = { x: pointer.x, y: pointer.y };
 
@@ -446,7 +579,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   onUp(pointer) {
-    if (this.isConsuming || !this.selected) return;
+    if (this.isPaused || this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
@@ -609,6 +742,7 @@ export class GameScene extends Phaser.Scene {
     if (unlockedNextGate) this.gateStage = (this.gateStage + 1) % this.level.gates.length;
     if (this.pieces.length === 0) {
       this.completed = true;
+      this.isPaused = false;
       this.message.setText(this.levelIndex === LEVELS.length - 1
         ? '本轮完成！点击「再来一轮」从第一关开始'
         : '关卡完成！点击「下一关」继续');
