@@ -42,6 +42,26 @@ export function drawIcon(g, x, y, r, type, color = 0xFFFFFF, active = true) {
       g.strokeRoundedRect(x - r * 0.78, y - r * 0.55, r * 1.56, r * 1.1, 3);
       g.fillStyle(color, 1);
       g.fillTriangle(x - r * 0.18, y - r * 0.32, x - r * 0.18, y + r * 0.32, x + r * 0.38, y);
+    } else if (type === 'freeze') {
+      g.lineStyle(2.4, color, 1);
+      g.lineBetween(x, y - r * 0.82, x, y + r * 0.82);
+      g.lineBetween(x - r * 0.72, y - r * 0.42, x + r * 0.72, y + r * 0.42);
+      g.lineBetween(x - r * 0.72, y + r * 0.42, x + r * 0.72, y - r * 0.42);
+      for (let i = 0; i < 6; i++) {
+        const angle = i * Math.PI / 3;
+        const bx = x + Math.cos(angle) * r * 0.62;
+        const by = y + Math.sin(angle) * r * 0.62;
+        g.lineBetween(bx, by, bx - Math.cos(angle - 0.55) * r * 0.22, by - Math.sin(angle - 0.55) * r * 0.22);
+        g.lineBetween(bx, by, bx - Math.cos(angle + 0.55) * r * 0.22, by - Math.sin(angle + 0.55) * r * 0.22);
+      }
+    } else if (type === 'rocket') {
+      g.fillStyle(color, 1);
+      g.fillTriangle(x, y - r * 0.9, x - r * 0.52, y + r * 0.45, x + r * 0.52, y + r * 0.45);
+      g.fillCircle(x, y - r * 0.05, r * 0.19);
+      g.lineStyle(2, color, 1);
+      g.lineBetween(x - r * 0.34, y + r * 0.35, x - r * 0.72, y + r * 0.78);
+      g.lineBetween(x + r * 0.34, y + r * 0.35, x + r * 0.72, y + r * 0.78);
+      g.lineBetween(x, y + r * 0.48, x, y + r * 0.9);
     } else if (type === 'restart') {
       g.beginPath(); g.arc(x, y, r * 0.58, -0.8, 4.7, false); g.strokePath();
       g.lineBetween(x + r * 0.38, y - r * 0.72, x + r * 0.76, y - r * 0.68);
