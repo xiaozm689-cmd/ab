@@ -282,6 +282,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   onDown(pointer) {
+    if (this.isConsuming) return;
     if (pointer.y > this.buttonY - 28 && pointer.y < this.buttonY + 28) {
       const button = this.buttons.find(b => Math.abs(pointer.x - b.x) < 60);
       if (button?.action === 'reset') this.loadLevel(0);
@@ -299,7 +300,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMove(pointer) {
-    if (!this.selected || !this.dragStart || !pointer.isDown) return;
+    if (this.isConsuming || !this.selected || !this.dragStart || !pointer.isDown) return;
     this.selected.x = this.dragStart.px;
     this.selected.y = this.dragStart.py;
     const dx = pointer.x - this.dragStart.x;
@@ -313,7 +314,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   onUp() {
-    if (!this.selected) return;
+    if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     this.selected = null;
     this.dragStart = null;
@@ -361,6 +362,59 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
+  consumePieceAtGate(p, side) {
+    if (this.isConsuming) return;
+    this.isConsuming = true;
+    this.selected = null;
+    this.dragStart = null;
+    const { w, h } = this.pieceSize(p);
+    const startX = this.boardX + (p.x + w / 2) * this.cell;
+    const startY = this.boardY + (p.y + h / 2) * this.cell;
+    const color = Phaser.Display.Color.HexStringToColor(p.color).color;
+    const visual = this.add.rectangle(
+      startX, startY,
+      Math.max(12, w * this.cell - 8),
+      Math.max(12, h * this.cell - 8),
+      color, 1
+    ).setDepth(20).setStrokeStyle(2, 0xFFFFFF, 0.9);
+
+    const direction = {
+      left: [-this.cell * 0.8, 0],
+      right: [this.cell * 0.8, 0],
+      top: [0, -this.cell * 0.8],
+      bottom: [0, this.cell * 0.8]
+    }[side];
+
+    this.pieces = this.pieces.filter(piece => piece.id !== p.id);
+    this.moves++;
+    if (this.pieces.length === 0) {
+      this.completed = true;
+      this.message.setText(this.levelIndex === LEVELS.length - 1
+        ? '本轮完成！点击「再来一轮」从第一关开始'
+        : '关卡完成！点击「下一关」继续');
+    } else {
+      this.message.setText('漂亮！方块被出口吸入了');
+    }
+    vibrateShort();
+    this.draw();
+
+    this.tweens.add({
+      targets: visual,
+      x: startX + direction[0],
+      y: startY + direction[1],
+      scaleX: 0.08,
+      scaleY: 0.08,
+      alpha: 0,
+      duration: 190,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        visual.destroy();
+        this.isConsuming = false;
+        this.draw();
+      }
+    });
+  }
+
   isAtExit(p) {
     const { w, h } = this.pieceSize(p);
     if (p.x + w <= 0) return this.gateFor(p, 'left', p.y, p.y + h - 1);
@@ -402,5 +456,9 @@ export class GameScene extends Phaser.Scene {
       if (blocked) break;
       p.x = nx;
       p.y = ny;
+      if (side) {
+        this.consumePieceAtGate(p, side);
+        return;
+      }
     }
   }}
