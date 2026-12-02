@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { VISUAL } from '../theme/visual.js';
+import { drawLevelSelectBackground } from '../assets/board-renderers.js';
 import LEVELS from '../data/levels.json';
 
 const C = VISUAL.colors;
@@ -37,11 +38,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!this.g) return;
     const w = this.scale.width, h = this.scale.height;
     this.g.clear();
-    this.g.fillStyle(C.background, 1);
-    this.g.fillRect(0, 0, w, h);
-    this.g.fillStyle(C.backdrop, 0.35);
-    this.g.fillCircle(w * 0.08, h * 0.34, 34);
-    this.g.fillCircle(w * 0.92, h * 0.72, 46);
+    drawLevelSelectBackground(this);
 
     this.title.setPosition(w / 2, Math.max(38, h * 0.075));
     this.subtitle.setPosition(w / 2, h * 0.16);
