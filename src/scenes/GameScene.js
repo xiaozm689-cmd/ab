@@ -167,19 +167,19 @@ export class GameScene extends Phaser.Scene {
       const glowAlpha = isActive ? 0.16 : 0;
       const bodyAlpha = isActive ? 1 : 0.32;
       const lineAlpha = isActive ? 0.95 : 0.45;
-      const span = (gate.length || 2) * this.cell;
+      const span = 2 * this.cell; // Render every gate at the fixed two-cell length.
 
       if (gate.side === 'left' || gate.side === 'right') {
         const x = gate.side === 'left' ? this.boardX - 4 : this.boardX + this.boardW - 4;
         const y = this.boardY + gate.lane * this.cell + this.cell * 0.08;
         if (isActive) {
           g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x - 6, y, 12, span - this.cell * 0.16, 6);
+          g.fillRoundedRect(x - 6, y, 12, span, 6);
         }
         g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x - 3, y + 4, 6, span - this.cell * 0.16 - 8, 3);
+        g.fillRoundedRect(x - 4, y + 2, 8, span - 4, 4);
         g.lineStyle(2, color, lineAlpha);
-        const midY = y + span / 2 - this.cell * 0.08;
+        const midY = y + span / 2;
         g.lineBetween(gate.side === 'left' ? x - 11 : x + 5, midY,
           gate.side === 'left' ? x - 5 : x + 11, midY);
       } else {
@@ -187,12 +187,12 @@ export class GameScene extends Phaser.Scene {
         const y = gate.side === 'top' ? this.boardY - 4 : this.boardY + this.boardH - 4;
         if (isActive) {
           g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x, y - 6, span - this.cell * 0.16, 12, 6);
+          g.fillRoundedRect(x, y - 6, span, 12, 6);
         }
         g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x + 4, y - 3, span - this.cell * 0.16 - 8, 6, 3);
+        g.fillRoundedRect(x + 2, y - 4, span - 4, 8, 4);
         g.lineStyle(2, color, lineAlpha);
-        const midX = x + span / 2 - this.cell * 0.08;
+        const midX = x + span / 2;
         g.lineBetween(midX, y - 11, midX, y - 5);
       }
     }
