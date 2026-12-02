@@ -446,27 +446,29 @@ export class GameScene extends Phaser.Scene {
     const piece = this.selected;
     const start = this.dragStart;
 
-    // Dragging handles exits. Releasing only performs independent grid snaps.
+    // Exit handling happens during dragging. On release, snap from the
+    // actual endpoint reached by the drag path, never replay the route
+    // from the original pointer-down position.
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
-    const cellsX = Math.round(freeX - start.px);
-    const cellsY = Math.round(freeY - start.py);
-
     const { w, h } = this.pieceSize(piece);
-    const targetX = Phaser.Math.Clamp(start.px + cellsX, 0, this.level.cols - w);
-    const targetY = Phaser.Math.Clamp(start.py + cellsY, 0, this.level.rows - h);
+    const targetX = Phaser.Math.Clamp(Math.round(freeX), 0, this.level.cols - w);
+    const targetY = Phaser.Math.Clamp(Math.round(freeY), 0, this.level.rows - h);
+    const blockers = this.pieces.filter(other => other !== piece)
+      .concat(this.level.obstacles || []);
 
-    // Test each axis from the original position, with the other axis held
-    // at its original coordinate. A blocked axis returns to its own origin;
-    // it must not cancel or obstruct the other axis's snap calculation.
+    // Each axis independently checks only its short snap from the actual
+    // drag endpoint. The other coordinate stays at that endpoint while
+    // checking, so a previous turn in the drag path is preserved.
     const canSnapAxis = (axis, target) => {
-      const blockers = this.pieces.filter(other => other !== piece)
-        .concat(this.level.obstacles || []);
-      const delta = target - (axis === 'x' ? start.px : start.py);
-      const direction = Math.sign(delta);
-      for (let step = 1; step <= Math.abs(delta); step++) {
-        const testX = axis === 'x' ? start.px + direction * step : start.px;
-        const testY = axis === 'y' ? start.py + direction * step : start.py;
+      const from = axis === 'x' ? freeX : freeY;
+      const delta = target - from;
+      const distance = Math.abs(delta);
+      const count = Math.max(1, Math.ceil(distance / 0.025));
+      const step = delta / count;
+      for (let i = 1; i <= count; i++) {
+        const testX = axis === 'x' ? freeX + step * i : freeX;
+        const testY = axis === 'y' ? freeY + step * i : freeY;
         if (testX < 0 || testY < 0 ||
             testX + w > this.level.cols || testY + h > this.level.rows) return false;
 
@@ -474,23 +476,26 @@ export class GameScene extends Phaser.Scene {
           const size = other.shape === 'square'
             ? { w: other.size || 2, h: other.size || 2 }
             : this.pieceSize(other);
-          if (testX < other.x + size.w && testX + w > other.x &&
-              testY < other.y + size.h && testY + h > other.y) return false;
+          const overlapX = Math.min(testX + w, other.x + size.w) - Math.max(testX, other.x);
+          const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
+          if (overlapX > 0.001 && overlapY > 0.001) return false;
         }
       }
       return true;
     };
 
-    const canX = cellsX === 0 || canSnapAxis('x', targetX);
-    const canY = cellsY === 0 || canSnapAxis('y', targetY);
+    const canX = Math.abs(targetX - freeX) < 0.001 || canSnapAxis('x', targetX);
+    const canY = Math.abs(targetY - freeY) < 0.001 || canSnapAxis('y', targetY);
 
-    piece.x = canX ? targetX : start.px;
-    piece.y = canY ? targetY : start.py;
+    // If a local snap is blocked, keep that axis exactly where the drag
+    // actually stopped instead of rewinding it to the turn point or origin.
+    piece.x = canX ? targetX : freeX;
+    piece.y = canY ? targetY : freeY;
     piece.visualTargetX = piece.x;
     piece.visualTargetY = piece.y;
 
-    if (!canX) this.bumpPiece(piece, Math.sign(cellsX), 0);
-    if (!canY) this.bumpPiece(piece, 0, Math.sign(cellsY));
+    if (!canX) this.bumpPiece(piece, Math.sign(targetX - freeX), 0);
+    if (!canY) this.bumpPiece(piece, 0, Math.sign(targetY - freeY));
 
     this.selected = null;
     this.dragStart = null;
@@ -499,7 +504,7 @@ export class GameScene extends Phaser.Scene {
     this.lastDragPointer = null;
     this.settlePiece(piece);
 
-    if (piece.x !== start.px || piece.y !== start.py) this.moves++;
+    if (Math.abs(piece.x - start.px) > 0.001 || Math.abs(piece.y - start.py) > 0.001) this.moves++;
     this.message.setText('上下左右移动，寻找同色出口');
     this.draw();
   }
