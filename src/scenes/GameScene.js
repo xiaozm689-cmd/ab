@@ -393,6 +393,28 @@ export class GameScene extends Phaser.Scene {
     if (this.isConsuming || !this.selected) return;
     const piece = this.selected;
     const start = this.dragStart;
+    // Include the final pointer position in case pointerup arrived without
+    // a matching pointermove event.
+    if (Number.isFinite(pointer?.x) && Number.isFinite(pointer?.y) && this.lastDragPointer) {
+      const finalDx = (pointer.x - this.lastDragPointer.x) / this.cell;
+      const finalDy = (pointer.y - this.lastDragPointer.y) / this.cell;
+      const fx = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
+      const fy = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
+      const mx = this.applyFreeDragAxis(piece, fx, fy, finalDx, 0);
+      if (mx.exit) {
+        piece.x = mx.x; piece.y = fy;
+        this.consumePieceAtGate(piece, mx.exit);
+        return;
+      }
+      const my = this.applyFreeDragAxis(piece, mx.x, fy, 0, finalDy);
+      if (my.exit) {
+        piece.x = mx.x; piece.y = my.y;
+        this.consumePieceAtGate(piece, my.exit);
+        return;
+      }
+      piece.visualTargetX = my.x;
+      piece.visualTargetY = my.y;
+    }
     const freeX = Number.isFinite(piece.visualTargetX) ? piece.visualTargetX : piece.x;
     const freeY = Number.isFinite(piece.visualTargetY) ? piece.visualTargetY : piece.y;
     const dx = freeX - start.px;
