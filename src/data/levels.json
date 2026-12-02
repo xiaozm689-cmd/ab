@@ -5,19 +5,19 @@
     "gates": [
       {
         "side": "top",
-        "lane": 0,
+        "lane": 2,
         "length": 2,
         "color": "#F05263"
       },
       {
         "side": "left",
-        "lane": 2,
+        "lane": 0,
         "length": 2,
         "color": "#3289E8"
       },
       {
         "side": "right",
-        "lane": 4,
+        "lane": 0,
         "length": 2,
         "color": "#32B978"
       }
