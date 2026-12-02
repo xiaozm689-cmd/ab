@@ -401,10 +401,10 @@ export class GameScene extends Phaser.Scene {
           const enteredDepth = exit === 'left' ? -nx
             : exit === 'right' ? nx + w - this.level.cols
             : exit === 'top' ? -ny : ny + h - this.level.rows;
-          // Let the matching block pass through the wall. Consume only after
-          // Consume when penetration reaches 90% of the piece's span
-          // perpendicular to the exit direction (the gate-alignment width).
-          if (enteredDepth >= pieceSpan * 0.9) return { x: nx, y: ny, exit };
+          // The 90% rule is only for alignment along the wall, not penetration.
+          // Consume once the block has crossed the visible wall thickness.
+          const wallThickness = 6 / this.cell;
+          if (enteredDepth >= wallThickness) return { x: nx, y: ny, exit };
           x = nx;
           y = ny;
           continue;
