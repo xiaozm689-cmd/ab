@@ -125,6 +125,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.drawGates();
+    for (const obstacle of (this.level.obstacles || [])) this.drawObstacle(obstacle);
     for (const p of this.pieces) this.drawPiece(p, p === this.selected);
     this.drawButtons();
     this.levelText.setText('第 ' + (this.level.levelNumber || this.levelIndex + 1) + ' 关     剩余 ' + this.pieces.length + ' 块     移动 ' + this.moves + ' 次');
@@ -172,6 +173,22 @@ export class GameScene extends Phaser.Scene {
         g.lineBetween(midX, y - 11, midX, y - 5);
       }
     }
+  }
+
+  drawObstacle(obstacle) {
+    const g = this.g;
+    const x = this.boardX + obstacle.x * this.cell + SHAPE.pieceInset;
+    const y = this.boardY + obstacle.y * this.cell + SHAPE.pieceInset;
+    const size = (obstacle.size || 2) * this.cell - SHAPE.pieceInset * 2;
+    g.fillStyle(0x596273, 1);
+    g.fillRoundedRect(x + 2, y + 4, size, size, SHAPE.pieceRadius);
+    g.fillStyle(0x8792A2, 1);
+    g.fillRoundedRect(x, y, size, size, SHAPE.pieceRadius);
+    g.lineStyle(2, 0x4B5563, 1);
+    g.strokeRoundedRect(x, y, size, size, SHAPE.pieceRadius);
+    g.lineStyle(2, 0xD5DAE1, 0.75);
+    g.lineBetween(x + 8, y + 8, x + size - 8, y + size - 8);
+    g.lineBetween(x + size - 8, y + 8, x + 8, y + size - 8);
   }
 
   drawPiece(p, selected) {
@@ -424,8 +441,10 @@ export class GameScene extends Phaser.Scene {
         if (!this.gateFor(p, side, laneStart, laneEnd)) break;
       }
       let blocked = false;
-      for (const other of others) {
-        const size = this.pieceSize(other);
+      for (const other of [...others, ...(this.level.obstacles || [])]) {
+        const size = other.shape === 'square'
+          ? { w: other.size || 2, h: other.size || 2 }
+          : this.pieceSize(other);
         if (nx < other.x + size.w && nx + w > other.x && ny < other.y + size.h && ny + h > other.y) {
           blocked = true;
           break;
