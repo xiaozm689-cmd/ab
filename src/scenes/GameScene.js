@@ -618,7 +618,13 @@ export class GameScene extends Phaser.Scene {
       this.message.setText('漂亮！方块被出口吸入了');
     }
     vibrateShort();
-    this.emitGateBurst(startX, startY, color, side);
+    const gatePoint = {
+      left: [this.boardX, this.boardY + (p.y + h / 2) * this.cell],
+      right: [this.boardX + this.boardW, this.boardY + (p.y + h / 2) * this.cell],
+      top: [this.boardX + (p.x + w / 2) * this.cell, this.boardY],
+      bottom: [this.boardX + (p.x + w / 2) * this.cell, this.boardY + this.boardH]
+    }[side];
+    this.emitGateBurst(gatePoint[0], gatePoint[1], color, side);
     this.draw();
 
     this.tweens.add({
@@ -711,25 +717,60 @@ export class GameScene extends Phaser.Scene {
   }
 
   emitGateBurst(x, y, color, side) {
-    // Small colored shards make the exit feedback read as a smash,
-    // rather than only a soft suction/fade.
-    for (let i = 0; i < 12; i++) {
-      const angle = (Math.PI * 2 * i) / 12 + Phaser.Math.FloatBetween(-0.18, 0.18);
-      const distance = Phaser.Math.Between(18, 38);
+    // Break into small shards at the gate mouth; the burst is biased outward
+    // so the pieces visibly smash through the exit instead of exploding in place.
+    const baseAngle = {
+      left: Math.PI,
+      right: 0,
+      top: -Math.PI / 2,
+      bottom: Math.PI / 2
+    }[side];
+
+    const flash = this.add.circle(x, y, 7, 0xFFFFFF, 0.9).setDepth(31);
+    this.tweens.add({
+      targets: flash,
+      radius: 22,
+      alpha: 0,
+      duration: 170,
+      ease: 'Cubic.easeOut',
+      onComplete: () => flash.destroy()
+    });
+
+    for (let i = 0; i < 18; i++) {
+      const angle = baseAngle + Phaser.Math.FloatBetween(-0.9, 0.9);
+      const distance = Phaser.Math.Between(24, 58);
       const size = Phaser.Math.Between(3, 7);
-      const shard = this.add.rectangle(x, y, size, size * Phaser.Math.FloatBetween(0.65, 1.35), color, 1)
-        .setDepth(30)
-        .setRotation(Phaser.Math.FloatBetween(-Math.PI, Math.PI));
+      const shard = this.add.rectangle(
+        x, y, size, size * Phaser.Math.FloatBetween(0.55, 1.4), color, 1
+      ).setDepth(32).setRotation(Phaser.Math.FloatBetween(-Math.PI, Math.PI));
       this.tweens.add({
         targets: shard,
         x: x + Math.cos(angle) * distance,
         y: y + Math.sin(angle) * distance,
-        rotation: shard.rotation + Phaser.Math.FloatBetween(-2.2, 2.2),
+        rotation: shard.rotation + Phaser.Math.FloatBetween(-2.8, 2.8),
         alpha: 0,
-        scale: 0.25,
-        duration: Phaser.Math.Between(190, 290),
+        scale: 0.18,
+        duration: Phaser.Math.Between(210, 330),
         ease: 'Cubic.easeOut',
         onComplete: () => shard.destroy()
+      });
+    }
+
+    // A few tiny white splinters add a crisp impact highlight.
+    for (let i = 0; i < 6; i++) {
+      const angle = baseAngle + Phaser.Math.FloatBetween(-0.75, 0.75);
+      const distance = Phaser.Math.Between(16, 42);
+      const spark = this.add.circle(x, y, Phaser.Math.FloatBetween(1.2, 2.2), 0xFFFFFF, 0.95)
+        .setDepth(33);
+      this.tweens.add({
+        targets: spark,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance,
+        alpha: 0,
+        scale: 0.2,
+        duration: Phaser.Math.Between(150, 240),
+        ease: 'Cubic.easeOut',
+        onComplete: () => spark.destroy()
       });
     }
   }
