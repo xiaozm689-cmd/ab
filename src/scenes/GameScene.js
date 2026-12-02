@@ -45,10 +45,7 @@ export class GameScene extends Phaser.Scene {
       fontFamily: TYPE.family, fontSize: TYPE.messageSize, color: COLORS.messageText,
       align: 'center'
     }).setOrigin(0.5);
-    this.footer = this.add.text(0, 0, '拖动积木  ·  对准同色出口  ·  清空棋盘', {
-      fontFamily: TYPE.family, fontSize: TYPE.footerSize, color: COLORS.footerText
-    }).setOrigin(0.5);
-    this.timerText = this.add.text(0, 0, '02:00', {
+     this.timerText = this.add.text(0, 0, '02:00', {
       fontFamily: TYPE.family, fontSize: TYPE.bodySize, fontStyle: 'bold',
       color: COLORS.levelText
     }).setOrigin(0, 0.5).setDepth(40);
@@ -141,8 +138,7 @@ export class GameScene extends Phaser.Scene {
     this.subtitle.setVisible(false);
     this.levelText.setVisible(false);
     this.message.setVisible(false);
-    this.footer.setVisible(false);
-    const statusY = Math.max(28, h * 0.075);
+     const statusY = Math.max(28, h * 0.075);
     this.timerText?.setPosition(52, statusY);
     this.drawTopIcons();
     this.message.setPosition(w / 2, h * 0.235);
@@ -154,14 +150,7 @@ export class GameScene extends Phaser.Scene {
     this.boardH = this.cell * this.level.rows;
     this.boardX = (w - this.boardW) / 2;
     this.boardY = Math.max(h * 0.15, (h - this.boardH) / 2 + 6);
-    this.footer.setPosition(w / 2, h - 34);
-    this.buttonY = h - 88;
-    this.buttons = [
-      { x: w / 2 - 112, label: '重置', action: 'reset' },
-      { x: w / 2, label: '选关', action: 'select' },
-      { x: w / 2 + 112, label: this.levelIndex < LEVELS.length - 1 ? '下一关' : '选关', action: 'next' }
-    ];
-    this.draw();
+     this.draw();
   }
 
   draw() {
@@ -202,8 +191,7 @@ export class GameScene extends Phaser.Scene {
       if (p !== this.selected) this.drawPiece(p, false);
     }
     if (this.selected && this.pieces.includes(this.selected)) this.drawPiece(this.selected, true);
-    this.drawButtons();
-    this.updateTimerText();
+     this.updateTimerText();
     this.drawTopIcons();
     if (this.isPaused) this.showPauseOverlay();
   }
@@ -257,9 +245,6 @@ export class GameScene extends Phaser.Scene {
       g.lineBetween(x + r * 0.7, y, x - r * 0.55, y);
       g.lineBetween(x - r * 0.55, y, x - r * 0.05, y - r * 0.5);
       g.lineBetween(x - r * 0.55, y, x - r * 0.05, y + r * 0.5);
-    } else if (type === 'play') {
-      g.fillStyle(color, 1);
-      g.fillTriangle(x - r * 0.35, y - r * 0.62, x - r * 0.35, y + r * 0.62, x + r * 0.62, y);
     } else if (type === 'restart') {
       g.beginPath(); g.arc(x, y, r * 0.58, -0.8, 4.7, false); g.strokePath();
       g.lineBetween(x + r * 0.38, y - r * 0.72, x + r * 0.76, y - r * 0.68);
@@ -297,10 +282,9 @@ export class GameScene extends Phaser.Scene {
     g2.clear();
     this.pauseActionRects = [];
     const actions = [
-      { type: 'sound', action: 'sound', x: centerX - 78, y: centerY + 35, active: isSoundEnabled() },
-      { type: 'music', action: 'music', x: centerX - 26, y: centerY + 35, active: isMusicEnabled() },
-      { type: this.timeExpired ? 'restart' : 'play', action: this.timeExpired ? 'restart' : 'continue', x: centerX + 26, y: centerY + 35, active: true },
-      { type: 'back', action: 'back', x: centerX + 78, y: centerY + 35, active: true }
+      { type: 'sound', action: 'sound', x: centerX - 52, y: centerY + 35, active: isSoundEnabled() },
+      { type: 'music', action: 'music', x: centerX, y: centerY + 35, active: isMusicEnabled() },
+      { type: this.timeExpired ? 'restart' : 'back', action: this.timeExpired ? 'restart' : 'back', x: centerX + 52, y: centerY + 35, active: true }
     ];
     for (const item of actions) {
       g2.fillStyle(0xFFFFFF, 1);
@@ -416,38 +400,11 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  drawButtons() {
-    if (!this.buttonLabels) this.buttonLabels = [];
-    for (let i = 0; i < this.buttons.length; i++) {
-      const button = this.buttons[i];
-      const active = button.action === 'reset' || button.action === 'select' || this.completed;
-      const fill = active ? COLORS.white : COLORS.buttonIdle;
-      this.g.fillStyle(COLORS.buttonShadow, 0.12);
-      this.g.fillRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 19, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
-      this.g.fillStyle(fill, 1);
-      this.g.fillRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 22, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
-      this.g.lineStyle(1, COLORS.buttonBorder, 1);
-      this.g.strokeRoundedRect(button.x - SHAPE.buttonWidth / 2, this.buttonY - 22, SHAPE.buttonWidth, SHAPE.buttonHeight, SHAPE.buttonRadius);
-
-      let label = this.buttonLabels[i];
-      if (!label) {
-        label = this.add.text(button.x, this.buttonY - 1, button.label, {
-          fontFamily: TYPE.family, fontSize: TYPE.buttonSize, fontStyle: 'bold',
-          color: active ? COLORS.buttonTextHex : COLORS.buttonDisabledTextHex
-        }).setOrigin(0.5).setDepth(10);
-        this.buttonLabels[i] = label;
-      }
-      label.setPosition(button.x, this.buttonY - 1);
-      label.setText(button.label);
-      label.setStyle({ color: active ? COLORS.buttonTextHex : COLORS.buttonDisabledTextHex });
-    }
-  }
-
-  returnToLevelSelect() {
+   returnToLevelSelect() {
     // Explicitly stop the gameplay scene before returning. This guarantees a
     // clean scene lifecycle so the level cards can start a fresh game again.
-    this.input.enabled = false;
-    this.scene.stop('GameScene');
+    // Let Phaser start the selector and shut down this scene in one transition.
+    // Avoid disabling input or queuing a separate stop before the transition.
     this.scene.start('LevelSelectScene');
   }
 
@@ -456,14 +413,17 @@ export class GameScene extends Phaser.Scene {
       const hit = this.pauseActionRects.find(item =>
         Math.hypot(pointer.x - item.x, pointer.y - item.y) <= item.r
       );
-      if (!hit) return;
+      if (!hit) {
+        if (!this.timeExpired) {
+          this.isPaused = false;
+          this.hidePauseOverlay();
+          this.draw();
+        }
+        return;
+      }
       if (hit.action === 'back') {
         this.returnToLevelSelect();
-      } else if (hit.action === 'continue') {
-        this.isPaused = false;
-        this.hidePauseOverlay();
-        this.draw();
-      } else if (hit.action === 'restart') {
+       } else if (hit.action === 'restart') {
         this.loadLevel(this.levelIndex);
       } else if (hit.action === 'sound') {
         setSoundEnabled(!isSoundEnabled());
@@ -480,17 +440,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.isConsuming) return;
-    if (pointer.y > this.buttonY - 28 && pointer.y < this.buttonY + 28) {
-      const button = this.buttons.find(b => Math.abs(pointer.x - b.x) < 60);
-      if (button?.action === 'reset') this.loadLevel(this.levelIndex);
-      else if (button?.action === 'select') this.scene.start('LevelSelectScene');
-      else if (button?.action === 'next' && this.completed) {
-        if (this.levelIndex < LEVELS.length - 1) this.loadLevel(this.levelIndex + 1);
-        else this.scene.start('LevelSelectScene');
-      }
-      return;
-    }
-    if (this.completed) return;
+     if (this.completed) return;
     const cell = this.pointToCell(pointer.x, pointer.y);
     if (!cell) return;
     const piece = this.pieces.find(p => this.contains(p, cell.x, cell.y));
@@ -797,9 +747,7 @@ export class GameScene extends Phaser.Scene {
     if (this.pieces.length === 0) {
       this.completed = true;
       this.isPaused = false;
-      this.message.setText(this.levelIndex === LEVELS.length - 1
-        ? '本轮完成！点击「再来一轮」从第一关开始'
-        : '关卡完成！点击「下一关」继续');
+      this.message.setText('关卡完成！');
     } else if (unlockedNextGate) {
       this.message.setText('第 ' + (this.gateStage + 1) + ' 扇门已开启，前一扇门已关闭');
     } else {
