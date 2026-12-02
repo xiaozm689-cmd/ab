@@ -463,7 +463,7 @@ export class GameScene extends Phaser.Scene {
     this.pieces = this.pieces.filter(piece => piece.id !== p.id);
     this.moves++;
     const now = this.time.now;
-    this.combo = now - this.lastConsumeAt < 1800 ? this.combo + 1 : 1;
+    this.combo = this.lastConsumeAt && now - this.lastConsumeAt < 1800 ? this.combo + 1 : 1;
     this.lastConsumeAt = now;
     playPop(1 + Math.min(8, this.combo - 1) * 0.055);
     const unlockedNextGate = this.level.sequentialGates && this.level.gates.length > 0;
