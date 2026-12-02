@@ -201,11 +201,17 @@ export class GameScene extends Phaser.Scene {
     const g = this.g;
     const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
     const drawY = Number.isFinite(p.renderY) ? p.renderY : p.y;
-    const x = this.boardX + drawX * this.cell + SHAPE.pieceInset;
-    const y = this.boardY + drawY * this.cell + SHAPE.pieceInset;
+    let x = this.boardX + drawX * this.cell + SHAPE.pieceInset;
+    let y = this.boardY + drawY * this.cell + SHAPE.pieceInset;
     const { w: pieceW, h: pieceH } = this.pieceSize(p);
-    const pw = pieceW * this.cell - SHAPE.pieceInset * 2;
-    const ph = pieceH * this.cell - SHAPE.pieceInset * 2;
+    let pw = pieceW * this.cell - SHAPE.pieceInset * 2;
+    let ph = pieceH * this.cell - SHAPE.pieceInset * 2;
+    const scaleX = p.squashX ?? 1;
+    const scaleY = p.squashY ?? 1;
+    x += (pw - pw * scaleX) / 2;
+    y += (ph - ph * scaleY) / 2;
+    pw *= scaleX;
+    ph *= scaleY;
     const color = Phaser.Display.Color.HexStringToColor(p.color).color;
     const base = Phaser.Display.Color.IntegerToColor(color);
     const dark = Phaser.Display.Color.GetColor(
@@ -534,7 +540,7 @@ export class GameScene extends Phaser.Scene {
 
   bumpPiece(p, dx, dy) {
     if (!p) return;
-    this.tweens.killTweensOf(p, 'squashX');
+    this.tweens.killTweensOf(p);
     p.squashX = dx ? 0.94 : 1.04;
     p.squashY = dy ? 0.94 : 1.04;
     this.tweens.add({ targets: p, squashX: 1, squashY: 1, duration: 115, ease: 'Back.easeOut', onUpdate: () => this.draw() });
