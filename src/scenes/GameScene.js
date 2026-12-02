@@ -365,11 +365,11 @@ export class GameScene extends Phaser.Scene {
       const overlapY = Math.min(testY + h, other.y + size.h) - Math.max(testY, other.y);
       return overlapX > minOverlap && overlapY > minOverlap;
     });
-    const canOccupy = (testX, testY) =>
-      testX >= -edgeBleed && testY >= -edgeBleed &&
-      testX + w <= this.level.cols + edgeBleed &&
-      testY + h <= this.level.rows + edgeBleed &&
-      clearOfBlocks(testX, testY);
+    // The board rim is not a wall: keep following the finger even when
+    // the pointer (and the dragged block) move beyond the board. Only actual
+    // pieces and obstacles can block movement; a matching gate still controls
+    // whether the block is consumed.
+    const canOccupy = (testX, testY) => clearOfBlocks(testX, testY);
 
     for (let i = 0; i < count; i++) {
       const nx = x + stepX, ny = y + stepY;
