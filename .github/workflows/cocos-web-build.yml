@@ -64,11 +64,15 @@ jobs:
             throw 'Build completed but build/web-mobile/index.html was not found.'
           }
 
-          # Add a visible browser-side diagnostic if the scene never starts.
-          Copy-Item (Join-Path $project 'web-runtime-debug.js') (Join-Path $buildDir 'runtime-debug.js') -Force
+          # Inline startup diagnostics before Cocos polyfills so browser caching cannot hide the panel.
           $indexPath = Join-Path $buildDir 'index.html'
+          $debugScript = Get-Content -Path (Join-Path $project 'web-runtime-debug.js') -Raw
           $html = Get-Content -Path $indexPath -Raw
-          $html = $html.Replace('<script src="src/polyfills.bundle.js"', '<script src="runtime-debug.js"></script>' + [Environment]::NewLine + '<script src="src/polyfills.bundle.js"')
+          $needle = '<script src="src/polyfills.bundle.js"'
+          if (-not $html.Contains($needle)) { throw 'Could not find Cocos polyfills script tag for diagnostic injection.' }
+          $inlineDiagnostic = '<script>' + [Environment]::NewLine + $debugScript + [Environment]::NewLine + '</script>' + [Environment]::NewLine
+          $html = $html.Replace($needle, $inlineDiagnostic + $needle)
+          if (-not $html.Contains('诊断脚本已加载')) { throw 'Startup diagnostic injection verification failed.' }
           Set-Content -Path $indexPath -Value $html -Encoding utf8
 
       - name: Upload Cocos build log
