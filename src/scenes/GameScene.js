@@ -340,10 +340,10 @@ export class GameScene extends Phaser.Scene {
     this.bombFxElapsedMs += Math.max(0, delta);
     const now = this.bombFxElapsedMs;
     const time = now / 1000;
-    const prelude = this.bombFxPreludeMs || 900;
+    const preludeDuration = this.bombFxPreludeMs || 900;
 
     while (now >= this.bombFxNextBurstMs) {
-      const side = Math.floor((this.bombFxNextBurstMs - prelude) / 520) % 4;
+      const side = Math.floor((this.bombFxNextBurstMs - preludeDuration) / 520) % 4;
       let x, y;
       if (side === 0) { x = Phaser.Math.FloatBetween(24, Math.max(25, w - 24)); y = Phaser.Math.FloatBetween(2, Math.max(3, t)); }
       else if (side === 1) { x = Phaser.Math.FloatBetween(24, Math.max(25, w - 24)); y = Phaser.Math.FloatBetween(Math.min(h - 3, b), h - 2); }
@@ -362,10 +362,10 @@ export class GameScene extends Phaser.Scene {
     const topH = Math.max(0, t), bottomY = Math.min(h, b), bottomH = Math.max(0, h - bottomY);
     const leftW = Math.max(0, l), rightX = Math.min(w, r), sideH = Math.max(0, b - t);
     const pulse = .5 + .5 * Math.sin(now / 210);
-    const prelude = now < 900;
+    const isPrelude = now < 900;
 
     // Soft apricot glow around the board; no red alarm, dark overlay or hard border.
-    const glow = prelude ? .035 + pulse * .045 : .025;
+    const glow = isPrelude ? .035 + pulse * .045 : .025;
     g.fillStyle(0xFFD58A, glow);
     g.fillRect(0, 0, w, topH);
     g.fillRect(0, bottomY, w, bottomH);
@@ -373,7 +373,7 @@ export class GameScene extends Phaser.Scene {
     g.fillRect(rightX, t, Math.max(0, w - rightX), sideH);
 
     // Rounded, drifting light dots suggest something approaching without looking like missiles.
-    if (prelude) {
+    if (isPrelude) {
       for (let i = 0; i < 12; i++) {
         const phase = (i / 12 + time * .24) % 1;
         const side = i % 4;
