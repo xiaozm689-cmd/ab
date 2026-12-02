@@ -41,6 +41,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.selectedFruitIndex = null;
     this.inventoryHitRects = [];
     this.popup = null;
+    this.provincePicker = null;
     this.locatedProvince = null;
   }
 
@@ -110,7 +111,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cloudDataLoaded = false;
     this.layout();
     this.loadCloudFruitData();
-    // Location is requested only when the player chooses to contribute fruit.
+    // Province is selected manually; no browser geolocation permission is needed.
     if (this.homeProvince) this.locatedProvince = this.homeProvince;
   }
 
@@ -357,6 +358,10 @@ export class LevelSelectScene extends Phaser.Scene {
     this.dragStartY = null;
     if (this.didDrag) return;
     const x = pointer.x, y = pointer.y, w = this.scale.width, h = this.scale.height;
+    if (this.provincePicker) {
+      this.handleProvincePickerPointer(x, y);
+      return;
+    }
     if (this.popup) {
       const action = this.popup.actions.find(a => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h);
       if (action) action.run();
@@ -416,31 +421,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.showFruitContributionPrompt();
       return;
     }
-    this.showPopup('正在获取位置', '请允许浏览器使用你的位置…', []);
-    if (!navigator.geolocation) {
-      this.showLocationFailure();
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(async position => {
-      try {
-        const { latitude, longitude } = position.coords;
-        const response = await fetch(
-          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`
-        );
-        if (!response.ok) throw new Error('reverse geocode failed');
-        const data = await response.json();
-        const province = this.resolveProvince(data);
-        if (!province) throw new Error('province not recognized');
-        this.homeProvince = province;
-        this.locatedProvince = province;
-        localStorage.setItem(STORAGE.homeProvince, province);
-        this.showFruitContributionPrompt();
-      } catch (error) {
-        this.showLocationFailure();
-      }
-    }, () => this.showLocationFailure(), {
-      enableHighAccuracy: false, timeout: 12000, maximumAge: 300000
-    });
+    this.showProvincePicker();
   }
 
   showFruitContributionPrompt() {
@@ -449,54 +430,104 @@ export class LevelSelectScene extends Phaser.Scene {
       '给所在省份打气吗？',
       `你有${fruitNames}，是否把这些水果送给${this.homeProvince}？`,
       [{ label: '是，全部放上桌', run: () => this.contributeAllFruits() },
-       { label: '否', run: () => this.closePopup(), secondary: true }]
+       { label: '更换省份', run: () => { this.closePopup(); this.showProvincePicker(); }, secondary: true }]
     );
   }
 
-  resolveProvince(data) {
-    const code = String(data.principalSubdivisionCode || '').toUpperCase();
-    const codeMap = {
-      'CN-11':'北京市','CN-12':'天津市','CN-13':'河北省','CN-14':'山西省','CN-15':'内蒙古自治区',
-      'CN-21':'辽宁省','CN-22':'吉林省','CN-23':'黑龙江省','CN-31':'上海市','CN-32':'江苏省',
-      'CN-33':'浙江省','CN-34':'安徽省','CN-35':'福建省','CN-36':'江西省','CN-37':'山东省',
-      'CN-41':'河南省','CN-42':'湖北省','CN-43':'湖南省','CN-44':'广东省','CN-45':'广西壮族自治区',
-      'CN-46':'海南省','CN-50':'重庆市','CN-51':'四川省','CN-52':'贵州省','CN-53':'云南省',
-      'CN-54':'西藏自治区','CN-61':'陕西省','CN-62':'甘肃省','CN-63':'青海省','CN-64':'宁夏回族自治区',
-      'CN-65':'新疆维吾尔自治区','CN-71':'台湾省','CN-91':'香港特别行政区','CN-92':'澳门特别行政区'
-    };
-    if (codeMap[code]) return codeMap[code];
-    const raw = String(data.principalSubdivision || '');
-    return PROVINCES.find(p => raw.includes(p) || raw.includes(SHORT[p])) || null;
-  }
-
-  showLocationFailure() {
-    this.showPopup(
-      '无法获取所在省份',
-      '请开启手机定位和本网站的位置权限，然后重试。',
-      [{ label: '开启定位', run: () => this.openLocationSettings() },
-       { label: '取消', run: () => this.closePopup(), secondary: true }]
-    );
-  }
-
-  openLocationSettings() {
-    // A web page cannot reliably open Android system settings across browsers.
-    // Avoid unsupported intent:// links that may show "content not found".
+  showProvincePicker(page = 0) {
     this.closePopup();
-    const siteSettings = 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(location.origin);
-    const opened = window.open(siteSettings, '_blank');
-    if (!opened) {
-      this.showPopup(
-        '请手动开启定位',
-        '请在手机设置中打开：应用管理 → 浏览器 → 权限 → 位置信息；再进入本游戏网站设置，允许使用位置信息。开启后返回游戏，重新点击桌子即可。',
-        [{ label: '知道了', run: () => this.closePopup() }]
-      );
+    this.closeProvincePicker();
+    const w = this.scale.width, h = this.scale.height;
+    const panelW = Math.min(w - 24, 340);
+    const panelH = Math.min(h - 24, 326);
+    const x = (w - panelW) / 2, y = (h - panelH) / 2;
+    const pageSize = 12;
+    const pageCount = Math.ceil(PROVINCES.length / pageSize);
+    const currentPage = Phaser.Math.Clamp(page, 0, pageCount - 1);
+    const items = PROVINCES.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+    this.pickerG = this.add.graphics().setDepth(110);
+    this.pickerTexts = [];
+    this.pickerG.fillStyle(0x101827, 0.62);
+    this.pickerG.fillRect(0, 0, w, h);
+    this.pickerG.fillStyle(0xFFFFFF, 1);
+    this.pickerG.fillRoundedRect(x, y, panelW, panelH, 16);
+    this.pickerG.lineStyle(2, 0xE8BD70, 1);
+    this.pickerG.strokeRoundedRect(x, y, panelW, panelH, 16);
+    const heading = this.add.text(w / 2, y + 24, '选择你所在的省份', {
+      fontFamily: 'Arial, sans-serif', fontSize: '18px', fontStyle: 'bold', color: '#26364A'
+    }).setOrigin(0.5).setDepth(112);
+    const pageLabel = this.add.text(w / 2, y + 48, (currentPage + 1) + ' / ' + pageCount, {
+      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: '#77879A'
+    }).setOrigin(0.5).setDepth(112);
+    this.pickerTexts.push(heading, pageLabel);
+    this.provincePicker = { x, y, panelW, panelH, page: currentPage, pageCount, options: [] };
+    const cols = 2, gap = 8, side = 16;
+    const cellW = (panelW - side * 2 - gap) / 2;
+    const rowH = 31;
+    const listTop = y + 68;
+    items.forEach((province, index) => {
+      const col = index % cols, row = Math.floor(index / cols);
+      const bx = x + side + col * (cellW + gap);
+      const by = listTop + row * (rowH + 3);
+      const isCurrent = province === this.homeProvince;
+      this.pickerG.fillStyle(isCurrent ? 0xE4F1FF : 0xF1F4F8, 1);
+      this.pickerG.fillRoundedRect(bx, by, cellW, rowH, 7);
+      const label = this.add.text(bx + cellW / 2, by + rowH / 2, SHORT[province] || province, {
+        fontFamily: 'Arial, sans-serif', fontSize: '13px', fontStyle: isCurrent ? 'bold' : 'normal',
+        color: isCurrent ? '#2477C9' : '#35465B'
+      }).setOrigin(0.5).setDepth(112);
+      this.pickerTexts.push(label);
+      this.provincePicker.options.push({ x: bx, y: by, w: cellW, h: rowH, province });
+    });
+    const footerY = y + panelH - 34;
+    const navW = 76;
+    const prevX = x + 18, nextX = x + panelW - 18 - navW;
+    this.pickerG.fillStyle(currentPage > 0 ? 0xEEF1F5 : 0xF7F8FA, 1);
+    this.pickerG.fillRoundedRect(prevX, footerY - 12, navW, 26, 7);
+    this.pickerG.fillStyle(currentPage < pageCount - 1 ? 0xEEF1F5 : 0xF7F8FA, 1);
+    this.pickerG.fillRoundedRect(nextX, footerY - 12, navW, 26, 7);
+    const prev = this.add.text(prevX + navW / 2, footerY + 1, '上一页', {
+      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: currentPage > 0 ? '#536174' : '#B8C0CA'
+    }).setOrigin(0.5).setDepth(112);
+    const next = this.add.text(nextX + navW / 2, footerY + 1, '下一页', {
+      fontFamily: 'Arial, sans-serif', fontSize: '11px', color: currentPage < pageCount - 1 ? '#536174' : '#B8C0CA'
+    }).setOrigin(0.5).setDepth(112);
+    this.pickerTexts.push(prev, next);
+    this.provincePicker.prev = { x: prevX, y: footerY - 12, w: navW, h: 26 };
+    this.provincePicker.next = { x: nextX, y: footerY - 12, w: navW, h: 26 };
+    this.pickerG.setDepth(110);
+  }
+
+  handleProvincePickerPointer(x, y) {
+    const picker = this.provincePicker;
+    if (!picker) return;
+    const option = picker.options.find(a => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h);
+    if (option) {
+      this.homeProvince = option.province;
+      this.locatedProvince = option.province;
+      localStorage.setItem(STORAGE.homeProvince, option.province);
+      this.closeProvincePicker();
+      this.showFruitContributionPrompt();
       return;
     }
-    this.showPopup(
-      '请开启位置权限',
-      '在打开的页面中允许本网站使用位置信息。若无法打开设置，请到手机设置 → 应用管理 → 浏览器 → 权限 → 位置信息中开启。',
-      [{ label: '知道了', run: () => this.closePopup() }]
-    );
+    const inside = x >= picker.x && x <= picker.x + picker.panelW && y >= picker.y && y <= picker.y + picker.panelH;
+    if (!inside) {
+      this.closeProvincePicker();
+      return;
+    }
+    if (x >= picker.prev.x && x <= picker.prev.x + picker.prev.w && y >= picker.prev.y && y <= picker.prev.y + picker.prev.h && picker.page > 0) {
+      this.showProvincePicker(picker.page - 1);
+    } else if (x >= picker.next.x && x <= picker.next.x + picker.next.w && y >= picker.next.y && y <= picker.next.y + picker.next.h && picker.page < picker.pageCount - 1) {
+      this.showProvincePicker(picker.page + 1);
+    }
+  }
+
+  closeProvincePicker() {
+    if (this.pickerG) this.pickerG.destroy();
+    (this.pickerTexts || []).forEach(t => t.destroy());
+    this.pickerG = null;
+    this.pickerTexts = [];
+    this.provincePicker = null;
   }
 
   async contributeAllFruits() {
