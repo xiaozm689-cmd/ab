@@ -22,6 +22,11 @@ export class GameRoot extends Component {
   private level!: LevelData;
   private selected: any = null;
   private dragOffset = new Vec3();
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private dragPointerStart = new Vec3();
+  private dragTargetX = 0;
+  private dragTargetY = 0;
   private ray = new geometry.Ray();
   private dragPlaneY = 0.18;
   private cell = 1;
@@ -178,8 +183,12 @@ export class GameRoot extends Component {
     }
     if (!best) return;
     this.selected = best;
-    this.dragOffset.set(best.node.position.x - p.x, 0, best.node.position.z - p.z);
-    best.node.setScale(1.045, 1.045, 1.045);
+    this.dragPointerStart.set(p);
+    this.dragStartX = best.x;
+    this.dragStartY = best.y;
+    this.dragTargetX = best.x;
+    this.dragTargetY = best.y;
+    best.node.setScale(1.05, 1.05, 1.05);
   }
 
   private onTouchMove(event: EventTouch) {
@@ -187,20 +196,80 @@ export class GameRoot extends Component {
     const p = new Vec3();
     if (!this.screenToBoard(event, p)) return;
     const piece = this.selected;
-    const horizontal = piece.data.shape === 'square' || piece.data.axis !== 'v';
-    const vertical = piece.data.shape === 'square' || piece.data.axis === 'v';
-    const target = new Vec3(p.x + this.dragOffset.x, 0.32, p.z + this.dragOffset.z);
-    const gridX = target.x + this.cols / 2 - piece.w / 2;
-    const gridY = this.rows / 2 - target.z - piece.h / 2;
-    if (horizontal) {
-      const nx = Math.max(0, Math.min(this.cols - piece.w, gridX));
-      if (!this.collides(piece, nx, piece.y)) piece.x = nx;
+    const desiredX = this.dragStartX + (p.x - this.dragPointerStart.x);
+    const desiredY = this.dragStartY - (p.z - this.dragPointerStart.z);
+    const moved = this.applyFreeDrag(piece, this.dragTargetX, this.dragTargetY,
+      desiredX - this.dragTargetX, desiredY - this.dragTargetY);
+    if (moved.exit) {
+      this.pieces = this.pieces.filter(v => v !== piece);
+      piece.node.destroy();
+      this.selected = null;
+      return;
     }
-    if (vertical) {
-      const ny = Math.max(0, Math.min(this.rows - piece.h, gridY));
-      if (!this.collides(piece, piece.x, ny)) piece.y = ny;
-    }
+    this.dragTargetX = moved.x;
+    this.dragTargetY = moved.y;
+    piece.x = moved.x;
+    piece.y = moved.y;
     piece.node.setPosition(this.cellCenter(piece.x, piece.y, piece.w, piece.h));
+  }
+
+  private applyFreeDrag(piece: any, fromX: number, fromY: number, dx: number, dy: number) {
+    if (Math.abs(dx) + Math.abs(dy) < 0.000001) return { x: fromX, y: fromY, exit: false };
+    const distance = Math.hypot(dx, dy);
+    const count = Math.max(1, Math.ceil(distance / 0.025));
+    const stepX = dx / count, stepY = dy / count;
+    const edgeBleed = 0.18;
+    const blockers = this.pieces.filter(other => other !== piece);
+    const clearOfBlocks = (x: number, y: number, minOverlap = edgeBleed) => !blockers.some(other => {
+      const overlapX = Math.min(x + piece.w, other.x + other.w) - Math.max(x, other.x);
+      const overlapY = Math.min(y + piece.h, other.y + other.h) - Math.max(y, other.y);
+      return overlapX > minOverlap && overlapY > minOverlap;
+    });
+    const canOccupy = (x: number, y: number) =>
+      x >= -edgeBleed && y >= -edgeBleed &&
+      x + piece.w <= this.cols + edgeBleed &&
+      y + piece.h <= this.rows + edgeBleed &&
+      clearOfBlocks(x, y);
+
+    let x = fromX, y = fromY;
+    for (let i = 0; i < count; i++) {
+      const nx = x + stepX, ny = y + stepY;
+      let exit: GateData['side'] | null = null;
+      if (nx < 0) exit = 'left';
+      else if (nx + piece.w > this.cols) exit = 'right';
+      else if (ny < 0) exit = 'top';
+      else if (ny + piece.h > this.rows) exit = 'bottom';
+
+      if (exit) {
+        const laneStart = exit === 'left' || exit === 'right' ? ny : nx;
+        const laneEnd = exit === 'left' || exit === 'right' ? ny + piece.h : nx + piece.w;
+        const span = exit === 'left' || exit === 'right' ? piece.h : piece.w;
+        const fits = this.level.gates.some(g => {
+          if (g.side !== exit || g.color.toLowerCase() !== piece.data.color.toLowerCase()) return false;
+          const overlap = Math.max(0, Math.min(laneEnd, g.lane + g.length) - Math.max(laneStart, g.lane));
+          return overlap >= span * 0.9;
+        });
+        if (fits && clearOfBlocks(nx, ny, 0.22)) {
+          const depth = exit === 'left' ? -nx : exit === 'right' ? nx + piece.w - this.cols
+            : exit === 'top' ? -ny : ny + piece.h - this.rows;
+          if (depth >= 0.12) return { x: nx, y: ny, exit: true };
+          x = nx; y = ny;
+          continue;
+        }
+        // A wall blocks only the outward component; the perpendicular component remains responsive.
+        if (canOccupy(x + stepX, y)) x += stepX;
+        if (canOccupy(x, y + stepY)) y += stepY;
+        continue;
+      }
+
+      if (canOccupy(nx, ny)) {
+        x = nx; y = ny;
+      } else {
+        if (canOccupy(x + stepX, y)) x += stepX;
+        if (canOccupy(x, y + stepY)) y += stepY;
+      }
+    }
+    return { x, y, exit: false };
   }
 
   private collides(moving: any, x: number, y: number) {
