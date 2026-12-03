@@ -12,11 +12,13 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
 mesh = bpy.data.meshes.new("WarmWhiteBackgroundMesh")
+# Face the camera along the Cocos Creator -Z viewing direction.
+# The previous XZ plane was edge-on to the camera and appeared as a dark strip.
 verts = [
-    (-50.0, 0.0, -30.0),
-    ( 50.0, 0.0, -30.0),
-    ( 50.0, 0.0,  30.0),
-    (-50.0, 0.0,  30.0),
+    (-50.0, -30.0, 0.0),
+    ( 50.0, -30.0, 0.0),
+    ( 50.0,  30.0, 0.0),
+    (-50.0,  30.0, 0.0),
 ]
 mesh.from_pydata(verts, [], [(0, 1, 2, 3)])
 mesh.update()
