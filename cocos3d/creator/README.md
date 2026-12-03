@@ -14,6 +14,10 @@
 
 已提交原生 Cocos Creator 工程、主场景、脚本和原版关卡数据。**尚未在 Cocos Creator 3.8.6 编辑器中实际导入、编译和导出 Web Mobile**，因此暂时没有可供手机试玩的 3D 地址。
 
+## 自动构建
+
+已添加 GitHub Actions 工作流 `.github/workflows/cocos3d-web.yml`，目标为从 Release 获取 Cocos Creator 3.8.6，在 Windows runner 上构建 Web Mobile，并部署到 GitHub Pages。首次构建结果仍需以 Actions 日志为准。
+
 ## 下一步
 
 用 Cocos Creator 3.8.6 打开本目录，等待资源导入，检查 `Main.scene` 是否正常识别 `GameRoot`，然后构建 Web Mobile。运行验证后再继续迁移原版的精确拖动/吸附、出口判定、倒计时、暂停、道具和奖励水果规则。
