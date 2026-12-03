@@ -259,3 +259,5 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Trigger build for the Main.scene Hello World test.
