@@ -41,8 +41,14 @@ jobs:
           $project = (Resolve-Path "cocos3d/creator").Path
           $buildRoot = Join-Path $project "build"
           New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
-          & "$env:COCOS_EDITOR" --project "$project" --build "platform=web-mobile;debug=true;buildPath=$buildRoot;taskName=web-mobile;orientation=portrait"
-          if ($LASTEXITCODE -ne 36) { throw "Cocos Creator build failed with exit code $LASTEXITCODE" }
+          $logFile = Join-Path $env:RUNNER_TEMP "cocos-build.log"
+          $arguments = @("--project", $project, "--build", "platform=web-mobile;debug=true;buildPath=$buildRoot;taskName=web-mobile;orientation=portrait;logDest=$logFile")
+          $process = Start-Process -FilePath $env:COCOS_EDITOR -ArgumentList $arguments -Wait -PassThru
+          "Cocos Creator process exit code: $($process.ExitCode)"
+          if ($process.ExitCode -ne 36) {
+            if (Test-Path $logFile) { Get-Content $logFile -Tail 200 }
+            throw "Cocos Creator build failed with exit code $($process.ExitCode)"
+          }
           $index = Get-ChildItem $buildRoot -Filter "index.html" -Recurse | Select-Object -First 1
           if (-not $index) { throw "Cocos Creator build returned success but index.html was not found" }
           "COCOS_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
