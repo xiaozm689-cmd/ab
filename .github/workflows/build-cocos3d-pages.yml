@@ -1,0 +1,80 @@
+name: Build Cocos 3D and deploy phone test
+
+on:
+  push:
+    branches: [cocos-creator-3d]
+    paths:
+      - "cocos3d/creator/**"
+      - ".github/workflows/build-cocos3d-pages.yml"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-cocos:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Cocos Creator 3.8.6
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\CocosCreator-3.8.6.zip"
+          Invoke-WebRequest -Uri "https://download.cocos.com/CocosCreator/v3.8.6/CocosCreator-v3.8.6-win-032501.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\CocosCreator" -Force
+          $editor = Get-ChildItem "$env:RUNNER_TEMP\CocosCreator" -Filter "CocosCreator.exe" -Recurse | Select-Object -First 1
+          if (-not $editor) { throw "CocosCreator.exe not found in downloaded archive" }
+          "COCOS_EDITOR=$($editor.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build Web Mobile
+        shell: pwsh
+        run: |
+          $project = (Resolve-Path "cocos3d/creator").Path
+          $buildRoot = Join-Path $project "build"
+          New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
+          & "$env:COCOS_EDITOR" --project "$project" --build "platform=web-mobile;debug=true;buildPath=$buildRoot;taskName=web-mobile;orientation=portrait"
+          if ($LASTEXITCODE -ne 36) { throw "Cocos Creator build failed with exit code $LASTEXITCODE" }
+          $index = Get-ChildItem $buildRoot -Filter "index.html" -Recurse | Select-Object -First 1
+          if (-not $index) { throw "Cocos Creator build returned success but index.html was not found" }
+          "COCOS_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Upload Cocos Web Mobile build
+        uses: actions/upload-artifact@v4
+        with:
+          name: cocos-web-mobile
+          path: ${{ env.COCOS_OUTPUT }}
+          if-no-files-found: error
+
+  build-and-deploy:
+    needs: build-cocos
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Download Cocos Web Mobile build into /3d
+        uses: actions/download-artifact@v4
+        with:
+          name: cocos-web-mobile
+          path: dist/3d
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
