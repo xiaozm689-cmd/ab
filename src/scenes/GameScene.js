@@ -711,6 +711,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.selected = piece;
+    piece.selectionScale = piece.selectionScale ?? 1;
+    piece.shadowLift = piece.shadowLift ?? 0;
+    this.tweens.killTweensOf(piece);
+    this.tweens.add({
+      targets: piece,
+      selectionScale: 1.05,
+      shadowLift: 5,
+      duration: 180,
+      ease: 'Back.easeOut',
+      onUpdate: () => this.draw()
+    });
     this.pendingExitSide = null;
     this.pauseAssistDone = false;
     this.lastDragMoveAt = this.time.now;
@@ -944,6 +955,15 @@ export class GameScene extends Phaser.Scene {
     this.dragAxis = null;
     this.lastDragPointer = null;
     this.settlePiece(piece);
+    this.tweens.killTweensOf(piece);
+    this.tweens.add({
+      targets: piece,
+      selectionScale: 1,
+      shadowLift: 0,
+      duration: 300,
+      ease: 'Elastic.easeOut',
+      onUpdate: () => this.draw()
+    });
 
     if (Math.abs(piece.x - start.px) > 0.001 || Math.abs(piece.y - start.py) > 0.001) this.moves++;
     this.message.setText('上下左右移动，寻找同色出口');
@@ -1044,7 +1064,7 @@ export class GameScene extends Phaser.Scene {
       scaleY: 0.08,
       alpha: 0,
       duration: 390,
-      ease: 'Cubic.easeIn',
+      ease: 'Elastic.easeIn',
       onComplete: () => {
         visual.destroy();
         this.isConsuming = false;
