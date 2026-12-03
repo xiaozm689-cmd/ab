@@ -1,90 +1,96 @@
 import {
-  Camera,
-  Color,
-  Director,
-  Input,
-  EventTouch,
-  input,
-  Layers,
-  Material,
-  MeshRenderer,
-  Node,
-  Vec2,
-  Vec3,
-  director,
+  Camera, Color, DirectionalLight, Input, EventTouch, input, Layers,
+  Material, MeshRenderer, Node, PrimitiveType, utils, Vec2, Vec3, director,
 } from 'cc';
-import { loadBackground } from './Background';
 
 let sceneInitialized = false;
+
+function makeBox(parent: Node, name: string, size: Vec3, position: Vec3, color: Color) {
+  const node = new Node(name);
+  node.setPosition(position);
+  const renderer = node.addComponent(MeshRenderer);
+  renderer.mesh = utils.createMesh(PrimitiveType.BOX, {
+    width: size.x, height: size.y, length: size.z,
+  });
+  const mat = new Material();
+  mat.initialize({ effectName: 'builtin-standard' });
+  mat.setProperty('mainColor', color);
+  renderer.setMaterial(mat, 0);
+  parent.addChild(node);
+  return node;
+}
 
 function createMainScene() {
   if (sceneInitialized) return;
   const scene = director.getScene();
-  if (!scene) {
-    director.once(Director.EVENT_AFTER_SCENE_LAUNCH, createMainScene);
-    return;
-  }
+  if (!scene) return;
   sceneInitialized = true;
 
-  // Remove the temporary Hello World diagnostic UI. The scene should show
-  // only the 3D content, never a debug label or a 2D overlay.
-  const bootStatus = (window as any).__setCocosBootStatus;
-  if (typeof bootStatus === 'function') bootStatus('3D场景已启动', 'ready');
+  // Clear the old FBX test object and any leftover probe nodes.
+  for (const child of [...scene.children]) {
+    if (child.name.includes('Background') || child.name.includes('Probe') || child.name.includes('Hello')) {
+      child.destroy();
+    }
+  }
 
-  const orbitPivot = new Node('CameraOrbitPivot');
-  orbitPivot.setPosition(0, 0, 0);
-  scene.addChild(orbitPivot);
+  scene.globals.ambient.skyIllum = 1.2;
+  scene.globals.ambient.skyLightingColor = new Color(255, 255, 255, 255);
+  scene.globals.ambient.groundLightingColor = new Color(190, 195, 205, 255);
 
+  const root = new Node('Actual3DEnvironment');
+  scene.addChild(root);
+
+  // A real 3D room: floor, rear wall, side walls and raised architectural blocks.
+  makeBox(root, 'Floor', new Vec3(32, 0.5, 28), new Vec3(0, -3, 0), new Color(218, 220, 222, 255));
+  makeBox(root, 'RearWall', new Vec3(32, 14, 0.6), new Vec3(0, 4, -13), new Color(238, 239, 240, 255));
+  makeBox(root, 'LeftWall', new Vec3(0.6, 14, 28), new Vec3(-16, 4, 0), new Color(230, 232, 234, 255));
+  makeBox(root, 'RightWall', new Vec3(0.6, 14, 28), new Vec3(16, 4, 0), new Color(230, 232, 234, 255));
+  makeBox(root, 'CenterPlatform', new Vec3(7, 1.2, 6), new Vec3(0, -2.15, -2), new Color(195, 199, 203, 255));
+  makeBox(root, 'LeftBlock', new Vec3(3, 4, 3), new Vec3(-7, -0.75, -6), new Color(180, 187, 194, 255));
+  makeBox(root, 'RightBlock', new Vec3(3, 6, 3), new Vec3(7, 0.25, -7), new Color(165, 175, 184, 255));
+  makeBox(root, 'BackColumn', new Vec3(2, 8, 2), new Vec3(0, 1.25, -10), new Color(205, 209, 213, 255));
+
+  const lightNode = new Node('MainDirectionalLight');
+  const light = lightNode.addComponent(DirectionalLight);
+  light.illuminance = 12000;
+  light.color = new Color(255, 250, 240, 255);
+  lightNode.setRotationFromEuler(-35, 25, 0);
+  scene.addChild(lightNode);
+
+  const pivot = new Node('CameraOrbitPivot');
+  scene.addChild(pivot);
   const cameraNode = new Node('MainCamera3D');
-  cameraNode.layer = Layers.Enum.DEFAULT;
-  cameraNode.setPosition(0, 0, 100);
+  cameraNode.setPosition(0, 7, 24);
   const camera = cameraNode.addComponent(Camera);
-  camera.projection = Camera.ProjectionType.ORTHO;
-  camera.orthoHeight = 60;
+  camera.projection = Camera.ProjectionType.PERSPECTIVE;
+  camera.fov = 55;
   camera.near = 0.1;
-  camera.far = 500;
+  camera.far = 200;
   camera.priority = 0;
   camera.visibility = Layers.Enum.ALL;
-  camera.clearColor = new Color(248, 248, 248, 255);
-  orbitPivot.addChild(cameraNode);
+  camera.clearColor = new Color(235, 238, 241, 255);
+  cameraNode.lookAt(new Vec3(0, 0, -2));
+  pivot.addChild(cameraNode);
 
   let dragging = false;
-  const lastTouch = new Vec2();
-  let yaw = 0;
-  let pitch = 0;
-  const onTouchStart = (event: EventTouch) => {
-    dragging = true;
-    const point = event.getLocation();
-    lastTouch.set(point.x, point.y);
-  };
-  const onTouchMove = (event: EventTouch) => {
+  const last = new Vec2();
+  let yaw = 0, pitch = 0;
+  input.on(Input.EventType.TOUCH_START, (e: EventTouch) => {
+    dragging = true; const p = e.getLocation(); last.set(p.x, p.y);
+  });
+  input.on(Input.EventType.TOUCH_MOVE, (e: EventTouch) => {
     if (!dragging) return;
-    const point = event.getLocation();
-    const dx = point.x - lastTouch.x;
-    const dy = point.y - lastTouch.y;
-    lastTouch.set(point.x, point.y);
-    yaw += dx * 0.35;
-    pitch = Math.max(-80, Math.min(80, pitch - dy * 0.35));
-    orbitPivot.eulerAngles = new Vec3(pitch, yaw, 0);
-  };
-  const onTouchEnd = () => { dragging = false; };
-  input.on(Input.EventType.TOUCH_START, onTouchStart);
-  input.on(Input.EventType.TOUCH_MOVE, onTouchMove);
-  input.on(Input.EventType.TOUCH_END, onTouchEnd);
-  input.on(Input.EventType.TOUCH_CANCEL, onTouchEnd);
+    const p = e.getLocation();
+    yaw += (p.x - last.x) * 0.25;
+    pitch = Math.max(-35, Math.min(35, pitch - (p.y - last.y) * 0.2));
+    last.set(p.x, p.y);
+    pivot.setRotationFromEuler(pitch, yaw, 0);
+  });
+  const end = () => { dragging = false; };
+  input.on(Input.EventType.TOUCH_END, end);
+  input.on(Input.EventType.TOUCH_CANCEL, end);
 
-  const ambient = scene.globals.ambient;
-  ambient.skyIllum = 1.0;
-  ambient.skyLightingColor = new Color(255, 255, 255, 255);
-  ambient.groundLightingColor = new Color(225, 220, 210, 255);
-
-  loadBackground(scene);
-
-  console.info('[3D Scene] Debug label removed; orbit camera and ambient lighting enabled.');
+  console.info('[3D] Native Cocos geometry room created.');
 }
 
-if (director.getScene()) {
-  createMainScene();
-} else {
-  director.once(Director.EVENT_AFTER_SCENE_LAUNCH, createMainScene);
-}
+createMainScene();
