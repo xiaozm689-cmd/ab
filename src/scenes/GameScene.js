@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { vibrateShort, playWoodBreak, setSoundEnabled, setMusicEnabled, isSoundEnabled, isMusicEnabled } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
-import { drawIcon, drawGameBackground, drawBoardBase, drawGates, drawObstacle, drawPiece, emitGateBurst } from '../assets/assets.js';
+import { drawIcon, drawGameBackground, drawBoardBase, drawGates, drawObstacle, drawPiece, emitGateBurst, createFruitTextures } from '../assets/assets.js';
 import LEVEL_DATA from '../data/levels.json';
 
 const LEVELS = LEVEL_DATA.levels;
@@ -40,10 +40,7 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     this.load.image('game-bg', new URL('../assets/image_98c7f845.jpg', import.meta.url).href);
-    this.load.image('piece-fruit-red', new URL('../assets/apple_2x2.png', import.meta.url).href);
-    this.load.image('piece-fruit-yellow', new URL('../assets/banana_1x2.png', import.meta.url).href);
-    this.load.image('piece-fruit-green', new URL('../assets/sugarcane_1x2.png', import.meta.url).href);
-    this.load.image('piece-fruit-purple', new URL('../assets/dragonfruit_1x2.png', import.meta.url).href);
+    this.load.image('fruit-sheet', new URL('../assets/image_fc92fc36.jpg', import.meta.url).href);
   }
 
   create() {
@@ -51,6 +48,7 @@ export class GameScene extends Phaser.Scene {
     this.powerUpTestMode = new URLSearchParams(window.location.search).get('test') === '1';
     this.gameBgImage = this.add.image(0, 0, 'game-bg').setOrigin(0.5).setDepth(-20);
     this.g = this.add.graphics();
+    createFruitTextures(this);
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
       fontFamily: TYPE.family, fontSize: TYPE.titleSize, fontStyle: 'bold',
       color: COLORS.titleText, letterSpacing: 3
