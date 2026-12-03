@@ -27,45 +27,61 @@ jobs:
         with:
           ref: cocos-creator-3d
 
+      - name: Restore Cocos Creator editor cache
+        id: cocos-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}\\cocos-editor
+          key: windows-cocos-creator-3.8.6-release-v1
+
       - name: Download Cocos Creator 3.8.6 from Release
+        if: steps.cocos-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $url = "https://github.com/xiaozm689-cmd/ab/releases/download/cocos-creator-3.8.6/CocosCreator-v3.8.6-win-032501.zip"
-          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\cocos-creator.zip"
-          if (!(Test-Path "$env:RUNNER_TEMP\cocos-creator.zip")) { throw "Cocos Creator archive download failed" }
-          $size = (Get-Item "$env:RUNNER_TEMP\cocos-creator.zip").Length
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\\cocos-creator.zip"
+          if (!(Test-Path "$env:RUNNER_TEMP\\cocos-creator.zip")) { throw "Cocos Creator archive download failed" }
+          $size = (Get-Item "$env:RUNNER_TEMP\\cocos-creator.zip").Length
           Write-Host "Downloaded archive: $size bytes"
           if ($size -lt 100000000) { throw "Archive is unexpectedly small" }
 
       - name: Extract editor
+        if: steps.cocos-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          $dest = "$env:RUNNER_TEMP\cocos-editor"
-          Expand-Archive -Path "$env:RUNNER_TEMP\cocos-creator.zip" -DestinationPath $dest -Force
+          $dest = "$env:RUNNER_TEMP\\cocos-editor"
+          Expand-Archive -Path "$env:RUNNER_TEMP\\cocos-creator.zip" -DestinationPath $dest -Force
+
+      - name: Locate Cocos Creator executable
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP\\cocos-editor"
           $exe = Get-ChildItem -Path $dest -Filter "CocosCreator.exe" -Recurse | Select-Object -First 1
-          if (!$exe) { throw "CocosCreator.exe was not found in the release archive" }
+          if (!$exe) { throw "CocosCreator.exe was not found in the editor cache/archive" }
           "COCOS_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "Editor executable: $($exe.FullName)"
 
       - name: Validate project files
         shell: pwsh
         run: |
-          $project = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator"
+          $project = Join-Path $env:GITHUB_WORKSPACE "cocos3d\\creator"
           if (!(Test-Path (Join-Path $project "package.json"))) { throw "Cocos package.json missing" }
-          if (!(Test-Path (Join-Path $project "assets\scenes\Main.scene"))) { throw "Main.scene missing" }
-          if (!(Test-Path (Join-Path $project "assets\scripts\GameRoot.ts"))) { throw "GameRoot.ts missing" }
+          if (!(Test-Path (Join-Path $project "assets\\scenes\\Main.scene"))) { throw "Main.scene missing" }
+          if (!(Test-Path (Join-Path $project "assets\\scripts\\GameRoot.ts"))) { throw "GameRoot.ts missing" }
           "COCOS_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build Web Mobile
         shell: pwsh
         run: |
-          $buildPath = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator\build"
-          $args = @("--project", $env:COCOS_PROJECT, "--build", "platform=web-mobile;debug=true;buildPath=$buildPath;outputName=web-mobile")
+          $buildPath = Join-Path $env:GITHUB_WORKSPACE "cocos3d\\creator\\build"
+          $cocosArgs = @("--project", $env:COCOS_PROJECT, "--build", "platform=web-mobile;debug=true;buildPath=$buildPath;outputName=web-mobile")
           Write-Host "Running Cocos Creator command-line build..."
-          & $env:COCOS_EXE @args
+          Write-Host "Project: $env:COCOS_PROJECT"
+          Write-Host "Build path: $buildPath"
+          & $env:COCOS_EXE @cocosArgs
           $code = $LASTEXITCODE
           Write-Host "Cocos Creator exit code: $code"
-          if ($code -ne 36) { throw "Cocos Creator build failed with exit code $code" }
+          if ($code -ne 36) { throw "Cocos Creator build failed with exit code $code (expected 36)" }
           $index = Get-ChildItem -Path $buildPath -Filter "index.html" -Recurse | Select-Object -First 1
           if (!$index) { throw "Build finished but index.html was not found" }
           "BUILD_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -78,7 +94,7 @@ jobs:
           path: ${{ env.BUILD_OUTPUT }}
           if-no-files-found: error
 
-      - name: Deploy to GitHub Pages
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ env.BUILD_OUTPUT }}
