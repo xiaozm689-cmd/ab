@@ -169,18 +169,13 @@ export class GameRoot extends Component {
     const gateW = 1.18;
     const postW = 0.16;
     const depth = 0.3;
-    const leftX = x - (alongX ? 0 : gateW / 2);
-    const rightX = x + (alongX ? 0 : gateW / 2);
-    const leftZ = z - (alongX ? gateW / 2 : 0);
-    const rightZ = z + (alongX ? gateW / 2 : 0);
-
     if (alongX) {
-      this.box(this.node, 'Gate Post', x - depth, frameH / 2 - 0.08, z, depth, frameH, postW, trim);
-      this.box(this.node, 'Gate Post', x + depth, frameH / 2 - 0.08, z, depth, frameH, postW, trim);
+      this.box(this.node, 'Gate Post', x, frameH / 2 - 0.08, z - gateW / 2, postW, frameH, depth, trim);
+      this.box(this.node, 'Gate Post', x, frameH / 2 - 0.08, z + gateW / 2, postW, frameH, depth, trim);
       this.box(this.node, 'Gate Header', x, frameH - 0.08, z, depth * 2 + postW, 0.16, postW, trim);
     } else {
-      this.box(this.node, 'Gate Post', x, frameH / 2 - 0.08, z - depth, postW, frameH, depth, trim);
-      this.box(this.node, 'Gate Post', x, frameH / 2 - 0.08, z + depth, postW, frameH, depth, trim);
+      this.box(this.node, 'Gate Post', x - gateW / 2, frameH / 2 - 0.08, z, depth, frameH, postW, trim);
+      this.box(this.node, 'Gate Post', x + gateW / 2, frameH / 2 - 0.08, z, depth, frameH, postW, trim);
       this.box(this.node, 'Gate Header', x, frameH - 0.08, z, postW, 0.16, depth * 2 + postW, trim);
     }
 
