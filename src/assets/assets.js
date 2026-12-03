@@ -374,8 +374,17 @@ export function drawPiece(scene, p, selected) {
 
     // Keep a colored tile visible as a safe fallback, then place the fruit
     // image as a normal Phaser Image (Graphics.fillTexture alone does not draw).
-    g.fillStyle(COLORS.pieceShadow, selected ? 0.25 : 0.16);
-    g.fillRoundedRect(x + 2, y + 4, pw, ph, SHAPE.pieceRadius);
+    const selectionScale = p.selectionScale ?? 1;
+    const shadowLift = p.shadowLift ?? 0;
+    // A lifted piece gets a slightly wider, darker, lower soft shadow.
+    g.fillStyle(COLORS.pieceShadow, selected ? 0.32 : 0.16);
+    g.fillRoundedRect(
+      x + 2 - shadowLift * 0.18,
+      y + 4 + shadowLift,
+      pw + shadowLift * 0.36,
+      ph + shadowLift * 0.36,
+      SHAPE.pieceRadius + shadowLift * 0.25
+    );
     g.fillStyle(color, 1);
     g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
 
@@ -387,8 +396,8 @@ export function drawPiece(scene, p, selected) {
       p.fruitSprite
         .setPosition(x + pw / 2, y + ph / 2)
         .setDisplaySize(
-          Math.min(pw, ph) * (p.fruitScale || 0.9) * squashX,
-          Math.min(pw, ph) * (p.fruitScale || 0.9) * squashY
+          Math.min(pw, ph) * (p.fruitScale || 0.9) * selectionScale * squashX,
+          Math.min(pw, ph) * (p.fruitScale || 0.9) * selectionScale * squashY
         )
         .setDepth(selected ? 12 : 2)
         .setVisible(true);
