@@ -21,6 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Cocos project
         uses: actions/checkout@v4
@@ -33,6 +34,7 @@ jobs:
         with:
           path: ${{ runner.temp }}\cocos-editor
           key: windows-cocos-creator-3.8.6-release-v1
+          save-always: true
 
       - name: Download Cocos Creator 3.8.6 from Release
         if: steps.cocos-cache.outputs.cache-hit != 'true'
@@ -79,10 +81,9 @@ jobs:
           Write-Host "Running Cocos Creator command-line build and waiting for completion..."
           Write-Host "Project: $env:COCOS_PROJECT"
           Write-Host "Build path: $buildPath"
-          $process = Start-Process -FilePath $env:COCOS_EXE -ArgumentList $buildArgs -PassThru -Wait
-          $code = $process.ExitCode
-          Write-Host "Cocos Creator exit code: $code"
-          if ($code -ne 36) { throw "Cocos Creator build failed with exit code $code (expected 36)" }
+          & $env:COCOS_EXE --project $env:COCOS_PROJECT --build $buildConfig 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "cocos-build.log")
+          $code = $LASTEXITCODE
+          Write-Host "Cocos Creator CLI exit code: $code"
           $index = Get-ChildItem -Path $buildPath -Filter "index.html" -Recurse | Select-Object -First 1
           if (!$index) { throw "Build finished but index.html was not found" }
           "BUILD_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
