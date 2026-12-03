@@ -1,8 +1,7 @@
 import {
   _decorator, Component, Node, Vec3, Color, MeshRenderer, utils,
-  primitives, Material, Camera, geometry, PhysicsSystem, input,
-  Input, EventTouch, EventMouse, view, director, Layers, Light,
-  AmbientInfo, DirectionalLight
+  primitives, Material, Camera, geometry, input,
+  Input, EventTouch, DirectionalLight
 } from 'cc';
 
 const { ccclass } = _decorator;
