@@ -57,12 +57,21 @@ Objects:  {
             Version: 101
             Name: "UVChannel_1"
             MappingInformationType: "ByPolygonVertex"
-            ReferenceInformationType: "Direct"
+            ReferenceInformationType: "IndexToDirect"
             UV: *8 {
                 a: 0,0,1,0,1,1,0,1
             }
             UVIndex: *4 {
                 a: 0,1,2,3
+            }
+        }
+        LayerElementMaterial: 0 {
+            Version: 101
+            Name: ""
+            MappingInformationType: "AllSame"
+            ReferenceInformationType: "IndexToDirect"
+            Materials: *1 {
+                a: 0
             }
         }
         Layer: 0 {
@@ -74,7 +83,11 @@ Objects:  {
             LayerElement:  {
                 Type: "LayerElementUV"
                 TypedIndex: 0
+                LayerElement:  {
+                Type: "LayerElementMaterial"
+                TypedIndex: 0
             }
+        }
         }
     }
     Model: 1000002, "Model::WarmWhiteBackground", "Mesh" {
