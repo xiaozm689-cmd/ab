@@ -1,0 +1,95 @@
+name: Build Cocos Creator 3D Web Mobile
+
+on:
+  push:
+    branches:
+      - cocos-creator-3d
+    paths:
+      - "cocos3d/creator/**"
+      - ".github/workflows/cocos3d-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: cocos3d-web-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Cocos project
+        uses: actions/checkout@v4
+        with:
+          ref: cocos-creator-3d
+
+      - name: Download Cocos Creator 3.8.6 from Release
+        shell: pwsh
+        run: |
+          $url = "https://github.com/xiaozm689-cmd/ab/releases/download/cocos-creator-3.8.6/CocosCreator-v3.8.6-win-032501.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\cocos-creator.zip"
+          if (!(Test-Path "$env:RUNNER_TEMP\cocos-creator.zip")) { throw "Cocos Creator archive download failed" }
+          $size = (Get-Item "$env:RUNNER_TEMP\cocos-creator.zip").Length
+          Write-Host "Downloaded archive: $size bytes"
+          if ($size -lt 100000000) { throw "Archive is unexpectedly small" }
+
+      - name: Extract editor
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP\cocos-editor"
+          Expand-Archive -Path "$env:RUNNER_TEMP\cocos-creator.zip" -DestinationPath $dest -Force
+          $exe = Get-ChildItem -Path $dest -Filter "CocosCreator.exe" -Recurse | Select-Object -First 1
+          if (!$exe) { throw "CocosCreator.exe was not found in the release archive" }
+          "COCOS_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Editor executable: $($exe.FullName)"
+
+      - name: Validate project files
+        shell: pwsh
+        run: |
+          $project = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator"
+          if (!(Test-Path (Join-Path $project "package.json"))) { throw "Cocos package.json missing" }
+          if (!(Test-Path (Join-Path $project "assets\scenes\Main.scene"))) { throw "Main.scene missing" }
+          if (!(Test-Path (Join-Path $project "assets\scripts\GameRoot.ts"))) { throw "GameRoot.ts missing" }
+          "COCOS_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build Web Mobile
+        shell: pwsh
+        run: |
+          $buildPath = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator\build"
+          $args = @("--project", $env:COCOS_PROJECT, "--build", "platform=web-mobile;debug=true;buildPath=$buildPath;outputName=web-mobile")
+          Write-Host "Running Cocos Creator command-line build..."
+          & $env:COCOS_EXE @args
+          $code = $LASTEXITCODE
+          Write-Host "Cocos Creator exit code: $code"
+          if ($code -ne 36) { throw "Cocos Creator build failed with exit code $code" }
+          $index = Get-ChildItem -Path $buildPath -Filter "index.html" -Recurse | Select-Object -First 1
+          if (!$index) { throw "Build finished but index.html was not found" }
+          "BUILD_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Build output: $($index.Directory.FullName)"
+
+      - name: Upload web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cocos3d-web-mobile
+          path: ${{ env.BUILD_OUTPUT }}
+          if-no-files-found: error
+
+      - name: Deploy to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.BUILD_OUTPUT }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
