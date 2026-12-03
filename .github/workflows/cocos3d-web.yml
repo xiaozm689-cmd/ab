@@ -76,9 +76,11 @@ jobs:
         shell: pwsh
         run: |
           choco install blender --yes --no-progress
-          $blender = Get-Command blender -ErrorAction Stop
+          $blender = Get-ChildItem "C:\Program Files\Blender Foundation" -Filter "blender.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (!$blender) { throw "Blender was installed but blender.exe was not found." }
           $script = Join-Path $env:GITHUB_WORKSPACE "cocos3d\tools\generate_background_fbx.py"
-          & $blender.Source -b --python $script
+          Write-Host "Using Blender executable: $($blender.FullName)"
+          & $blender.FullName -b --python $script
           if ($LASTEXITCODE -ne 0) { throw "Blender FBX export failed with exit code $LASTEXITCODE" }
           $fbx = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator\assets\resources\background\Background.fbx"
           if (!(Test-Path $fbx) -or (Get-Item $fbx).Length -lt 1000) { throw "Generated FBX is missing or unexpectedly small" }
