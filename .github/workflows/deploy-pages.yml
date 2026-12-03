@@ -15,12 +15,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: cocos3d-prototype
+          path: project
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Build 3D mobile version
+        working-directory: project/cocos3d/web
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Add 3D version beside the original game
+        run: |
+          mkdir -p dist/3d
+          cp -R project/cocos3d/web/dist/. dist/3d/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
