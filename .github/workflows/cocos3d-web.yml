@@ -73,20 +73,6 @@ jobs:
           if (!(Test-Path (Join-Path $project "assets\\scripts\\GameRoot.ts"))) { throw "GameRoot.ts missing" }
           "COCOS_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Generate valid FBX background with Blender
-        shell: pwsh
-        run: |
-          choco install blender --yes --no-progress
-          $blender = Get-ChildItem "C:\Program Files\Blender Foundation" -Filter "blender.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (!$blender) { throw "Blender was installed but blender.exe was not found." }
-          $script = Join-Path $env:GITHUB_WORKSPACE "cocos3d\tools\generate_background_fbx.py"
-          Write-Host "Using Blender executable: $($blender.FullName)"
-          & $blender.FullName -b --python $script
-          if ($LASTEXITCODE -ne 0) { throw "Blender FBX export failed with exit code $LASTEXITCODE" }
-          $fbx = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator\assets\resources\background\Background.fbx"
-          if (!(Test-Path $fbx) -or (Get-Item $fbx).Length -lt 1000) { throw "Generated FBX is missing or unexpectedly small" }
-          Write-Host "Generated FBX: $((Get-Item $fbx).Length) bytes"
-
       - name: Build Web Mobile
         shell: pwsh
         run: |
@@ -217,7 +203,7 @@ jobs:
           '@
           $worker = $worker.Replace('__VERSION__', $env:GITHUB_SHA.Substring(0, 12))
           Set-Content -Path (Join-Path $env:BUILD_OUTPUT "sw.js") -Value $worker -Encoding utf8
-          Write-Host "Injected startup diagnostics and versioned cache-first static asset service worker."
+          Write-Host "Added versioned cache-first static asset service worker."
 
       - name: Upload web build artifact
         uses: actions/upload-artifact@v4
