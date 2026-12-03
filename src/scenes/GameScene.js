@@ -1003,6 +1003,7 @@ export class GameScene extends Phaser.Scene {
       bottom: [0, this.cell * 0.8]
     }[side];
 
+    if (p.fruitSprite) { p.fruitSprite.destroy(); p.fruitSprite = null; }
     this.pieces = this.pieces.filter(piece => piece.id !== p.id);
     this.moves++;
     const now = this.time.now;
