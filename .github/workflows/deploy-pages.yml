@@ -1,7 +1,7 @@
 name: Build and deploy Color Block puzzle game
 on:
   push:
-    branches: [main]
+    branches: [main, cocos3d-prototype]
   workflow_dispatch:
 permissions:
   contents: read
