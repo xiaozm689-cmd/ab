@@ -38,11 +38,14 @@ for (const [index, level] of levels.levels.entries()) {
 }
 const source = fs.readFileSync(path.join(root, 'assets/scripts/GameRoot.ts'), 'utf8');
 for (const token of [
-  "Director.EVENT_AFTER_SCENE_LAUNCH",
-  "loadBackground(scene)",
-  "window.__setCocosBootStatus"
+  "@ccclass('GameRoot')",
+  'export class GameRoot extends Component',
+  'PrimitiveType.BOX',
+  'PrimitiveType.SPHERE',
+  'DirectionalLight',
+  'new Node(\'MainCamera\')'
 ]) {
-  if (!source.includes(token)) throw new Error('GameRoot.ts missing 3D scene boot feature: ' + token);
+  if (!source.includes(token)) throw new Error('GameRoot.ts missing native Cocos 3D component feature: ' + token);
 }
 if (source.includes("label.string = 'Hello World'") || source.includes("new Node('HelloWorld')")) {
   throw new Error('Temporary Hello World diagnostic overlay must not be present in the scene.');
@@ -51,6 +54,6 @@ const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Main.sce
 if (!Array.isArray(scene) || !Array.isArray(scene[1]?._children) || scene[1]._children.length !== 1 ||
     !Array.isArray(scene[2]?._components) || scene[2]._components.length !== 1 ||
     scene[3]?.__type__ !== 'b8f4dLBemNOkJwVL2qLPU5x') {
-  throw new Error('Main.scene must contain exactly the verified ComponentProbe bootstrap component.');
+  throw new Error('Main.scene must contain exactly the verified GameRoot bootstrap component.');
 }
-console.log('Cocos 3D Hello World boot project structure and level JSON are valid. This check does not replace a runtime browser test.');
+console.log('Cocos Creator 3.8.6 project structure, GameRoot component, primitive meshes and level JSON are valid. This check does not replace a runtime browser test.');
