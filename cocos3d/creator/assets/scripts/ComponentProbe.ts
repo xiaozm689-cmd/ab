@@ -1,4 +1,6 @@
 import { _decorator, Component } from 'cc';
+// ComponentProbe is the verified scene bootstrap; importing GameRoot starts the 3D setup.
+import './GameRoot';
 
 const { ccclass } = _decorator;
 
