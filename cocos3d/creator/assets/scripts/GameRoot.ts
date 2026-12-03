@@ -50,8 +50,12 @@ export class GameRoot extends Component {
   private showStatus(message: string) {
     if (typeof document === 'undefined' || !document.body) return;
     const panel = document.createElement('div');
+    panel.id = 'cocos-debug-status';
     panel.textContent = message;
-    panel.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99999;padding:8px 12px;border-radius:8px;background:#ffffffdd;color:#342719;font:14px sans-serif;pointer-events:none;';
-    document.body.appendChild(panel);
+    panel.dataset.state = message.indexOf('错误') >= 0 ? 'error' : 'ready';
+    panel.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99999;padding:8px 12px;border-radius:8px;background:#ffffffee;color:#342719;font:14px sans-serif;pointer-events:none;box-shadow:0 2px 10px #0002;';
+    const existing = document.getElementById('cocos-debug-status');
+    if (existing) existing.replaceWith(panel);
+    else document.body.appendChild(panel);
   }
 }
