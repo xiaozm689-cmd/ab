@@ -39,12 +39,13 @@ for (const [index, level] of levels.levels.entries()) {
 const source = fs.readFileSync(path.join(root, 'assets/scripts/GameRoot.ts'), 'utf8');
 for (const token of [
   "Director.EVENT_AFTER_SCENE_LAUNCH",
-  "new Node('Canvas')",
-  "new Node('HelloWorld')",
-  "label.string = 'Hello World'",
+  "loadBackground(scene)",
   "window.__setCocosBootStatus"
 ]) {
-  if (!source.includes(token)) throw new Error('GameRoot.ts missing Hello World boot feature: ' + token);
+  if (!source.includes(token)) throw new Error('GameRoot.ts missing 3D scene boot feature: ' + token);
+}
+if (source.includes("label.string = 'Hello World'") || source.includes("new Node('HelloWorld')")) {
+  throw new Error('Temporary Hello World diagnostic overlay must not be present in the scene.');
 }
 const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Main.scene'), 'utf8'));
 if (!Array.isArray(scene) || !Array.isArray(scene[1]?._children) || scene[1]._children.length !== 1 ||
