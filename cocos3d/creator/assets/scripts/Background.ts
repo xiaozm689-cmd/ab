@@ -1,9 +1,9 @@
-import { instantiate, Node, Prefab, resources, Scene } from 'cc';
+import { Color, instantiate, Material, MeshRenderer, Prefab, resources, Scene } from 'cc';
 
 /**
- * Loads the FBX-imported prefab from resources/background and adds its 3D
- * model node directly to the active scene. Cocos generates the prefab when
- * it imports Background.fbx in the Editor/build pipeline.
+ * Load the FBX prefab, then explicitly assign a Cocos unlit material.
+ * This avoids a black FBX surface when Blender Principled materials are not
+ * translated into a usable runtime material by the web build pipeline.
  */
 export function loadBackground(scene: Scene): void {
   resources.loadDir('background', Prefab, (error, prefabs) => {
@@ -20,13 +20,21 @@ export function loadBackground(scene: Scene): void {
     backgroundNode.name = 'FBX_WarmWhiteBackground';
     backgroundNode.setPosition(0, 0, 0);
     backgroundNode.setScale(1, 1, 1);
-    scene.addChild(backgroundNode);
 
-    console.info(
-      '[FBX Background] Imported prefab attached:',
-      prefabs[0].name,
-      'prefab count:',
-      prefabs.length
-    );
+    const material = new Material();
+    material.initialize({ effectName: 'builtin-unlit' });
+    material.setProperty('mainColor', new Color(246, 240, 229, 255));
+
+    const renderers = backgroundNode.getComponentsInChildren(MeshRenderer);
+    if (renderers.length === 0) {
+      console.error('[FBX Background] Imported prefab contains no MeshRenderer.');
+      return;
+    }
+    for (const renderer of renderers) {
+      renderer.setMaterial(material, 0);
+    }
+
+    scene.addChild(backgroundNode);
+    console.info('[FBX Background] Prefab attached with explicit warm-white unlit material. Renderers:', renderers.length);
   });
 }
