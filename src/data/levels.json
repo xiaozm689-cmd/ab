@@ -12,16 +12,22 @@
           "color": "#F05263"
         },
         {
-          "side": "left",
-          "lane": 0,
-          "length": 2,
-          "color": "#3289E8"
-        },
-        {
           "side": "right",
           "lane": 0,
           "length": 2,
           "color": "#32B978"
+        },
+        {
+          "side": "left",
+          "lane": 2,
+          "length": 2,
+          "color": "#F2B83F"
+        },
+        {
+          "side": "bottom",
+          "lane": 2,
+          "length": 2,
+          "color": "#9367D8"
         }
       ],
       "pieces": [
@@ -166,16 +172,22 @@
           "color": "#F05263"
         },
         {
-          "side": "left",
-          "lane": 0,
-          "length": 2,
-          "color": "#3289E8"
-        },
-        {
           "side": "right",
           "lane": 0,
           "length": 2,
           "color": "#32B978"
+        },
+        {
+          "side": "left",
+          "lane": 2,
+          "length": 2,
+          "color": "#F2B83F"
+        },
+        {
+          "side": "bottom",
+          "lane": 2,
+          "length": 2,
+          "color": "#9367D8"
         }
       ],
       "pieces": [
