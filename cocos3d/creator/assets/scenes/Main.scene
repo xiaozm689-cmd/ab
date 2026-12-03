@@ -5,7 +5,9 @@
     "_objFlags": 0,
     "__editorExtras__": {},
     "_native": "",
-    "scene": { "__id__": 1 }
+    "scene": {
+      "__id__": 1
+    }
   },
   {
     "__type__": "cc.Scene",
@@ -17,11 +19,33 @@
     "_active": true,
     "_components": [],
     "_prefab": null,
-    "_lpos": { "__type__": "cc.Vec3", "x": 0, "y": 0, "z": 0 },
-    "_lrot": { "__type__": "cc.Quat", "x": 0, "y": 0, "z": 0, "w": 1 },
-    "_lscale": { "__type__": "cc.Vec3", "x": 1, "y": 1, "z": 1 },
+    "_lpos": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_lrot": {
+      "__type__": "cc.Quat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "_lscale": {
+      "__type__": "cc.Vec3",
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
     "_mobility": 0,
     "_layer": 1073741824,
-    "_euler": { "__type__": "cc.Vec3", "x": 0, "y": 0, "z": 0 }
+    "_euler": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "_id": "c1000000-0000-4000-8000-000000000001"
   }
 ]
