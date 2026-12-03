@@ -1,5 +1,5 @@
 import { Node, Label, Canvas, UITransform, Layers, Color, director, Director } from 'cc';
-import { ComponentProbe } from './ComponentProbe';
+import './ComponentProbe';
 
 let helloCreated = false;
 
@@ -11,10 +11,6 @@ function createHelloWorld() {
     return;
   }
   helloCreated = true;
-
-  const probeNode = new Node('ComponentProbeRuntime');
-  probeNode.addComponent(ComponentProbe);
-  scene.addChild(probeNode);
 
   const canvasNode = new Node('Canvas');
   canvasNode.layer = Layers.Enum.UI_2D;
@@ -35,7 +31,7 @@ function createHelloWorld() {
   label.verticalAlign = Label.VerticalAlign.CENTER;
   canvasNode.addChild(labelNode);
 
-  console.info('Main scene Hello World created; ComponentProbe attached at runtime');
+  console.info('Main scene Hello World created; ComponentProbe is serialized in Main.scene');
 }
 
 if (director.getScene()) {
