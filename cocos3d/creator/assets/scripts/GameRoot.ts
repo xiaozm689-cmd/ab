@@ -26,6 +26,9 @@ function createMainScene() {
     return;
   }
   helloCreated = true;
+  // window.__setCocosBootStatus is installed by the HTML bootstrap.
+  const bootStatus = (window as any).__setCocosBootStatus;
+  if (typeof bootStatus === 'function') bootStatus('3D场景已创建，可拖动旋转视角', 'ready');
 
   // Orbit pivot stays at the scene origin. The camera is placed on its local
   // Z axis; rotating the pivot orbits the camera around the 3D scene.
