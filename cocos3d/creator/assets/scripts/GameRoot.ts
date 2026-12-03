@@ -1,5 +1,6 @@
 import { Node, Label, Canvas, UITransform, Layers, Color, director, Director } from 'cc';
 import './ComponentProbe';
+import { loadBackground } from './Background';
 
 let helloCreated = false;
 
@@ -18,6 +19,8 @@ function createHelloWorld() {
   canvasNode.addComponent(Canvas);
   scene.addChild(canvasNode);
 
+  loadBackground(canvasNode);
+
   const labelNode = new Node('HelloWorld');
   labelNode.layer = Layers.Enum.UI_2D;
   const transform = labelNode.addComponent(UITransform);
@@ -31,7 +34,7 @@ function createHelloWorld() {
   label.verticalAlign = Label.VerticalAlign.CENTER;
   canvasNode.addChild(labelNode);
 
-  console.info('Main scene Hello World created; ComponentProbe is serialized in Main.scene');
+  console.info('Main scene Hello World created; background is loaded as a separate SpriteFrame resource.');
 }
 
 if (director.getScene()) {
