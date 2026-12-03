@@ -115,7 +115,7 @@ export class GameRoot extends Component {
     node.setPosition(pos);
     parent.addChild(node);
     const renderer = node.addComponent(MeshRenderer);
-    renderer.mesh = utils.createMesh(primitives.box(size.x, size.y, size.z));
+    renderer.mesh = utils.MeshUtils.createMesh(primitives.box({ width: size.x, height: size.y, length: size.z }));
     const material = new Material();
     material.initialize({ effectName: 'builtin-standard' });
     material.setProperty('mainColor', color);
