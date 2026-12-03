@@ -120,28 +120,6 @@ jobs:
           "BUILD_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "Build output: $($index.Directory.FullName)"
 
-      - name: Replace splash view with immediate Hello screen
-        shell: pwsh
-        run: |
-          $indexPath = Join-Path $env:BUILD_OUTPUT "index.html"
-          $html = Get-Content $indexPath -Raw
-          $overlay = @'
-          <style>
-            html, body { margin: 0 !important; width: 100%; height: 100%; background: #ffffff !important; overflow: hidden; }
-            #hello-debug-screen {
-              position: fixed; inset: 0; z-index: 2147483647;
-              display: flex; align-items: center; justify-content: center;
-              background: #ffffff; color: #111111;
-              font: 600 32px/1.2 Arial, sans-serif;
-            }
-          </style>
-          <div id="hello-debug-screen">Hello</div>
-          '@
-          if ($html -notmatch '</body>') { throw "Generated index.html has no body closing tag" }
-          $html = $html.Replace('</body>', $overlay + [Environment]::NewLine + '</body>')
-          Set-Content -Path $indexPath -Value $html -Encoding UTF8
-          Write-Host "Inserted an immediate full-screen Hello overlay above the Cocos splash/canvas."
-
       - name: Upload web build artifact
         uses: actions/upload-artifact@v4
         with:
