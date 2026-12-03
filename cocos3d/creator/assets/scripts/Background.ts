@@ -23,7 +23,7 @@ export function loadBackground(scene: Scene): void {
 
     const material = new Material();
     material.initialize({ effectName: 'builtin-unlit' });
-    material.setProperty('mainColor', new Color(246, 240, 229, 255));
+    material.setProperty('mainColor', new Color(248, 248, 248, 255));
 
     const renderers = backgroundNode.getComponentsInChildren(MeshRenderer);
     if (renderers.length === 0) {
