@@ -152,6 +152,7 @@ jobs:
           $indexPath = Join-Path $env:BUILD_OUTPUT "index.html"
           $html = Get-Content -Raw -Path $indexPath
           $boot = @'
+          <div id="hello-world" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:999998;background:#f5f1e8;color:#29251f;font:bold 28px Arial,sans-serif;pointer-events:none">Hello World</div>
           <div id="cocos-debug-status" style="position:fixed;left:8px;top:8px;z-index:999999;padding:9px 12px;border-radius:8px;background:#fff;color:#342719;font:14px sans-serif;box-shadow:0 2px 10px #0002">网页入口已加载，正在启动3D引擎…</div>
           <script>
           (function(){
