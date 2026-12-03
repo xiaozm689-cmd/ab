@@ -38,14 +38,17 @@ for (const [index, level] of levels.levels.entries()) {
 }
 const source = fs.readFileSync(path.join(root, 'assets/scripts/GameRoot.ts'), 'utf8');
 for (const token of [
-  "@ccclass('GameRoot')",
-  'new Node(\'Smoke Test Camera\')',
-  'new Node(\'Smoke Test Light\')',
-  'new Node(\'Visible Test Cube\')',
-  'primitives.box(',
-  'renderer.mesh = utils.MeshUtils.createMesh',
-  'this.showStatus('
+  "Director.EVENT_AFTER_SCENE_LAUNCH",
+  "new Node('Canvas')",
+  "new Node('HelloWorld')",
+  "label.string = 'Hello World'",
+  "window.__setCocosBootStatus"
 ]) {
-  if (!source.includes(token)) throw new Error('GameRoot.ts missing smoke-test feature: ' + token);
+  if (!source.includes(token)) throw new Error('GameRoot.ts missing Hello World boot feature: ' + token);
 }
-console.log('Cocos 3D smoke-test project structure and level JSON are valid. This check does not replace a runtime browser test.');
+const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Main.scene'), 'utf8'));
+if (!Array.isArray(scene) || !Array.isArray(scene[1]?._children) || scene[1]._children.length !== 0 ||
+    !Array.isArray(scene[1]?._components) || scene[1]._components.length !== 0) {
+  throw new Error('Main.scene must not contain a serialized custom component; GameRoot boots from the main script bundle.');
+}
+console.log('Cocos 3D Hello World boot project structure and level JSON are valid. This check does not replace a runtime browser test.');
