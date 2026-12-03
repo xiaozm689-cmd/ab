@@ -307,51 +307,42 @@ export function drawPiece(scene, p, selected) {
     const g = scene.g;
     const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
     const drawY = Number.isFinite(p.renderY) ? p.renderY : p.y;
-    let x = scene.boardX + drawX * scene.cell + SHAPE.pieceInset;
-    let y = scene.boardY + drawY * scene.cell + SHAPE.pieceInset;
     const { w: pieceW, h: pieceH } = scene.pieceSize(p);
-    let pw = pieceW * scene.cell - SHAPE.pieceInset * 2;
-    let ph = pieceH * scene.cell - SHAPE.pieceInset * 2;
+    const x = scene.boardX + drawX * scene.cell + SHAPE.pieceInset;
+    const y = scene.boardY + drawY * scene.cell + SHAPE.pieceInset;
+    const pw = pieceW * scene.cell - SHAPE.pieceInset * 2;
+    const ph = pieceH * scene.cell - SHAPE.pieceInset * 2;
     const squashX = p.squashX ?? 1;
     const squashY = p.squashY ?? 1;
-    x += (pw - pw * squashX) / 2;
-    y += (ph - ph * squashY) / 2;
-    pw *= squashX;
-    ph *= squashY;
-
-    const normalizedColor = String(p.color || '').toLowerCase();
-    const fruitKey = normalizedColor === '#f05263' ? 'piece-fruit-red'
-      : normalizedColor === '#f2b83f' ? 'piece-fruit-yellow'
-      : normalizedColor === '#32b978' ? 'piece-fruit-green'
-      : normalizedColor === '#9367d8' ? 'piece-fruit-purple'
+    const color = Phaser.Display.Color.HexStringToColor(p.color).color;
+    const key = String(p.color || '').toLowerCase() === '#f05263' ? 'piece-fruit-red'
+      : String(p.color || '').toLowerCase() === '#f2b83f' ? 'piece-fruit-yellow'
+      : String(p.color || '').toLowerCase() === '#32b978' ? 'piece-fruit-green'
+      : String(p.color || '').toLowerCase() === '#9367d8' ? 'piece-fruit-purple'
       : null;
 
+    // Keep a colored tile visible as a safe fallback, then place the fruit
+    // image as a normal Phaser Image (Graphics.fillTexture alone does not draw).
     g.fillStyle(COLORS.pieceShadow, selected ? 0.25 : 0.16);
     g.fillRoundedRect(x + 2, y + 4, pw, ph, SHAPE.pieceRadius);
+    g.fillStyle(color, 1);
+    g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
 
-    // Fruit artwork replaces the old colored tile while keeping the exact
-    // board footprint and collision geometry unchanged.
-    if (fruitKey && scene.textures.exists(fruitKey)) {
-      const source = scene.textures.get(fruitKey).getSourceImage();
-      const sx = source?.width ? pw / source.width : 1;
-      const sy = source?.height ? ph / source.height : 1;
-      g.fillTexture(fruitKey, x, y, pw, ph, sx, sy);
-    } else {
-      const color = Phaser.Display.Color.HexStringToColor(p.color).color;
-      g.fillStyle(color, 1);
-      g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
+    if (key && scene.textures.exists(key)) {
+      if (!p.fruitSprite || !p.fruitSprite.active) {
+        p.fruitSprite = scene.add.image(0, 0, key).setOrigin(0.5);
+      }
+      p.fruitSprite.setTexture(key);
+      p.fruitSprite
+        .setPosition(x + pw / 2, y + ph / 2)
+        .setDisplaySize(pw * squashX, ph * squashY)
+        .setDepth(selected ? 12 : 2)
+        .setVisible(true);
     }
 
-    const color = Phaser.Display.Color.HexStringToColor(p.color).color;
-    const base = Phaser.Display.Color.IntegerToColor(color);
-    const dark = Phaser.Display.Color.GetColor(
-      Math.round(base.red * 0.72), Math.round(base.green * 0.72), Math.round(base.blue * 0.72)
-    );
-    g.lineStyle(selected ? 3 : 1.5, selected ? 0xFFFFFF : dark, 1);
-    g.strokeRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
     if (selected) {
-      g.lineStyle(2, 0xFFFFFF, 0.7);
-      g.strokeRoundedRect(x + 3, y + 3, Math.max(1, pw - 6), Math.max(1, ph - 6), Math.max(2, SHAPE.pieceRadius - 3));
+      g.lineStyle(3, 0xFFFFFF, 1);
+      g.strokeRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
     }
   }
 
