@@ -45,7 +45,7 @@ function createMainScene() {
   camera.far = 500;
   camera.priority = 0;
   camera.visibility = Layers.Enum.ALL;
-  camera.clearColor = new Color(246, 240, 229, 255);
+  camera.clearColor = new Color(248, 248, 248, 255);
   orbitPivot.addChild(cameraNode);
 
   let dragging = false;
