@@ -262,3 +262,5 @@ jobs:
 
 # Trigger build for the Main.scene Hello World test.
 # Rebuild after correcting the Main.scene GameRoot node identifier.
+
+# Trigger build for the minimal @ccclass runtime registration probe.
