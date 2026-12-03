@@ -13,7 +13,7 @@
     "__type__": "cc.Scene",
     "_name": "Main",
     "_objFlags": 0,
-    "__editorExtras__{}": {},
+    "__editorExtras__": {},
     "_parent": null,
     "_children": [
       {
