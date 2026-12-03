@@ -6,6 +6,7 @@ on:
       - cocos-creator-3d
     paths:
       - "cocos3d/creator/**"
+      - "cocos3d/tools/**"
       - ".github/workflows/cocos3d-web.yml"
   workflow_dispatch:
 
