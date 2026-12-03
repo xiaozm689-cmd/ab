@@ -283,19 +283,45 @@ export class GameRoot extends Component {
 
   private onTouchEnd() {
     if (!this.selected) return;
-    const p = this.selected;
-    p.node.setScale(1, 1, 1);
-    const gate = this.level.gates.find(g => {
-      if (g.color !== p.data.color) return false;
-      if (g.side === 'left') return Math.abs(p.x) < 0.18 && p.y < g.lane + g.length && p.y + p.h > g.lane;
-      if (g.side === 'right') return Math.abs(p.x + p.w - this.cols) < 0.18 && p.y < g.lane + g.length && p.y + p.h > g.lane;
-      if (g.side === 'top') return Math.abs(p.y) < 0.18 && p.x < g.lane + g.length && p.x + p.w > g.lane;
-      return Math.abs(p.y + p.h - this.rows) < 0.18 && p.x < g.lane + g.length && p.x + p.w > g.lane;
-    });
-    if (gate) {
-      this.pieces = this.pieces.filter(v => v !== p);
-      p.node.destroy();
+    const piece = this.selected;
+    const freeX = piece.x;
+    const freeY = piece.y;
+    const clearAt = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x + piece.w > this.cols || y + piece.h > this.rows) return false;
+      return this.pieces.every(other => other === piece ||
+        !(x < other.x + other.w && x + piece.w > other.x &&
+          y < other.y + other.h && y + piece.h > other.y));
+    };
+    const nearest = (value: number, max: number) => {
+      const low = Math.max(0, Math.min(max, Math.floor(value)));
+      const high = Math.max(0, Math.min(max, Math.ceil(value)));
+      return [...new Set([low, high])].sort((a, b) => Math.abs(a - value) - Math.abs(b - value));
+    };
+    const xs = nearest(freeX, this.cols - piece.w);
+    const ys = nearest(freeY, this.rows - piece.h);
+    let snappedX = xs.find(x => this.pieces.every(other => {
+      if (other === piece) return true;
+      const ox = Math.min(x + piece.w, other.x + other.w) - Math.max(x, other.x);
+      const oy = Math.min(freeY + piece.h, other.y + other.h) - Math.max(freeY, other.y);
+      return !(ox > 0 && oy > 0);
+    }));
+    if (snappedX === undefined) snappedX = xs[0];
+    let snappedY = ys.find(y => clearAt(snappedX!, y));
+    if (snappedY === undefined) snappedY = ys[0];
+    if (!clearAt(snappedX, snappedY)) {
+      const alternatives = xs.flatMap(x => ys.filter(y => clearAt(x, y)).map(y => ({ x, y })));
+      alternatives.sort((a, b) =>
+        (a.x - freeX) ** 2 + (a.y - freeY) ** 2 -
+        ((b.x - freeX) ** 2 + (b.y - freeY) ** 2));
+      if (alternatives.length) {
+        snappedX = alternatives[0].x;
+        snappedY = alternatives[0].y;
+      }
     }
+    piece.x = snappedX;
+    piece.y = snappedY;
+    piece.node.setScale(1, 1, 1);
+    piece.node.setPosition(this.cellCenter(piece.x, piece.y, piece.w, piece.h));
     this.selected = null;
   }
 }
