@@ -189,6 +189,7 @@ export class GameRoot extends Component {
     this.dragTargetX = best.x;
     this.dragTargetY = best.y;
     best.node.setScale(1.05, 1.05, 1.05);
+    best.node.setPosition(best.node.position.x, 0.42, best.node.position.z);
   }
 
   private onTouchMove(event: EventTouch) {
@@ -210,7 +211,8 @@ export class GameRoot extends Component {
     this.dragTargetY = moved.y;
     piece.x = moved.x;
     piece.y = moved.y;
-    piece.node.setPosition(this.cellCenter(piece.x, piece.y, piece.w, piece.h));
+    const center = this.cellCenter(piece.x, piece.y, piece.w, piece.h);
+    piece.node.setPosition(center.x, 0.42, center.z);
   }
 
   private applyFreeDrag(piece: any, fromX: number, fromY: number, dx: number, dy: number) {
