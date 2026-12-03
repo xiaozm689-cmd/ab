@@ -1,6 +1,5 @@
 import { _decorator, Component } from 'cc';
-// ComponentProbe is the verified scene bootstrap; importing GameRoot starts the 3D setup.
-import './GameRoot';
+import { GameRoot } from './GameRoot';
 
 const { ccclass } = _decorator;
 
@@ -12,8 +11,16 @@ export class ComponentProbe extends Component {
 
   start() {
     console.info('[ComponentProbe] start executed');
+
+    // Keep the known-good serialized ComponentProbe as the scene entry point.
+    // GameRoot is imported before scene deserialization, then attached at runtime
+    // so the scene never needs to deserialize GameRoot directly.
+    if (!this.node.getComponent(GameRoot)) {
+      this.node.addComponent(GameRoot);
+    }
+
     if (typeof window !== 'undefined' && window.__setCocosBootStatus) {
-      window.__setCocosBootStatus('Hello World：自定义组件注册与运行成功', 'ready');
+      window.__setCocosBootStatus('自定义组件已启动，3D 场景正在运行', 'ready');
     }
   }
 }
