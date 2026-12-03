@@ -1,15 +1,15 @@
-import { Layers, Node, resources, Sprite, SpriteFrame, Texture2D, UITransform, view } from 'cc';
+import { ImageAsset, Layers, Node, resources, Sprite, SpriteFrame, UITransform, view } from 'cc';
 
-/** Loads the standalone image texture and places it behind the scene UI. */
+/** Loads the standalone background image and places it behind the scene UI. */
 export function loadBackground(parent: Node): void {
-  // The build manifest registers bg.png as ImageAsset + Texture2D, not SpriteFrame.
-  resources.load('background/bg/texture', Texture2D, (error, texture) => {
+  // Load the imported ImageAsset directly, then let Cocos create a correctly-sized SpriteFrame.
+  resources.load('background/bg', ImageAsset, (error, imageAsset) => {
     if (error) {
-      console.error('[Background] Failed to load background/bg/texture:', error);
+      console.error('[Background] Failed to load background/bg:', error);
       return;
     }
-    if (!texture || !parent.isValid) {
-      console.error('[Background] Background texture or parent is unavailable.');
+    if (!imageAsset || !parent.isValid) {
+      console.error('[Background] Background image or parent is unavailable.');
       return;
     }
 
@@ -21,12 +21,21 @@ export function loadBackground(parent: Node): void {
     transform.setContentSize(visibleSize.width, visibleSize.height);
 
     const sprite = backgroundNode.addComponent(Sprite);
-    const frame = new SpriteFrame();
-    frame.texture = texture;
-    sprite.spriteFrame = frame;
+    sprite.spriteFrame = SpriteFrame.createWithImage(imageAsset);
     sprite.sizeMode = Sprite.SizeMode.CUSTOM;
 
     parent.addChild(backgroundNode);
     backgroundNode.setSiblingIndex(0);
+
+    console.info(
+      '[Background] Displayed background/bg:',
+      imageAsset.width,
+      'x',
+      imageAsset.height,
+      'on',
+      visibleSize.width,
+      'x',
+      visibleSize.height
+    );
   });
 }
