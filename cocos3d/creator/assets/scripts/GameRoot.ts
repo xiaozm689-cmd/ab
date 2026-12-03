@@ -53,14 +53,15 @@ function createMainScene() {
   let pitch = 0;
   const onTouchStart = (event: EventTouch) => {
     dragging = true;
-    lastTouch.set(event.getLocation());
+    const point = event.getLocation();
+    lastTouch.set(point.x, point.y);
   };
   const onTouchMove = (event: EventTouch) => {
     if (!dragging) return;
     const point = event.getLocation();
     const dx = point.x - lastTouch.x;
     const dy = point.y - lastTouch.y;
-    lastTouch.set(point);
+    lastTouch.set(point.x, point.y);
     yaw += dx * 0.35;
     pitch = Math.max(-80, Math.min(80, pitch - dy * 0.35));
     orbitPivot.eulerAngles = new Vec3(pitch, yaw, 0);
