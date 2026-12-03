@@ -303,6 +303,55 @@ export function drawObstacle(scene, obstacle) {
     g.lineBetween(x + size - 8, y + 8, x + 8, y + size - 8);
   }
 
+
+export function createFruitTextures(scene) {
+  const source = scene.textures.get('fruit-sheet')?.getSourceImage();
+  if (!source) return;
+  // Each crop is an individual fruit from the uploaded six-fruit reference.
+  const crops = {
+    'fruit-watermelon': [54, 280, 350, 360],
+    'fruit-dragonfruit': [390, 292, 360, 350],
+    'fruit-apple': [735, 290, 365, 370],
+    'fruit-sugarcane': [48, 710, 380, 390],
+    'fruit-banana': [390, 700, 370, 405],
+    'fruit-mango': [735, 710, 370, 390]
+  };
+  for (const [key, [sx, sy, sw, sh]] of Object.entries(crops)) {
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    const texture = scene.textures.createCanvas(key, sw, sh);
+    const ctx = texture.getContext();
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh);
+    const pixels = ctx.getImageData(0, 0, sw, sh);
+    const data = pixels.data;
+    const visited = new Uint8Array(sw * sh);
+    const stack = [];
+    const isBackground = (i) => {
+      const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+      return r > 178 && g > 178 && b > 178 &&
+        Math.max(r, g, b) - Math.min(r, g, b) < 38;
+    };
+    const push = (x, y) => {
+      const n = y * sw + x;
+      if (n < 0 || n >= visited.length || visited[n] || !isBackground(n)) return;
+      visited[n] = 1;
+      stack.push(n);
+    };
+    for (let x = 0; x < sw; x++) { push(x, 0); push(x, sh - 1); }
+    for (let y = 0; y < sh; y++) { push(0, y); push(sw - 1, y); }
+    while (stack.length) {
+      const n = stack.pop();
+      data[n * 4 + 3] = 0;
+      const x = n % sw, y = (n / sw) | 0;
+      if (x > 0) push(x - 1, y);
+      if (x + 1 < sw) push(x + 1, y);
+      if (y > 0) push(x, y - 1);
+      if (y + 1 < sh) push(x, y + 1);
+    }
+    ctx.putImageData(pixels, 0, 0);
+    texture.refresh();
+  }
+}
+
 export function drawPiece(scene, p, selected) {
     const g = scene.g;
     const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
@@ -315,10 +364,12 @@ export function drawPiece(scene, p, selected) {
     const squashX = p.squashX ?? 1;
     const squashY = p.squashY ?? 1;
     const color = Phaser.Display.Color.HexStringToColor(p.color).color;
-    const key = String(p.color || '').toLowerCase() === '#f05263' ? 'piece-fruit-red'
-      : String(p.color || '').toLowerCase() === '#f2b83f' ? 'piece-fruit-yellow'
-      : String(p.color || '').toLowerCase() === '#32b978' ? 'piece-fruit-green'
-      : String(p.color || '').toLowerCase() === '#9367d8' ? 'piece-fruit-purple'
+    const colorKey = String(p.color || '').toLowerCase();
+    const variant = (Math.abs((p.x || 0) + (p.y || 0)) % 2) === 0;
+    const key = colorKey === '#f05263' ? (variant ? 'fruit-watermelon' : 'fruit-apple')
+      : colorKey === '#f2b83f' ? (variant ? 'fruit-banana' : 'fruit-mango')
+      : colorKey === '#32b978' ? 'fruit-sugarcane'
+      : colorKey === '#9367d8' ? 'fruit-dragonfruit'
       : null;
 
     // Keep a colored tile visible as a safe fallback, then place the fruit
@@ -335,7 +386,10 @@ export function drawPiece(scene, p, selected) {
       p.fruitSprite.setTexture(key);
       p.fruitSprite
         .setPosition(x + pw / 2, y + ph / 2)
-        .setDisplaySize(pw * squashX, ph * squashY)
+        .setDisplaySize(
+          Math.min(pw, ph) * (p.fruitScale || 0.9) * squashX,
+          Math.min(pw, ph) * (p.fruitScale || 0.9) * squashY
+        )
         .setDepth(selected ? 12 : 2)
         .setVisible(true);
     }
