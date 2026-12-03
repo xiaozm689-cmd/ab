@@ -1,4 +1,5 @@
 name: Build and deploy Color Block puzzle game
+# Rebuild after fixing the 3D prototype source
 on:
   push:
     branches: [main, cocos3d-prototype]
