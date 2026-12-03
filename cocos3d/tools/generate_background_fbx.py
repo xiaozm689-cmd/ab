@@ -34,7 +34,7 @@ bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 
 mat = bpy.data.materials.new("WarmWhite")
-mat.diffuse_color = (0.96, 0.94, 0.90, 1.0)
+mat.diffuse_color = (0.97, 0.97, 0.97, 1.0)
 mat.use_nodes = True
 bsdf = mat.node_tree.nodes.get("Principled BSDF")
 if bsdf:
