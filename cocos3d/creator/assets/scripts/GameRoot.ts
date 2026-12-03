@@ -11,7 +11,6 @@ import {
   UITransform,
   director,
 } from 'cc';
-import './ComponentProbe';
 import { loadBackground } from './Background';
 
 let helloCreated = false;
