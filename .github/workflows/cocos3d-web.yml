@@ -120,6 +120,32 @@ jobs:
           "BUILD_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "Build output: $($index.Directory.FullName)"
 
+      - name: Remove Cocos splash screen from built settings
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path $env:BUILD_OUTPUT -Filter "*.json" -Recurse -File
+          $changed = 0
+          foreach ($file in $files) {
+            try {
+              $raw = Get-Content -Raw -Path $file.FullName
+              if ($raw -notmatch '"splashScreen"') { continue }
+              $json = $raw | ConvertFrom-Json -AsHashtable
+              if ($json.ContainsKey("splashScreen")) {
+                $json.Remove("splashScreen")
+                $json | ConvertTo-Json -Depth 100 | Set-Content -Path $file.FullName -Encoding utf8
+                Write-Host "Removed splashScreen settings from $($file.FullName)"
+                $changed++
+              }
+            } catch {
+              Write-Host "Skipped non-settings JSON: $($file.FullName)"
+            }
+          }
+          if ($changed -eq 0) {
+            Write-Host "No top-level splashScreen settings found in JSON files; build output will be inspected in the artifact."
+          } else {
+            Write-Host "Splash screen settings removed from $changed file(s)."
+          }
+
       - name: Upload web build artifact
         uses: actions/upload-artifact@v4
         with:
