@@ -24,14 +24,26 @@ concurrency:
 jobs:
   build-cocos:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Download Cocos Creator 3.8.6
+      - name: Restore Cocos Creator 3.8.6 installer cache
+        uses: actions/cache@v4
+        id: cocos-cache
+        with:
+          path: ${{ runner.temp }}\\CocosCreator-3.8.6.zip
+          key: cocos-creator-3.8.6-windows-032501
+      - name: Download Cocos Creator 3.8.6 when cache misses
+        if: steps.cocos-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          $zip = "$env:RUNNER_TEMP\CocosCreator-3.8.6.zip"
+          $zip = "$env:RUNNER_TEMP\\CocosCreator-3.8.6.zip"
           Invoke-WebRequest -Uri "https://download.cocos.com/CocosCreator/v3.8.6/CocosCreator-v3.8.6-win-032501.zip" -OutFile $zip
-          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\CocosCreator" -Force
+      - name: Extract cached Cocos Creator 3.8.6
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\\CocosCreator-3.8.6.zip"
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\\CocosCreator" -Force
           $editor = Get-ChildItem "$env:RUNNER_TEMP\CocosCreator" -Filter "CocosCreator.exe" -Recurse | Select-Object -First 1
           if (-not $editor) { throw "CocosCreator.exe not found in downloaded archive" }
           "COCOS_EDITOR=$($editor.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -43,7 +55,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
           $logFile = Join-Path $env:RUNNER_TEMP "cocos-build.log"
           $arguments = @("--project", $project, "--build", "platform=web-mobile;debug=true;buildPath=$buildRoot;taskName=web-mobile;orientation=portrait;logDest=$logFile")
-          $process = Start-Process -FilePath $env:COCOS_EDITOR -ArgumentList $arguments -Wait -PassThru
+          $process = Start-Process -FilePath $env:COCOS_EDITOR -ArgumentList $arguments -PassThru
+          if (-not $process.WaitForExit(720000)) {
+            if (Test-Path $logFile) { Get-Content $logFile -Tail 120 }
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            throw "Cocos Creator build exceeded 12 minutes; stopped to avoid an indefinite runner."
+          }
           "Cocos Creator process exit code: $($process.ExitCode)"
           if ($process.ExitCode -ne 36) {
             if (Test-Path $logFile) { Get-Content $logFile -Tail 200 }
