@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#f5f2ec" />
+  <title>同色出逃 · 3D版</title>
+</head>
+<body>
+  <div id="app">
+    <header><div class="brand">同色出逃 <span>3D</span></div><div class="right"><div id="level">第 1 关</div><div id="timer">02:00</div></div></header>
+    <main><div id="stage"></div><div id="hint">拖动彩色方块，让它从同色出口离开</div></main>
+    <footer><button id="restart" aria-label="重新开始">↻</button><div id="status">拖动方块开始挑战</div><button id="next" aria-label="下一关">→</button></footer>
+    <div id="toast" aria-live="polite"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
