@@ -37,7 +37,19 @@ for (const [index, level] of levels.levels.entries()) {
   }
 }
 const source = fs.readFileSync(path.join(root, 'assets/scripts/GameRoot.ts'), 'utf8');
-for (const token of ['@ccclass(\'GameRoot\')', 'resources.load(\'data/levels\'', 'applyFreeDrag(', 'screenPointToRay']) {
-  if (!source.includes(token)) throw new Error('GameRoot.ts missing expected feature: ' + token);
+for (const token of [
+  "@ccclass('GameRoot')",
+  'createCamera()',
+  'createLight()',
+  'createBoard()',
+  'createWallsAndGates()',
+  'addGate(',
+  'new Vec3(0, 0, 0)',
+  'rows = 4',
+  'cols = 3',
+  'this.doors.push',
+  'Math.sin(t * 1.35'
+]) {
+  if (!source.includes(token)) throw new Error('GameRoot.ts missing expected 3D board feature: ' + token);
 }
-console.log('Cocos project structure and JSON assets are valid. This check does not replace an Editor build.');
+console.log('Cocos 3D board project structure and level JSON are valid. This check does not replace an Editor build.');
