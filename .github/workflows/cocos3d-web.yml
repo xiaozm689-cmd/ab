@@ -264,3 +264,5 @@ jobs:
 # Rebuild after correcting the Main.scene GameRoot node identifier.
 
 # Trigger build for the minimal @ccclass runtime registration probe.
+
+# Trigger serialized ComponentProbe scene deserialization test.
