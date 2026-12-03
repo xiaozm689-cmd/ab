@@ -27,7 +27,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "ComponentProbeScene",
+    "_name": "GameRootScene",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": { "__id__": 1 },
