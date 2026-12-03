@@ -1,6 +1,6 @@
 import {
   _decorator, Component, Node, Vec3, Color, MeshRenderer, utils,
-  primitives, Material, Camera, geometry, input,
+  primitives, Material, Camera, geometry, input, resources, JsonAsset,
   Input, EventTouch, DirectionalLight
 } from 'cc';
 
@@ -31,10 +31,19 @@ export class GameRoot extends Component {
   start() {
     this.createCameraAndLights();
     this.node.addChild(this.boardRoot);
-    this.loadFirstLevel();
-    this.createBoard();
-    this.createGates();
-    this.createPieces();
+    resources.load('data/levels', JsonAsset, (err, asset) => {
+      if (err || !asset) {
+        console.error('[Cocos3D] 无法加载 assets/data/levels.json', err);
+        this.loadFirstLevel();
+      } else {
+        this.level = asset.json.levels[0] as LevelData;
+        this.cols = this.level.cols;
+        this.rows = this.level.rows;
+      }
+      this.createBoard();
+      this.createGates();
+      this.createPieces();
+    });
     input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
     input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
     input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -150,7 +159,7 @@ export class GameRoot extends Component {
   }
 
   private screenToBoard(touch: EventTouch, out: Vec3) {
-    this.camera.screenPointToRay(touch.getLocationX(), touch.getLocationY(), this.ray);
+    this.camera.screenPointToRay(this.ray, touch.getLocationX(), touch.getLocationY());
     const dy = this.ray.d.y;
     if (Math.abs(dy) < 0.0001) return false;
     const t = (this.dragPlaneY - this.ray.o.y) / dy;
