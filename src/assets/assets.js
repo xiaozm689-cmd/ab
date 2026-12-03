@@ -312,40 +312,46 @@ export function drawPiece(scene, p, selected) {
     const { w: pieceW, h: pieceH } = scene.pieceSize(p);
     let pw = pieceW * scene.cell - SHAPE.pieceInset * 2;
     let ph = pieceH * scene.cell - SHAPE.pieceInset * 2;
-    const scaleX = p.squashX ?? 1;
-    const scaleY = p.squashY ?? 1;
-    x += (pw - pw * scaleX) / 2;
-    y += (ph - ph * scaleY) / 2;
-    pw *= scaleX;
-    ph *= scaleY;
+    const squashX = p.squashX ?? 1;
+    const squashY = p.squashY ?? 1;
+    x += (pw - pw * squashX) / 2;
+    y += (ph - ph * squashY) / 2;
+    pw *= squashX;
+    ph *= squashY;
+
+    const normalizedColor = String(p.color || '').toLowerCase();
+    const fruitKey = normalizedColor === '#f05263' ? 'piece-fruit-red'
+      : normalizedColor === '#f2b83f' ? 'piece-fruit-yellow'
+      : normalizedColor === '#32b978' ? 'piece-fruit-green'
+      : normalizedColor === '#9367d8' ? 'piece-fruit-purple'
+      : null;
+
+    g.fillStyle(COLORS.pieceShadow, selected ? 0.25 : 0.16);
+    g.fillRoundedRect(x + 2, y + 4, pw, ph, SHAPE.pieceRadius);
+
+    // Fruit artwork replaces the old colored tile while keeping the exact
+    // board footprint and collision geometry unchanged.
+    if (fruitKey && scene.textures.exists(fruitKey)) {
+      const source = scene.textures.get(fruitKey).getSourceImage();
+      const sx = source?.width ? pw / source.width : 1;
+      const sy = source?.height ? ph / source.height : 1;
+      g.fillTexture(fruitKey, x, y, pw, ph, sx, sy);
+    } else {
+      const color = Phaser.Display.Color.HexStringToColor(p.color).color;
+      g.fillStyle(color, 1);
+      g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
+    }
+
     const color = Phaser.Display.Color.HexStringToColor(p.color).color;
     const base = Phaser.Display.Color.IntegerToColor(color);
     const dark = Phaser.Display.Color.GetColor(
       Math.round(base.red * 0.72), Math.round(base.green * 0.72), Math.round(base.blue * 0.72)
     );
-    const light = Phaser.Display.Color.GetColor(
-      Math.min(255, base.red + 45), Math.min(255, base.green + 45), Math.min(255, base.blue + 45)
-    );
-    g.fillStyle(COLORS.pieceShadow, selected ? 0.24 : 0.14);
-    g.fillRoundedRect(x + 2, y + 4, pw, ph, 11);
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
     g.lineStyle(selected ? 3 : 1.5, selected ? 0xFFFFFF : dark, 1);
     g.strokeRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
-    g.fillStyle(light, 0.62);
-    g.fillRoundedRect(x + 5, y + 5, Math.max(8, pw - 10), 5, 3);
-
-    const across = pieceW;
-    const along = pieceH;
-    for (let a = 0; a < across; a++) {
-      for (let b = 0; b < along; b++) {
-        const cx = x + (a + 0.5) * scene.cell;
-        const cy = y + (b + 0.5) * scene.cell;
-        const r = scene.cell * 0.105;
-        g.fillStyle(dark, 0.65); g.fillCircle(cx + 1.5, cy + 2, r + 1);
-        g.fillStyle(light, 1); g.fillCircle(cx - 1, cy - 1, r);
-        g.fillStyle(0xFFFFFF, 0.52); g.fillCircle(cx - 3, cy - 4, Math.max(2, r * 0.28));
-      }
+    if (selected) {
+      g.lineStyle(2, 0xFFFFFF, 0.7);
+      g.strokeRoundedRect(x + 3, y + 3, Math.max(1, pw - 6), Math.max(1, ph - 6), Math.max(2, SHAPE.pieceRadius - 3));
     }
   }
 
