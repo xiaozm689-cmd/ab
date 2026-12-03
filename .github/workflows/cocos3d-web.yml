@@ -32,7 +32,7 @@ jobs:
         id: cocos-cache
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}\cocos-editor
+          path: ${{ runner.temp }}\\cocos-editor
           key: windows-cocos-creator-3.8.6-release-v1
           save-always: true
 
@@ -41,9 +41,9 @@ jobs:
         shell: pwsh
         run: |
           $url = "https://github.com/xiaozm689-cmd/ab/releases/download/cocos-creator-3.8.6/CocosCreator-v3.8.6-win-032501.zip"
-          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\cocos-creator.zip"
-          if (!(Test-Path "$env:RUNNER_TEMP\cocos-creator.zip")) { throw "Cocos Creator archive download failed" }
-          $size = (Get-Item "$env:RUNNER_TEMP\cocos-creator.zip").Length
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\\cocos-creator.zip"
+          if (!(Test-Path "$env:RUNNER_TEMP\\cocos-creator.zip")) { throw "Cocos Creator archive download failed" }
+          $size = (Get-Item "$env:RUNNER_TEMP\\cocos-creator.zip").Length
           Write-Host "Downloaded archive: $size bytes"
           if ($size -lt 100000000) { throw "Archive is unexpectedly small" }
 
@@ -51,13 +51,13 @@ jobs:
         if: steps.cocos-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          $dest = "$env:RUNNER_TEMP\cocos-editor"
-          Expand-Archive -Path "$env:RUNNER_TEMP\cocos-creator.zip" -DestinationPath $dest -Force
+          $dest = "$env:RUNNER_TEMP\\cocos-editor"
+          Expand-Archive -Path "$env:RUNNER_TEMP\\cocos-creator.zip" -DestinationPath $dest -Force
 
       - name: Locate Cocos Creator executable
         shell: pwsh
         run: |
-          $dest = "$env:RUNNER_TEMP\cocos-editor"
+          $dest = "$env:RUNNER_TEMP\\cocos-editor"
           $exe = Get-ChildItem -Path $dest -Filter "CocosCreator.exe" -Recurse | Select-Object -First 1
           if (!$exe) { throw "CocosCreator.exe was not found in the editor cache/archive" }
           "COCOS_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -66,26 +66,57 @@ jobs:
       - name: Validate project files
         shell: pwsh
         run: |
-          $project = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator"
+          $project = Join-Path $env:GITHUB_WORKSPACE "cocos3d\\creator"
           if (!(Test-Path (Join-Path $project "package.json"))) { throw "Cocos package.json missing" }
-          if (!(Test-Path (Join-Path $project "assets\scenes\Main.scene"))) { throw "Main.scene missing" }
-          if (!(Test-Path (Join-Path $project "assets\scripts\GameRoot.ts"))) { throw "GameRoot.ts missing" }
+          if (!(Test-Path (Join-Path $project "assets\\scenes\\Main.scene"))) { throw "Main.scene missing" }
+          if (!(Test-Path (Join-Path $project "assets\\scripts\\GameRoot.ts"))) { throw "GameRoot.ts missing" }
           "COCOS_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build Web Mobile
         shell: pwsh
         run: |
-          $buildPath = Join-Path $env:GITHUB_WORKSPACE "cocos3d\creator\build"
+          $buildPath = Join-Path $env:GITHUB_WORKSPACE "cocos3d\\creator\\build"
+          if (Test-Path $buildPath) { Remove-Item $buildPath -Recurse -Force }
           $buildConfig = "platform=web-mobile;debug=true;buildPath=$buildPath;outputName=web-mobile"
-          $buildArgs = '--project "' + $env:COCOS_PROJECT + '" --build "' + $buildConfig + '"'
-          Write-Host "Running Cocos Creator command-line build and waiting for completion..."
+          $stdout = Join-Path $env:RUNNER_TEMP "cocos-build.stdout.log"
+          $stderr = Join-Path $env:RUNNER_TEMP "cocos-build.stderr.log"
+          $arguments = '--project "' + $env:COCOS_PROJECT + '" --build "' + $buildConfig + '"'
+          Write-Host "Launching Cocos Creator build without waiting on the editor GUI process."
           Write-Host "Project: $env:COCOS_PROJECT"
           Write-Host "Build path: $buildPath"
-          & $env:COCOS_EXE --project $env:COCOS_PROJECT --build $buildConfig 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "cocos-build.log")
-          $code = $LASTEXITCODE
-          Write-Host "Cocos Creator CLI exit code: $code"
-          $index = Get-ChildItem -Path $buildPath -Filter "index.html" -Recurse | Select-Object -First 1
-          if (!$index) { throw "Build finished but index.html was not found" }
+          $process = Start-Process -FilePath $env:COCOS_EXE -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $deadline = (Get-Date).AddMinutes(18)
+          $index = $null
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 10
+            $index = Get-ChildItem -Path $buildPath -Filter "index.html" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($index -and $index.Length -gt 0) {
+              Start-Sleep -Seconds 5
+              $check = Get-Item $index.FullName
+              if ($check.Length -gt 0) {
+                Write-Host "Fresh build output detected: $($index.FullName)"
+                break
+              }
+            }
+            $running = Get-Process -Name "CocosCreator" -ErrorAction SilentlyContinue
+            if (!$running -and !$index) {
+              Write-Host "CocosCreator launcher exited; waiting for its build worker/output."
+            }
+          }
+          if (!$index -or !(Test-Path $index.FullName) -or (Get-Item $index.FullName).Length -eq 0) {
+            Write-Host "Cocos Creator processes:"
+            Get-Process | Where-Object { $_.ProcessName -match "Cocos|Creator|Electron" } | Format-Table Id,ProcessName,StartTime -AutoSize
+            Write-Host "Standard output:"
+            if (Test-Path $stdout) { Get-Content $stdout -Tail 100 }
+            Write-Host "Standard error:"
+            if (Test-Path $stderr) { Get-Content $stderr -Tail 100 }
+            $builderLogs = Join-Path $env:COCOS_PROJECT "temp\\builder\\log"
+            if (Test-Path $builderLogs) {
+              Write-Host "Cocos builder logs:"
+              Get-ChildItem $builderLogs -File | Sort-Object LastWriteTime -Descending | Select-Object -First 3 | ForEach-Object { Write-Host "---- $($_.FullName)"; Get-Content $_.FullName -Tail 100 }
+            }
+            throw "Timed out waiting for a fresh Web Mobile index.html. See process and builder diagnostics above."
+          }
           "BUILD_OUTPUT=$($index.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "Build output: $($index.Directory.FullName)"
 
