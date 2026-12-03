@@ -44,6 +44,9 @@ Objects:  {
         PolygonVertexIndex: *4 {
             a: 0,1,2,-4
         }
+        Edges: *4 {
+            a: 0,1,2,3
+        }
         LayerElementNormal: 0 {
             Version: 101
             Name: ""
@@ -51,6 +54,9 @@ Objects:  {
             ReferenceInformationType: "Direct"
             Normals: *12 {
                 a: 0,0,1,0,0,1,0,0,1,0,0,1
+            }
+            NormalsW: *4 {
+                a: 1,1,1,1
             }
         }
         LayerElementUV: 0 {
