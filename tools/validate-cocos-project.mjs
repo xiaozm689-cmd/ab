@@ -39,17 +39,13 @@ for (const [index, level] of levels.levels.entries()) {
 const source = fs.readFileSync(path.join(root, 'assets/scripts/GameRoot.ts'), 'utf8');
 for (const token of [
   "@ccclass('GameRoot')",
-  'createCamera()',
-  'createLight()',
-  'createBoard()',
-  'createWallsAndGates()',
-  'addGate(',
-  'new Vec3(0, 0, 0)',
-  'rows = 4',
-  'cols = 3',
-  'this.doors.push',
-  'Math.sin(t * 1.35'
+  'new Node(\'Smoke Test Camera\')',
+  'new Node(\'Smoke Test Light\')',
+  'new Node(\'Visible Test Cube\')',
+  'primitives.box(',
+  'renderer.mesh = utils.MeshUtils.createMesh',
+  'this.showStatus('
 ]) {
-  if (!source.includes(token)) throw new Error('GameRoot.ts missing expected 3D board feature: ' + token);
+  if (!source.includes(token)) throw new Error('GameRoot.ts missing smoke-test feature: ' + token);
 }
-console.log('Cocos 3D board project structure and level JSON are valid. This check does not replace an Editor build.');
+console.log('Cocos 3D smoke-test project structure and level JSON are valid. This check does not replace a runtime browser test.');
