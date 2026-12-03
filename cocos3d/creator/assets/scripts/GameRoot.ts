@@ -1,96 +1,150 @@
 import {
-  Camera, Color, DirectionalLight, Input, EventTouch, input, Layers,
-  Material, MeshRenderer, Node, PrimitiveType, utils, Vec2, Vec3, director,
+  _decorator,
+  Camera,
+  Color,
+  Component,
+  DirectionalLight,
+  EventTouch,
+  Input,
+  input,
+  Layers,
+  Material,
+  MeshRenderer,
+  Node,
+  PrimitiveType,
+  utils,
+  Vec2,
+  Vec3,
 } from 'cc';
 
-let sceneInitialized = false;
+const { ccclass } = _decorator;
 
-function makeBox(parent: Node, name: string, size: Vec3, position: Vec3, color: Color) {
+function createPrimitive(
+  parent: Node,
+  name: string,
+  type: PrimitiveType,
+  position: Vec3,
+  scale: Vec3,
+  color: Color,
+): Node {
   const node = new Node(name);
   node.setPosition(position);
+  node.setScale(scale);
+
   const renderer = node.addComponent(MeshRenderer);
-  renderer.mesh = utils.createMesh(PrimitiveType.BOX, {
-    width: size.x, height: size.y, length: size.z,
-  });
-  const mat = new Material();
-  mat.initialize({ effectName: 'builtin-standard' });
-  mat.setProperty('mainColor', color);
-  renderer.setMaterial(mat, 0);
+  renderer.mesh = utils.createMesh(type);
+
+  const material = new Material();
+  material.initialize({ effectName: 'builtin-standard' });
+  material.setProperty('mainColor', color);
+  renderer.setMaterial(material, 0);
+
   parent.addChild(node);
   return node;
 }
 
-function createMainScene() {
-  if (sceneInitialized) return;
-  const scene = director.getScene();
-  if (!scene) return;
-  sceneInitialized = true;
+@ccclass('GameRoot')
+export class GameRoot extends Component {
+  private cameraPivot: Node | null = null;
+  private lastTouch = new Vec2();
+  private dragging = false;
+  private yaw = 0;
+  private pitch = 0;
 
-  // Clear the old FBX test object and any leftover probe nodes.
-  for (const child of [...scene.children]) {
-    if (child.name.includes('Background') || child.name.includes('Probe') || child.name.includes('Hello')) {
-      child.destroy();
-    }
+  start(): void {
+    this.createDemoScene();
   }
 
-  scene.globals.ambient.skyIllum = 1.2;
-  scene.globals.ambient.skyLightingColor = new Color(255, 255, 255, 255);
-  scene.globals.ambient.groundLightingColor = new Color(190, 195, 205, 255);
+  onEnable(): void {
+    input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
+    input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
+    input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+    input.on(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+  }
 
-  const root = new Node('Actual3DEnvironment');
-  scene.addChild(root);
+  onDisable(): void {
+    input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
+    input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
+    input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+    input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
+  }
 
-  // A real 3D room: floor, rear wall, side walls and raised architectural blocks.
-  makeBox(root, 'Floor', new Vec3(32, 0.5, 28), new Vec3(0, -3, 0), new Color(218, 220, 222, 255));
-  makeBox(root, 'RearWall', new Vec3(32, 14, 0.6), new Vec3(0, 4, -13), new Color(238, 239, 240, 255));
-  makeBox(root, 'LeftWall', new Vec3(0.6, 14, 28), new Vec3(-16, 4, 0), new Color(230, 232, 234, 255));
-  makeBox(root, 'RightWall', new Vec3(0.6, 14, 28), new Vec3(16, 4, 0), new Color(230, 232, 234, 255));
-  makeBox(root, 'CenterPlatform', new Vec3(7, 1.2, 6), new Vec3(0, -2.15, -2), new Color(195, 199, 203, 255));
-  makeBox(root, 'LeftBlock', new Vec3(3, 4, 3), new Vec3(-7, -0.75, -6), new Color(180, 187, 194, 255));
-  makeBox(root, 'RightBlock', new Vec3(3, 6, 3), new Vec3(7, 0.25, -7), new Color(165, 175, 184, 255));
-  makeBox(root, 'BackColumn', new Vec3(2, 8, 2), new Vec3(0, 1.25, -10), new Color(205, 209, 213, 255));
+  private createDemoScene(): void {
+    // All objects are native Cocos nodes and built-in primitive meshes.
+    const world = new Node('Cocos3D_Demo');
+    this.node.addChild(world);
 
-  const lightNode = new Node('MainDirectionalLight');
-  const light = lightNode.addComponent(DirectionalLight);
-  light.illuminance = 12000;
-  light.color = new Color(255, 250, 240, 255);
-  lightNode.setRotationFromEuler(-35, 25, 0);
-  scene.addChild(lightNode);
+    createPrimitive(
+      world, 'Ground', PrimitiveType.BOX,
+      new Vec3(0, -1.15, 0), new Vec3(8, 0.2, 8),
+      new Color(218, 222, 228, 255),
+    );
 
-  const pivot = new Node('CameraOrbitPivot');
-  scene.addChild(pivot);
-  const cameraNode = new Node('MainCamera3D');
-  cameraNode.setPosition(0, 7, 24);
-  const camera = cameraNode.addComponent(Camera);
-  camera.projection = Camera.ProjectionType.PERSPECTIVE;
-  camera.fov = 55;
-  camera.near = 0.1;
-  camera.far = 200;
-  camera.priority = 0;
-  camera.visibility = Layers.Enum.ALL;
-  camera.clearColor = new Color(235, 238, 241, 255);
-  cameraNode.lookAt(new Vec3(0, 0, -2));
-  pivot.addChild(cameraNode);
+    createPrimitive(
+      world, 'Cube', PrimitiveType.BOX,
+      new Vec3(-1.35, 0, 0), new Vec3(1.7, 1.7, 1.7),
+      new Color(65, 145, 235, 255),
+    );
 
-  let dragging = false;
-  const last = new Vec2();
-  let yaw = 0, pitch = 0;
-  input.on(Input.EventType.TOUCH_START, (e: EventTouch) => {
-    dragging = true; const p = e.getLocation(); last.set(p.x, p.y);
-  });
-  input.on(Input.EventType.TOUCH_MOVE, (e: EventTouch) => {
-    if (!dragging) return;
-    const p = e.getLocation();
-    yaw += (p.x - last.x) * 0.25;
-    pitch = Math.max(-35, Math.min(35, pitch - (p.y - last.y) * 0.2));
-    last.set(p.x, p.y);
-    pivot.setRotationFromEuler(pitch, yaw, 0);
-  });
-  const end = () => { dragging = false; };
-  input.on(Input.EventType.TOUCH_END, end);
-  input.on(Input.EventType.TOUCH_CANCEL, end);
+    createPrimitive(
+      world, 'Sphere', PrimitiveType.SPHERE,
+      new Vec3(1.35, 0, 0), new Vec3(1.65, 1.65, 1.65),
+      new Color(245, 145, 65, 255),
+    );
 
-  console.info('[3D] Native Cocos geometry room created.');
+    const lightNode = new Node('DirectionalLight');
+    const light = lightNode.addComponent(DirectionalLight);
+    light.illuminance = 12000;
+    light.color = new Color(255, 250, 240, 255);
+    lightNode.setRotationFromEuler(-35, 25, 0);
+    this.node.addChild(lightNode);
+
+    const pivot = new Node('CameraPivot');
+    this.node.addChild(pivot);
+    this.cameraPivot = pivot;
+
+    const cameraNode = new Node('MainCamera');
+    cameraNode.setPosition(0, 2.4, 9);
+    cameraNode.lookAt(new Vec3(0, 0, 0));
+    const camera = cameraNode.addComponent(Camera);
+    camera.projection = Camera.ProjectionType.PERSPECTIVE;
+    camera.fov = 50;
+    camera.near = 0.1;
+    camera.far = 100;
+    camera.priority = 0;
+    camera.visibility = Layers.Enum.ALL;
+    camera.clearColor = new Color(238, 241, 245, 255);
+    pivot.addChild(cameraNode);
+
+    const scene = this.node.scene;
+    if (scene) {
+      scene.globals.ambient.skyIllum = 0.8;
+      scene.globals.ambient.skyLightingColor = new Color(255, 255, 255, 255);
+      scene.globals.ambient.groundLightingColor = new Color(150, 155, 165, 255);
+    }
+
+    console.info('[Cocos3D] Built-in cube, sphere, camera and directional light are ready.');
+  }
+
+  private onTouchStart(event: EventTouch): void {
+    this.dragging = true;
+    const point = event.getLocation();
+    this.lastTouch.set(point.x, point.y);
+  }
+
+  private onTouchMove(event: EventTouch): void {
+    if (!this.dragging || !this.cameraPivot) return;
+    const point = event.getLocation();
+    this.yaw += (point.x - this.lastTouch.x) * 0.25;
+    this.pitch = Math.max(
+      -35,
+      Math.min(35, this.pitch - (point.y - this.lastTouch.y) * 0.2),
+    );
+    this.lastTouch.set(point.x, point.y);
+    this.cameraPivot.setRotationFromEuler(this.pitch, this.yaw, 0);
+  }
+
+  private onTouchEnd(): void {
+    this.dragging = false;
+  }
 }
-
-createMainScene();
