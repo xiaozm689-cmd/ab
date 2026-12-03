@@ -19,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Generate scene and build WebGL
+      - name: Build Unity WebGL
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -27,7 +27,6 @@ jobs:
           projectPath: unity
           unityVersion: 2022.3.62f1
           targetPlatform: WebGL
-          customParameters: -executeMethod ProjectSetup.GenerateScene
           buildsPath: build
           buildName: ColorBlock3D
 
