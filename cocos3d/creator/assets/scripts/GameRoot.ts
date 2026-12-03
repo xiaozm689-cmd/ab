@@ -46,6 +46,8 @@ function createMainScene() {
   ambient.skyLightingColor = new Color(255, 255, 255, 255);
   ambient.groundLightingColor = new Color(225, 220, 210, 255);
 
+  // The build workflow injects window.__setCocosBootStatus into index.html and
+  // signals readiness only after cc.game.run() has been invoked.
   // Keep the existing UI label as a simple runtime diagnostic.
   const canvasNode = new Node('Canvas');
   canvasNode.layer = Layers.Enum.UI_2D;
