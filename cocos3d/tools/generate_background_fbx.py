@@ -54,3 +54,20 @@ bpy.ops.export_scene.fbx(
     add_leaf_bones=False,
 )
 print("EXPORTED_BACKGROUND_FBX", out_path, os.path.getsize(out_path))
+
+
+# Round-trip validation: re-import the exported FBX and verify actual mesh data.
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+bpy.ops.import_scene.fbx(filepath=out_path, use_custom_normals=True)
+imported_meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+if len(imported_meshes) != 1:
+    raise RuntimeError("FBX round-trip failed: expected exactly one mesh, got %d" % len(imported_meshes))
+imported = imported_meshes[0]
+if len(imported.data.vertices) != 4 or len(imported.data.polygons) != 1:
+    raise RuntimeError("FBX round-trip failed: unexpected geometry (%d vertices, %d polygons)" % (len(imported.data.vertices), len(imported.data.polygons)))
+if len(imported.data.uv_layers) < 1:
+    raise RuntimeError("FBX round-trip failed: UV layer missing")
+if len(imported.data.materials) < 1:
+    raise RuntimeError("FBX round-trip failed: material missing")
+print("FBX_ROUNDTRIP_VALIDATED", len(imported.data.vertices), "vertices", len(imported.data.polygons), "polygons", len(imported.data.uv_layers), "UV layers", len(imported.data.materials), "materials")
