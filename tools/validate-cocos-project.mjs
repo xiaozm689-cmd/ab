@@ -47,8 +47,9 @@ for (const token of [
   if (!source.includes(token)) throw new Error('GameRoot.ts missing Hello World boot feature: ' + token);
 }
 const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Main.scene'), 'utf8'));
-if (!Array.isArray(scene) || !Array.isArray(scene[1]?._children) || scene[1]._children.length !== 0 ||
-    !Array.isArray(scene[1]?._components) || scene[1]._components.length !== 0) {
-  throw new Error('Main.scene must not contain a serialized custom component; GameRoot boots from the main script bundle.');
+if (!Array.isArray(scene) || !Array.isArray(scene[1]?._children) || scene[1]._children.length !== 1 ||
+    !Array.isArray(scene[2]?._components) || scene[2]._components.length !== 1 ||
+    scene[3]?.__type__ !== 'b8f4dLBemNOkJwVL2qLPU5x') {
+  throw new Error('Main.scene must contain exactly the verified ComponentProbe bootstrap component.');
 }
 console.log('Cocos 3D Hello World boot project structure and level JSON are valid. This check does not replace a runtime browser test.');
