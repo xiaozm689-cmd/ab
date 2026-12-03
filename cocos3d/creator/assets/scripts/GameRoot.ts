@@ -3,12 +3,15 @@ import {
   Canvas,
   Color,
   Director,
-  instantiate,
+  Input,
+  EventTouch,
+  input,
   Label,
   Layers,
   Node,
-  Prefab,
   UITransform,
+  Vec2,
+  Vec3,
   director,
 } from 'cc';
 import { loadBackground } from './Background';
@@ -24,8 +27,12 @@ function createMainScene() {
   }
   helloCreated = true;
 
-  // Explicit 3D camera: orthographic framing keeps the flat FBX background
-  // filling a portrait mobile viewport without introducing perspective distortion.
+  // Orbit pivot stays at the scene origin. The camera is placed on its local
+  // Z axis; rotating the pivot orbits the camera around the 3D scene.
+  const orbitPivot = new Node('CameraOrbitPivot');
+  orbitPivot.setPosition(0, 0, 0);
+  scene.addChild(orbitPivot);
+
   const cameraNode = new Node('MainCamera3D');
   cameraNode.layer = Layers.Enum.DEFAULT;
   cameraNode.setPosition(0, 0, 100);
@@ -37,17 +44,39 @@ function createMainScene() {
   camera.priority = 0;
   camera.visibility = Layers.Enum.ALL;
   camera.clearColor = new Color(246, 240, 229, 255);
-  scene.addChild(cameraNode);
+  orbitPivot.addChild(cameraNode);
 
-  // Configure the actual SceneGlobals ambient-light settings, not a fake light node.
+  // One-finger drag rotates the 3D camera around the scene.
+  let dragging = false;
+  let lastTouch = new Vec2();
+  let yaw = 0;
+  let pitch = 0;
+  const onTouchStart = (event: EventTouch) => {
+    dragging = true;
+    lastTouch.set(event.getLocation());
+  };
+  const onTouchMove = (event: EventTouch) => {
+    if (!dragging) return;
+    const point = event.getLocation();
+    const dx = point.x - lastTouch.x;
+    const dy = point.y - lastTouch.y;
+    lastTouch.set(point);
+    yaw += dx * 0.35;
+    pitch = Math.max(-80, Math.min(80, pitch - dy * 0.35));
+    orbitPivot.eulerAngles = new Vec3(pitch, yaw, 0);
+  };
+  const onTouchEnd = () => { dragging = false; };
+  input.on(Input.EventType.TOUCH_START, onTouchStart);
+  input.on(Input.EventType.TOUCH_MOVE, onTouchMove);
+  input.on(Input.EventType.TOUCH_END, onTouchEnd);
+  input.on(Input.EventType.TOUCH_CANCEL, onTouchEnd);
+
+  // Configure the actual SceneGlobals ambient-light settings.
   const ambient = scene.globals.ambient;
   ambient.skyIllum = 1.0;
   ambient.skyLightingColor = new Color(255, 255, 255, 255);
   ambient.groundLightingColor = new Color(225, 220, 210, 255);
 
-  // The build workflow injects window.__setCocosBootStatus into index.html and
-  // signals readiness only after cc.game.run() has been invoked.
-  // Keep the existing UI label as a simple runtime diagnostic.
   const canvasNode = new Node('Canvas');
   canvasNode.layer = Layers.Enum.UI_2D;
   canvasNode.addComponent(UITransform);
@@ -69,7 +98,7 @@ function createMainScene() {
 
   loadBackground(scene);
 
-  console.info('[3D Scene] Camera created; ambient lighting configured; loading FBX background.');
+  console.info('[3D Scene] Orbit camera enabled: drag to rotate; ambient lighting configured; loading FBX background.');
 }
 
 if (director.getScene()) {
