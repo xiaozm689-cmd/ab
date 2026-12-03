@@ -38,9 +38,14 @@ export class GameScene extends Phaser.Scene {
     this.rocketTargeting = false;
   }
 
+  preload() {
+    this.load.image('game-bg', new URL('../assets/image_98c7f845.jpg', import.meta.url).href);
+  }
+
   create() {
     // Temporary browser-only test switch: append ?test=1 to the URL.
     this.powerUpTestMode = new URLSearchParams(window.location.search).get('test') === '1';
+    this.gameBgImage = this.add.image(0, 0, 'game-bg').setOrigin(0.5).setDepth(-20);
     this.g = this.add.graphics();
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
       fontFamily: TYPE.family, fontSize: TYPE.titleSize, fontStyle: 'bold',
@@ -177,6 +182,10 @@ export class GameScene extends Phaser.Scene {
   layout() {
     if (!this.g || !this.level) return;
     const w = this.scale.width, h = this.scale.height;
+    if (this.gameBgImage) {
+      const scale = Math.max(w / this.gameBgImage.width, h / this.gameBgImage.height);
+      this.gameBgImage.setPosition(w / 2, h / 2).setDisplaySize(this.gameBgImage.width * scale, this.gameBgImage.height * scale);
+    }
     // Keep the playfield clean: only the timer and pause icon remain at the top.
     this.title.setVisible(false);
     this.subtitle.setVisible(false);
