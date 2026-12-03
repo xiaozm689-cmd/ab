@@ -146,6 +146,55 @@ jobs:
             Write-Host "Splash screen settings removed from $changed file(s)."
           }
 
+      - name: Add mobile boot diagnostics and web hot update
+        shell: pwsh
+        run: |
+          $indexPath = Join-Path $env:BUILD_OUTPUT "index.html"
+          $html = Get-Content -Raw -Path $indexPath
+          $boot = @'
+          <div id="cocos-debug-status" style="position:fixed;left:8px;top:8px;z-index:999999;padding:9px 12px;border-radius:8px;background:#fff;color:#342719;font:14px sans-serif;box-shadow:0 2px 10px #0002">网页入口已加载，正在启动3D引擎…</div>
+          <script>
+          (function(){
+            var box=function(msg,state){var el=document.getElementById('cocos-debug-status');if(el){el.textContent=msg;el.dataset.state=state||'error';}};
+            window.addEventListener('error',function(e){box('网页脚本错误：'+(e.message||'未知错误')+'（'+(e.filename||'')+':'+(e.lineno||'')+'）','error');});
+            window.addEventListener('unhandledrejection',function(e){box('引擎启动异常：'+String(e.reason&&e.reason.stack||e.reason),'error');});
+            setTimeout(function(){var el=document.getElementById('cocos-debug-status');if(el&&el.dataset.state!=='ready'&&el.dataset.state!=='error')box('启动超时：网页已加载，但3D场景没有启动','timeout');},12000);
+            if('serviceWorker' in navigator){
+              navigator.serviceWorker.register('./sw.js').then(function(reg){return reg.update();}).catch(function(e){console.warn('Hot update worker:',e);});
+              navigator.serviceWorker.addEventListener('controllerchange',function(){
+                if(!sessionStorage.getItem('cocos-sw-reloaded')){sessionStorage.setItem('cocos-sw-reloaded','1');location.reload();}
+              });
+            }
+          })();
+          </script>
+          '@
+          if ($html -notmatch 'cocos-debug-status') {
+            $html = $html.Replace('<body>', '<body>' + [Environment]::NewLine + $boot)
+            Set-Content -Path $indexPath -Value $html -Encoding utf8
+          }
+          $worker = @'
+          const CACHE_NAME = 'cocos-web-__VERSION__';
+          self.addEventListener('install', event => { self.skipWaiting(); });
+          self.addEventListener('activate', event => {
+            event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('cocos-web-') && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+          });
+          self.addEventListener('fetch', event => {
+            const request = event.request;
+            const url = new URL(request.url);
+            if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.endsWith('/sw.js')) return;
+            event.respondWith(fetch(request).then(response => {
+              if (response && response.ok) {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+              }
+              return response;
+            }).catch(() => caches.match(request).then(cached => cached || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+          });
+          '@
+          $worker = $worker.Replace('__VERSION__', $env:GITHUB_SHA.Substring(0, 12))
+          Set-Content -Path (Join-Path $env:BUILD_OUTPUT "sw.js") -Value $worker -Encoding utf8
+          Write-Host "Injected startup diagnostics and versioned web hot-update service worker."
+
       - name: Upload web build artifact
         uses: actions/upload-artifact@v4
         with:
