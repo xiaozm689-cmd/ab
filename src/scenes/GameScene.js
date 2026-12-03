@@ -40,6 +40,10 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     this.load.image('game-bg', new URL('../assets/image_98c7f845.jpg', import.meta.url).href);
+    this.load.image('piece-fruit-red', new URL('../assets/apple_2x2.png', import.meta.url).href);
+    this.load.image('piece-fruit-yellow', new URL('../assets/banana_1x2.png', import.meta.url).href);
+    this.load.image('piece-fruit-green', new URL('../assets/sugarcane_1x2.png', import.meta.url).href);
+    this.load.image('piece-fruit-purple', new URL('../assets/dragonfruit_1x2.png', import.meta.url).href);
   }
 
   create() {
