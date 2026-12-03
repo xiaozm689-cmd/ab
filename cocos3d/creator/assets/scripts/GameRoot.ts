@@ -24,6 +24,6 @@ export class GameRoot extends Component {
     ].join(';');
 
     document.body.appendChild(label);
-    console.info('Hello World minimal test started');
+    console.info('Hello World engine smoke test started');
   }
 }
