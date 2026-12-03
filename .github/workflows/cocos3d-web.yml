@@ -156,6 +156,9 @@ jobs:
           <script>
           (function(){
             var box=function(msg,state){var el=document.getElementById('cocos-debug-status');if(el){el.textContent=msg;el.dataset.state=state||'error';}};
+            window.__setCocosBootStatus=box;
+            var oldError=console.error;
+            console.error=function(){box('引擎启动错误：'+Array.prototype.map.call(arguments,function(x){return x&&x.stack||String(x);}).join(' '),'error');if(oldError)oldError.apply(console,arguments);};
             window.addEventListener('error',function(e){box('网页脚本错误：'+(e.message||'未知错误')+'（'+(e.filename||'')+':'+(e.lineno||'')+'）','error');});
             window.addEventListener('unhandledrejection',function(e){box('引擎启动异常：'+String(e.reason&&e.reason.stack||e.reason),'error');});
             setTimeout(function(){var el=document.getElementById('cocos-debug-status');if(el&&el.dataset.state!=='ready'&&el.dataset.state!=='error')box('启动超时：网页已加载，但3D场景没有启动','timeout');},12000);
@@ -169,6 +172,17 @@ jobs:
           if ($html -notmatch 'cocos-debug-status') {
             $html = $html.Replace('<body>', '<body>' + [Environment]::NewLine + $boot)
             Set-Content -Path $indexPath -Value $html -Encoding utf8
+          }
+          $applicationPath = Join-Path $env:BUILD_OUTPUT "application.js"
+          $applicationJs = Get-Content -Raw -Path $applicationPath
+          $runCall = 'return cc.game.run();'
+          $runSignal = 'cc.game.run(); if (window.__setCocosBootStatus) window.__setCocosBootStatus("3D引擎启动流程已执行", "ready"); return;'
+          if ($applicationJs.Contains($runCall)) {
+            $applicationJs = $applicationJs.Replace($runCall, $runSignal)
+            Set-Content -Path $applicationPath -Value $applicationJs -Encoding utf8
+            Write-Host "Added an actual Cocos game.run startup signal."
+          } else {
+            throw "Could not locate Cocos game.run call for startup status patch."
           }
           $worker = @'
           const CACHE_NAME = 'cocos-web-__VERSION__';
