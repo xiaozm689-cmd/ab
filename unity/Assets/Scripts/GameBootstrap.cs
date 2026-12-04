@@ -238,19 +238,6 @@ public class GameBootstrap : MonoBehaviour
     void EndPieceDrag() { selected = null; draggingPiece = false; draggingCamera = false; }
     void CancelPieceDrag() { selected = null; draggingPiece = false; draggingCamera = false; }
 
-    void OnGUI() {
-        if (cam == null) return;
-        const float panelWidth = 270f;
-        const float panelHeight = 36f;
-        float width = Mathf.Min(panelWidth, Screen.width - 20f);
-        var rect = new Rect(Screen.width - width - 12f, Screen.height - panelHeight - 12f, width, panelHeight);
-        var style = new GUIStyle(GUI.skin.box) {
-            fontSize = 14,
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold
-        };
-        style.normal.textColor = Color.white;
-        Vector3 p = cam.transform.position;
-        GUI.Box(rect, $"CAM  X:{p.x:F2}  Y:{p.y:F2}  Z:{p.z:F2}", style);
-    }
+    // Temporarily disabled for WebGL startup isolation: test whether IMGUI causes the stack overflow.
+    void OnGUI() { }
 }
