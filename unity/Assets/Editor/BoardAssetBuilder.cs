@@ -10,6 +10,12 @@ public static class BoardAssetBuilder
     const string Models = Root + "/Models";
     const string Prefabs = "Assets/Prefabs/Board";
     const string PrefabPath = Prefabs + "/PuzzleBoard.prefab";
+    public const float CellSize = 1.15f;
+    const int Columns = 6, Rows = 8;
+    const float TileSize = 1.08f;
+    const float BoardTop = 0.36f;
+    const float WallHeight = 0.78f;
+    const float WallWidth = CellSize / 3f;
 
     static void EnsureFolders()
     {
@@ -78,7 +84,38 @@ public static class BoardAssetBuilder
         go.transform.localScale = scale;
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = material;
+        go.AddComponent<BoxCollider>().size = Vector3.one;
         return go;
+    }
+
+    static void AddWallSegment(Transform parent, string name, Mesh mesh, Material material, Vector3 pos, Vector3 scale, bool isDoor)
+    {
+        var go = AddBlock(parent, name, mesh, material, pos, scale);
+        if (isDoor) go.tag = "Untagged";
+    }
+
+    static void AddPieces(Transform parent, Mesh mesh, Material red, Material blue, Material yellow)
+    {
+        var colors = new[] { red, blue, yellow };
+        string[] ids = { "Red", "Blue", "Yellow" };
+        bool[,] used = new bool[Columns, Rows];
+        var rng = new System.Random(20261204);
+        int index = 0;
+        for (int z = 0; z < Rows; z++) for (int x = 0; x < Columns; x++) {
+            if (used[x,z]) continue;
+            if (rng.NextDouble() < 0.22) continue;
+            int w = 1, h = 1;
+            double shape = rng.NextDouble();
+            if (shape < 0.18 && x + 1 < Columns && !used[x+1,z]) w = 2;
+            else if (shape < 0.34 && z + 1 < Rows && !used[x,z+1]) h = 2;
+            for (int dz=0; dz<h; dz++) for (int dx=0; dx<w; dx++) used[x+dx,z+dz]=true;
+            int ci = rng.Next(0,3);
+            var go = AddBlock(parent, "Block_" + (++index) + "_" + ids[ci], mesh, colors[ci],
+                new Vector3((x + (w-1)*0.5f - 2.5f)*CellSize, 0.59f, (z + (h-1)*0.5f - 3.5f)*CellSize),
+                new Vector3(w*TileSize, 0.46f, h*TileSize));
+            var block = go.AddComponent<PuzzleBlock>();
+            block.colorId = ids[ci]; block.gridX=x; block.gridZ=z; block.width=w; block.height=h;
+        }
     }
 
     public static GameObject BuildOrUpdatePrefab()
@@ -86,21 +123,50 @@ public static class BoardAssetBuilder
         EnsureFolders();
         var tileMesh = RoundedBoxMesh("GridTile", Models + "/GridTile.asset", 0.045f);
         var baseMesh = RoundedBoxMesh("GridBacking", Models + "/GridBacking.asset", 0.035f);
+        var blockMesh = RoundedBoxMesh("PuzzleBlockMesh", Models + "/PuzzleBlockMesh.asset", 0.055f);
         var tileMaterial = Mat("Grid_MidGray", new Color(0.48f, 0.50f, 0.53f), 0.16f);
         var gapMaterial = Mat("Grid_Gap_GrayWhite", new Color(0.82f, 0.83f, 0.84f), 0.12f);
+        var wallMaterial = Mat("Wall_DarkGray", new Color(0.19f, 0.21f, 0.24f), 0.22f);
+        var red = Mat("Block_Red", new Color(0.88f, 0.20f, 0.22f), 0.2f);
+        var blue = Mat("Block_Blue", new Color(0.16f, 0.43f, 0.88f), 0.2f);
+        var yellow = Mat("Block_Yellow", new Color(0.98f, 0.72f, 0.12f), 0.2f);
 
         var root = new GameObject("PuzzleBoard");
         var baseRoot = new GameObject("GridBacking"); baseRoot.transform.SetParent(root.transform, false);
         AddBlock(baseRoot.transform, "GrayWhite_Gap_Base", baseMesh, gapMaterial,
-            new Vector3(0f, 0.05f, 0f), new Vector3(6f, 0.34f, 8f));
+            new Vector3(0f, 0.05f, 0f), new Vector3(Columns*CellSize, 0.34f, Rows*CellSize));
 
         var tiles = new GameObject("GridTiles_6x8"); tiles.transform.SetParent(root.transform, false);
-        for (int z = 0; z < 8; z++) {
-            for (int x = 0; x < 6; x++) {
-                AddBlock(tiles.transform, "Tile_" + (x + 1) + "_" + (z + 1), tileMesh, tileMaterial,
-                    new Vector3(x - 2.5f, 0.29f, z - 3.5f), new Vector3(0.94f, 0.14f, 0.94f));
-            }
+        for (int z = 0; z < Rows; z++) for (int x = 0; x < Columns; x++)
+            AddBlock(tiles.transform, "Tile_" + (x+1) + "_" + (z+1), tileMesh, tileMaterial,
+                new Vector3((x-2.5f)*CellSize, 0.29f, (z-3.5f)*CellSize),
+                new Vector3(TileSize, 0.14f, TileSize));
+
+        var walls = new GameObject("OuterWallsAndDoors"); walls.transform.SetParent(root.transform, false);
+        float sideX = Columns*CellSize*0.5f + WallWidth*0.5f;
+        float sideZ = Rows*CellSize*0.5f + WallWidth*0.5f;
+        float wallY = BoardTop + WallHeight*0.5f;
+        // Left and right: four wall strips each, each exactly two cells long.
+        for (int i=0;i<4;i++) {
+            float z = (i-1.5f)*2f*CellSize;
+            bool leftDoor = i==1, rightDoor = i==1;
+            AddWallSegment(walls.transform, leftDoor?"Door_Red":"Wall_Left_"+i, blockMesh, leftDoor?red:wallMaterial,
+                new Vector3(-sideX,wallY,z), new Vector3(WallWidth,WallHeight,2f*CellSize), leftDoor);
+            AddWallSegment(walls.transform, rightDoor?"Door_Yellow":"Wall_Right_"+i, blockMesh, rightDoor?yellow:wallMaterial,
+                new Vector3(sideX,wallY,z), new Vector3(WallWidth,WallHeight,2f*CellSize), rightDoor);
         }
+        // Top and bottom: three strips each.
+        for (int i=0;i<3;i++) {
+            float x = (i-1f)*2f*CellSize;
+            bool topDoor = i==1;
+            AddWallSegment(walls.transform, topDoor?"Door_Blue":"Wall_Top_"+i, blockMesh, topDoor?blue:wallMaterial,
+                new Vector3(x,wallY,sideZ), new Vector3(2f*CellSize,WallHeight,WallWidth), topDoor);
+            AddWallSegment(walls.transform, "Wall_Bottom_"+i, blockMesh, wallMaterial,
+                new Vector3(x,wallY,-sideZ), new Vector3(2f*CellSize,WallHeight,WallWidth), false);
+        }
+
+        var pieces = new GameObject("PuzzleBlocks"); pieces.transform.SetParent(root.transform, false);
+        AddPieces(pieces.transform, blockMesh, red, blue, yellow);
 
         PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         Object.DestroyImmediate(root);
