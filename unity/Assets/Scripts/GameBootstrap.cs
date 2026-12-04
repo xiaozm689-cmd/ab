@@ -115,6 +115,7 @@ public class GameBootstrap : MonoBehaviour
         return true;
     }
     bool TryExit(PuzzleBlock p,int nx,int nz,int dx,int dz) {
+        // Matching-color single blocks and dominoes leave only through their matching gate.
         if(p.width==1 && p.height==1) {
             string key=dx<0?"W_-1_0":dx>0?"E_1_-1":dz>0?"N_0_2":"";
             if(key!="" && DoorColors.TryGetValue(key,out string color) && color==p.colorId) {
@@ -122,6 +123,9 @@ public class GameBootstrap : MonoBehaviour
                 return atDoor;
             }
         }
+        if(p.width==2 && p.height==1 && p.colorId=="Yellow" && dx>0 && p.gridX==0 && p.gridZ==-1) return true;
+        if(p.width==2 && p.height==1 && p.colorId=="Red" && dx<0 && p.gridX==-1 && p.gridZ==0) return true;
+        if(p.width==1 && p.height==2 && p.colorId=="Cyan" && dz>0 && p.gridX==0 && p.gridZ==1) return true;
         return false;
     }
     void EndPieceDrag() { selected=null; draggingPiece=false; }
