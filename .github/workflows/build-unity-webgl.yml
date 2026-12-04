@@ -37,8 +37,11 @@ jobs:
       - name: Prepare license content for GameCI
         run: |
           LICENSE_BASE64="$(base64 -w0 "$GITHUB_WORKSPACE/Unity_lic.ulf")"
+          echo "::add-mask::$LICENSE_BASE64"
           echo "UNITY_LICENSE=$LICENSE_BASE64" >> "$GITHUB_ENV"
-          echo "Unity license content prepared for GameCI."
+          rm -f "$GITHUB_WORKSPACE/Unity_lic.ulf"
+          test -z "$(git status --porcelain)"
+          echo "Unity license content prepared; temporary file removed."
 
       - name: Build Unity WebGL
         uses: game-ci/unity-builder@v4
