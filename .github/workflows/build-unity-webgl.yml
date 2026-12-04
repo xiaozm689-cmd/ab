@@ -15,6 +15,7 @@ jobs:
   build:
     name: Build Unity WebGL
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,26 +28,41 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
           return-license: auto
 
-      - name: Copy activated license into workspace
+      - name: Extract Personal license serial for GameCI container
+        shell: bash
         run: |
-          test -s "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
-          cp "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" "$GITHUB_WORKSPACE/Unity_lic.ulf"
-          test -s "$GITHUB_WORKSPACE/Unity_lic.ulf"
-          echo "Activated license copied into shared workspace."
-
-      - name: Prepare license content for GameCI
-        run: |
-          LICENSE_BASE64="$(base64 -w0 "$GITHUB_WORKSPACE/Unity_lic.ulf")"
-          echo "::add-mask::$LICENSE_BASE64"
-          echo "UNITY_LICENSE=$LICENSE_BASE64" >> "$GITHUB_ENV"
-          rm -f "$GITHUB_WORKSPACE/Unity_lic.ulf"
-          test -z "$(git status --porcelain)"
-          echo "Unity license content prepared; temporary file removed."
+          python3 - <<'PY'
+          import base64, os, re, xml.etree.ElementTree as ET
+          path = os.path.expanduser("~/.local/share/unity3d/Unity/Unity_lic.ulf")
+          root = ET.parse(path).getroot()
+          values = []
+          for node in root.iter():
+              if node.tag.split("}")[-1] == "DeveloperData" and node.get("Value"):
+                  values.append(node.get("Value"))
+          decoded = []
+          for value in values:
+              try:
+                  decoded.append(base64.b64decode(value).decode("utf-8", "ignore"))
+              except Exception:
+                  pass
+          match = None
+          for value in decoded:
+              match = re.search(r"(?<![A-Z0-9])[A-Z0-9]{2}(?:-[A-Z0-9]{4}){5}(?![A-Z0-9])", value)
+              if match:
+                  break
+          if not match:
+              raise SystemExit("Could not extract a Personal license serial from the activated ULF.")
+          serial = match.group(0)
+          print("::add-mask::" + serial)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("UNITY_SERIAL=" + serial + "\\n")
+          print("Personal license serial extracted and masked for in-container activation.")
+          PY
 
       - name: Build Unity WebGL
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ env.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
