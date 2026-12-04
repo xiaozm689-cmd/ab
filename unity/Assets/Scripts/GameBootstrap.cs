@@ -1,19 +1,46 @@
+using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 public class GameBootstrap : MonoBehaviour
 {
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern void UnityRuntimeDiag(string message);
+#endif
+
     Camera cam;
     Vector2 lastPointer;
     float cameraYaw = 35f;
     float cameraPitch = 48f;
     float cameraDistance = 11f;
+    int diagnosticFrameCount;
+
+    static void Report(string message)
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        UnityRuntimeDiag(message);
+#endif
+    }
 
     void Start()
     {
+        Application.logMessageReceived += OnUnityLog;
+        Report("C# Start entered");
         Application.targetFrameRate = 60;
         BuildGround();
         SetupCamera();
         SetupLight();
+        Report("Scene setup complete; camera=" + (cam != null ? cam.name : "NULL")
+            + ", cameraEnabled=" + (cam != null && cam.enabled)
+            + ", ground=" + (GameObject.Find("Ground") != null)
+            + ", screen=" + Screen.width + "x" + Screen.height);
+    }
+
+    void OnUnityLog(string condition, string stackTrace, LogType type)
+    {
+        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+            Report("C# " + type + ": " + condition + (string.IsNullOrEmpty(stackTrace) ? "" : "\n" + stackTrace));
     }
 
     void BuildGround()
@@ -67,6 +94,14 @@ public class GameBootstrap : MonoBehaviour
 
     void Update()
     {
+        diagnosticFrameCount++;
+        if (diagnosticFrameCount == 120)
+        {
+            Report("C# Update running; camera=" + (cam != null && cam.enabled)
+                + ", ground=" + (GameObject.Find("Ground") != null));
+            diagnosticFrameCount = 0;
+        }
+
         if (Input.touchCount > 0)
         {
             Touch touch = Input.GetTouch(0);
