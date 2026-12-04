@@ -78,9 +78,9 @@ public static class BoardAssetBuilder
     public static GameObject BuildOrUpdatePrefab()
     {
         EnsureFolders(); var mesh=RoundedMesh();
-        var tile=Mat("Tile_Slate",new Color(.54f,.60f,.70f),.30f);
-        var baseMat=Mat("Base_DeepSlate",new Color(.16f,.20f,.29f),.20f);
-        var wall=Mat("Wall_DeepBlue",new Color(.15f,.19f,.28f),.26f);
+        var tile=Mat("Tile_Slate",new Color(.72f,.77f,.84f),.24f);
+        var baseMat=Mat("Base_DeepSlate",new Color(.30f,.36f,.46f),.18f);
+        var wall=Mat("Wall_DeepBlue",new Color(.27f,.33f,.43f),.22f);
         var red=Mat("Block_Red",new Color(.91f,.22f,.25f));
         var yellow=Mat("Block_Yellow",new Color(1f,.68f,.12f));
         var cyan=Mat("Block_Cyan",new Color(.12f,.68f,.82f));
@@ -88,11 +88,11 @@ public static class BoardAssetBuilder
         var baseRoot=new GameObject("BaseStructure"); baseRoot.transform.SetParent(root.transform,false);
         Block(baseRoot.transform,"MainBase",mesh,baseMat,new Vector3(0,.05f,0),new Vector3(3.84f,.34f,3.84f));
         Block(baseRoot.transform,"NorthNeckBase",mesh,baseMat,new Vector3(0,.05f,2),new Vector3(1.84f,.34f,1.84f));
-        Block(baseRoot.transform,"SouthNeckBase",mesh,baseMat,new Vector3(0,.05f,-2),new Vector3(1.22f,.28f,1.22f));
+        Block(baseRoot.transform,"SouthNeckBase",mesh,baseMat,new Vector3(0,.05f,-2),new Vector3(1.84f,.34f,1.84f));
 
         var cellRoot=new GameObject("FixedGridTiles"); cellRoot.transform.SetParent(root.transform,false);
         var occupied=new HashSet<Vector2Int>(Cells);
-        foreach(var c in Cells) Block(cellRoot.transform,"Tile_"+c.x+"_"+c.y,mesh,tile,new Vector3(c.x,.245f,c.y),new Vector3(.94f,.16f,.94f));
+        foreach(var c in Cells) Block(cellRoot.transform,"Tile_"+c.x+"_"+c.y,mesh,tile,new Vector3(c.x,.29f,c.y),new Vector3(.94f,.14f,.94f));
 
         // Three fixed, color-coded exits: west/red, east/yellow, north/cyan.
         var doorRoot=new GameObject("ColorDoors"); doorRoot.transform.SetParent(root.transform,false);
@@ -100,9 +100,7 @@ public static class BoardAssetBuilder
             {Key('W',-1,0),red},{Key('E',1,-1),yellow},{Key('N',0,2),cyan}
         };
         var walls=new GameObject("PerimeterWalls"); walls.transform.SetParent(root.transform,false);
-        var horizontalEnds=new HashSet<Vector2Int>();
-        var verticalEnds=new HashSet<Vector2Int>();
-        const float t=.42f,h=.72f,y=.52f;
+        const float t=.34f,h=.64f,y=.54f;
         foreach(var c in Cells) {
             AddEdge('N',c.x,c.y,c.x,c.y+.5f,1,0);
             AddEdge('S',c.x,c.y,c.x,c.y-.5f,1,0);
@@ -121,16 +119,26 @@ public static class BoardAssetBuilder
                 if(side=='N') cz+=t*.5f; if(side=='S') cz-=t*.5f; if(side=='W') cx-=t*.5f; if(side=='E') cx+=t*.5f;
                 Block(walls.transform,"Wall_"+k,mesh,wall,new Vector3(cx,y,cz),new Vector3(lx>0?1:t,h,lz>0?1:t));
             }
-            // Track wall endpoints by orientation; only perpendicular junctions are outer corners.
-            int ex=Mathf.RoundToInt(edgeCx*2), ez=Mathf.RoundToInt(edgeCz*2);
-            var ends = side=='N'||side=='S' ? horizontalEnds : verticalEnds;
-            if(side=='N'||side=='S') { ends.Add(new Vector2Int(ex-1,ez)); ends.Add(new Vector2Int(ex+1,ez)); }
-            else { ends.Add(new Vector2Int(ex,ez-1)); ends.Add(new Vector2Int(ex,ez+1)); }
         }
 
         var corners=new GameObject("RoundedOuterCorners"); corners.transform.SetParent(root.transform,false);
-        foreach(var p in horizontalEnds) if(verticalEnds.Contains(p))
-            Block(corners.transform,"Corner_"+p.x+"_"+p.y,mesh,wall,new Vector3(p.x*.5f,.49f,p.y*.5f),new Vector3(.46f,.72f,.46f));
+        // A vertex is convex only when exactly one of its four surrounding cells is occupied.
+        // Vertices with three occupied cells are concave inner corners and must remain open.
+        var testedVertices=new HashSet<Vector2Int>();
+        foreach(var c in Cells) {
+            testedVertices.Add(new Vector2Int(c.x*2-1,c.y*2-1));
+            testedVertices.Add(new Vector2Int(c.x*2+1,c.y*2-1));
+            testedVertices.Add(new Vector2Int(c.x*2-1,c.y*2+1));
+            testedVertices.Add(new Vector2Int(c.x*2+1,c.y*2+1));
+        }
+        foreach(var v in testedVertices) {
+            int count=0;
+            if(occupied.Contains(new Vector2Int((v.x-1)/2,(v.y-1)/2))) count++;
+            if(occupied.Contains(new Vector2Int((v.x+1)/2,(v.y-1)/2))) count++;
+            if(occupied.Contains(new Vector2Int((v.x-1)/2,(v.y+1)/2))) count++;
+            if(occupied.Contains(new Vector2Int((v.x+1)/2,(v.y+1)/2))) count++;
+            if(count==1) Block(corners.transform,"OuterCorner_"+v.x+"_"+v.y,mesh,wall,new Vector3(v.x*.5f,.54f,v.y*.5f),new Vector3(.38f,.64f,.38f));
+        }
 
         var pieces=new GameObject("FixedColorBlocks"); pieces.transform.SetParent(root.transform,false);
         AddPiece("Red_Domino_Middle",red,"Red",-1,0,2,1);
