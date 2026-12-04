@@ -34,6 +34,12 @@ jobs:
           test -s "$GITHUB_WORKSPACE/Unity_lic.ulf"
           echo "Activated license copied into shared workspace."
 
+      - name: Exclude temporary license from Git status
+        run: |
+          echo "/Unity_lic.ulf" >> .git/info/exclude
+          git check-ignore -q Unity_lic.ulf
+          echo "Temporary license excluded from Git status."
+
       - name: Build Unity WebGL
         uses: game-ci/unity-builder@v4
         env:
