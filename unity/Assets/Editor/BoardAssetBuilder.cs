@@ -94,44 +94,43 @@ public static class BoardAssetBuilder
         if (isDoor) go.tag = "Untagged";
     }
 
+    static void AddPuzzlePiece(Transform parent, Mesh mesh, Material[] colors, string[] ids,
+        int x, int z, int width, int height, int colorIndex, int index)
+    {
+        var go = AddBlock(parent, "Block_" + index + "_" + ids[colorIndex], mesh, colors[colorIndex],
+            new Vector3((x + (width-1)*0.5f - 2.5f)*CellSize, 0.59f,
+                (z + (height-1)*0.5f - 3.5f)*CellSize),
+            new Vector3(width*TileSize, 0.46f, height*TileSize));
+        var block = go.AddComponent<PuzzleBlock>();
+        block.colorId = ids[colorIndex];
+        block.gridX = x; block.gridZ = z;
+        block.width = width; block.height = height;
+    }
+
     static void AddPieces(Transform parent, Mesh mesh, Material red, Material blue, Material yellow)
     {
         var colors = new[] { red, blue, yellow };
         string[] ids = { "Red", "Blue", "Yellow" };
-        bool[,] used = new bool[Columns, Rows];
-        var rng = new System.Random(20261204);
-        int index = 0;
-        for (int z = 0; z < Rows; z++) for (int x = 0; x < Columns; x++) {
-            if (used[x,z] || rng.NextDouble() < 0.16) continue;
 
-            int w = 0, h = 0;
-            double shape = rng.NextDouble();
-            if (shape < 0.27 && x + 1 < Columns && !used[x+1,z] &&
-                z + 1 < Rows && !used[x,z+1] && !used[x+1,z+1]) {
-                w = 2; h = 2;
-            } else if (shape < 0.68 && x + 1 < Columns && !used[x+1,z]) {
-                w = 2; h = 1;
-            } else if (z + 1 < Rows && !used[x,z+1]) {
-                w = 1; h = 2;
-            } else if (x + 1 < Columns && !used[x+1,z]) {
-                w = 2; h = 1;
-            } else {
-                continue;
-            }
+        // This hand-checked layout contains only 1x2 and 2x2 pieces.
+        // Exit order is guaranteed:
+        // 1) Red row at z=2 exits left, from x=0 then x=2 then x=4.
+        // 2) Yellow row at z=3 exits right, from x=4 then x=2 then x=0.
+        // 3) Blue column at x=2 exits through the top, z=6 then z=4.
+        // 4) The final red 2x2 at (0,0) moves to z=2 and exits left.
+        int i = 0;
+        AddPuzzlePiece(parent, mesh, colors, ids, 0, 2, 2, 1, 0, ++i);
+        AddPuzzlePiece(parent, mesh, colors, ids, 2, 2, 2, 1, 0, ++i);
+        AddPuzzlePiece(parent, mesh, colors, ids, 4, 2, 2, 1, 0, ++i);
 
-            bool free = true;
-            for (int dz=0; dz<h; dz++) for (int dx=0; dx<w; dx++)
-                if (used[x+dx,z+dz]) free = false;
-            if (!free) continue;
-            for (int dz=0; dz<h; dz++) for (int dx=0; dx<w; dx++) used[x+dx,z+dz]=true;
+        AddPuzzlePiece(parent, mesh, colors, ids, 0, 3, 2, 1, 2, ++i);
+        AddPuzzlePiece(parent, mesh, colors, ids, 2, 3, 2, 1, 2, ++i);
+        AddPuzzlePiece(parent, mesh, colors, ids, 4, 3, 2, 1, 2, ++i);
 
-            int ci = rng.Next(0,3);
-            var go = AddBlock(parent, "Block_" + (++index) + "_" + ids[ci], mesh, colors[ci],
-                new Vector3((x + (w-1)*0.5f - 2.5f)*CellSize, 0.59f, (z + (h-1)*0.5f - 3.5f)*CellSize),
-                new Vector3(w*TileSize, 0.46f, h*TileSize));
-            var block = go.AddComponent<PuzzleBlock>();
-            block.colorId = ids[ci]; block.gridX=x; block.gridZ=z; block.width=w; block.height=h;
-        }
+        AddPuzzlePiece(parent, mesh, colors, ids, 2, 6, 1, 2, 1, ++i);
+        AddPuzzlePiece(parent, mesh, colors, ids, 2, 4, 1, 2, 1, ++i);
+
+        AddPuzzlePiece(parent, mesh, colors, ids, 0, 0, 2, 2, 0, ++i);
     }
 
     public static GameObject BuildOrUpdatePrefab()
