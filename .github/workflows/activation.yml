@@ -55,6 +55,15 @@ jobs:
           fi
           echo "ULF generated successfully."
 
+      - name: Upload login error screenshot for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnityLoginErrorScreenshot
+          path: error.png
+          if-no-files-found: warn
+          retention-days: 1
+
       - name: Upload Unity license file
         uses: actions/upload-artifact@v4
         with:
