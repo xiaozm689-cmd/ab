@@ -86,7 +86,7 @@ public static class BoardAssetBuilder
         return mesh;
     }
 
-    static void AddBlock(Transform parent, string name, Mesh mesh, Material mat, Vector3 pos, Vector3 scale)
+    static void AddBlock(Transform parent, string name, Mesh mesh, Material mat, Vector3 pos, Vector3 scale, bool collider = false)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -94,7 +94,10 @@ public static class BoardAssetBuilder
         go.transform.localScale = scale;
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        if (collider) go.AddComponent<BoxCollider>();
     }
+
+    static string EdgeKey(char side, int x, int z) => side + "_" + x + "_" + z;
 
     public static GameObject BuildOrUpdatePrefab()
     {
@@ -103,27 +106,7 @@ public static class BoardAssetBuilder
         var tile = MakeMaterial("Tile_Slate", new Color(0.43f, 0.49f, 0.60f), 0.14f);
         var baseMat = MakeMaterial("Base_DeepSlate", new Color(0.12f, 0.16f, 0.25f), 0.30f);
         var wallMat = MakeMaterial("Wall_DeepBlue", new Color(0.075f, 0.105f, 0.19f), 0.32f);
-        var exitMat = MakeMaterial("Exit_IceBlue", new Color(0.30f, 0.76f, 0.88f, 0.72f), 0.18f);
-        if (exitMat.HasProperty("_Surface"))
-        {
-            exitMat.SetFloat("_Surface", 1f);
-            exitMat.SetFloat("_Blend", 0f);
-            exitMat.SetFloat("_AlphaClip", 0f);
-            exitMat.SetFloat("_ZWrite", 0f);
-            exitMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            exitMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-        }
-        if (exitMat.shader.name == "Standard")
-        {
-            exitMat.SetFloat("_Mode", 3f);
-            exitMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            exitMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            exitMat.SetInt("_ZWrite", 0);
-            exitMat.DisableKeyword("_ALPHATEST_ON");
-            exitMat.EnableKeyword("_ALPHABLEND_ON");
-            exitMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            exitMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-        }
+        var doorMat = MakeMaterial("Door_White", new Color(0.91f, 0.95f, 0.99f), 0.2f);
 
         var root = new GameObject("PuzzleBoard");
         var baseRoot = new GameObject("BaseStructure"); baseRoot.transform.SetParent(root.transform, false);
@@ -132,42 +115,62 @@ public static class BoardAssetBuilder
         AddBlock(baseRoot.transform, "SouthNeckBase", mesh, baseMat, new Vector3(0, 0.05f, -4f), new Vector3(2.25f, 0.28f, 2.25f));
 
         var cells = new GameObject("EmptyCells"); cells.transform.SetParent(root.transform, false);
+        var occupied = new System.Collections.Generic.HashSet<Vector2Int>();
         for (int z = -3; z <= 2; z++)
-            for (int x = -3; x <= 2; x++)
-                AddBlock(cells.transform, "Cell_" + (z + 3) + "_" + (x + 4), mesh, tile,
-                    new Vector3(x + 0.5f, 0.245f, z + 0.5f), new Vector3(0.985f, 0.16f, 0.985f));
+            for (int x = -3; x <= 2; x++) occupied.Add(new Vector2Int(x, z));
         for (int z = 3; z <= 4; z++)
-            for (int x = -1; x <= 0; x++)
-                AddBlock(cells.transform, "NorthCell_" + z + "_" + x, mesh, tile,
-                    new Vector3(x + 0.5f, 0.245f, z + 0.5f), new Vector3(0.96f, 0.16f, 0.96f));
+            for (int x = -1; x <= 0; x++) occupied.Add(new Vector2Int(x, z));
         for (int z = -4; z <= -3; z++)
-            for (int x = -1; x <= 0; x++)
-                AddBlock(cells.transform, "SouthCell_" + z + "_" + x, mesh, tile,
-                    new Vector3(x + 0.5f, 0.245f, z + 0.5f), new Vector3(0.96f, 0.16f, 0.96f));
+            for (int x = -1; x <= 0; x++) occupied.Add(new Vector2Int(x, z));
 
-        var walls = new GameObject("PerimeterWalls"); walls.transform.SetParent(root.transform, false);
-        float y = 0.48f;
-        AddBlock(walls.transform, "NorthWestRail", mesh, wallMat, new Vector3(-1.16f,y,3.55f), new Vector3(0.48f,0.68f,2.45f));
-        AddBlock(walls.transform, "NorthEastRail", mesh, wallMat, new Vector3(1.16f,y,3.55f), new Vector3(0.48f,0.68f,2.45f));
-        AddBlock(walls.transform, "NorthExit", mesh, exitMat, new Vector3(0,y,5.08f), new Vector3(2.08f,0.48f,0.42f));
-        AddBlock(walls.transform, "WestShoulder", mesh, wallMat, new Vector3(-2.08f,y,2.45f), new Vector3(2.25f,0.68f,0.5f));
-        AddBlock(walls.transform, "EastShoulder", mesh, wallMat, new Vector3(2.08f,y,2.45f), new Vector3(2.25f,0.68f,0.5f));
+        foreach (var cell in occupied)
+            AddBlock(cells.transform, "Cell_" + cell.x + "_" + cell.y, mesh, tile,
+                new Vector3(cell.x + 0.5f, 0.245f, cell.y + 0.5f), new Vector3(0.94f, 0.16f, 0.94f));
 
-        foreach (float x in new[] {-3.08f, 3.08f})
+        // Door locations are represented as grid-edge segments, never as occupied cells.
+        var doorEdges = new System.Collections.Generic.HashSet<string>();
+        doorEdges.Add(EdgeKey('N', -1, 4)); doorEdges.Add(EdgeKey('N', 0, 4));
+        doorEdges.Add(EdgeKey('S', -1, -4)); doorEdges.Add(EdgeKey('S', 0, -4));
+        doorEdges.Add(EdgeKey('W', -3, -1)); doorEdges.Add(EdgeKey('W', -3, -3));
+        doorEdges.Add(EdgeKey('E', 2, -1)); doorEdges.Add(EdgeKey('E', 2, -3));
+
+        var walls = new GameObject("BoundaryWalls"); walls.transform.SetParent(root.transform, false);
+        var doors = new GameObject("Doors"); doors.transform.SetParent(root.transform, false);
+        const float thickness = 0.18f;
+        const float height = 0.68f;
+        const float wallY = 0.50f;
+
+        foreach (var cell in occupied)
         {
-            string side = x < 0 ? "West" : "East";
-            AddBlock(walls.transform, side+"UpperRail", mesh, wallMat, new Vector3(x,y,1.35f), new Vector3(0.48f,0.68f,1.55f));
-            AddBlock(walls.transform, side+"UpperExit", mesh, exitMat, new Vector3(x,y,-0.05f), new Vector3(0.42f,0.48f,1.15f));
-            AddBlock(walls.transform, side+"MiddleRail", mesh, wallMat, new Vector3(x,y,-1.05f), new Vector3(0.48f,0.68f,0.95f));
-            AddBlock(walls.transform, side+"LowerExit", mesh, exitMat, new Vector3(x,y,-2.05f), new Vector3(0.42f,0.48f,1.05f));
-            AddBlock(walls.transform, side+"LowerCorner", mesh, wallMat, new Vector3(x,y,-2.78f), new Vector3(0.55f,0.68f,0.55f));
+            int x = cell.x, z = cell.y;
+            // Each exposed edge is built once. Wall thickness is pushed outward,
+            // so its inner face is flush with the playable grid boundary.
+            AddEdge('N', x, z, x + 0.5f, z + 1f, 1f, 0f);
+            AddEdge('S', x, z, x + 0.5f, z, 1f, 0f);
+            AddEdge('W', x, z, x, z + 0.5f, 0f, 1f);
+            AddEdge('E', x, z, x + 1f, z + 0.5f, 0f, 1f);
         }
-        AddBlock(walls.transform, "SouthWestCorner", mesh, wallMat, new Vector3(-2.78f,y,-3.08f), new Vector3(0.55f,0.68f,0.55f));
-        AddBlock(walls.transform, "SouthWestExit", mesh, exitMat, new Vector3(-1.55f,y,-3.08f), new Vector3(1.9f,0.48f,0.42f));
-        AddBlock(walls.transform, "SouthEastWall", mesh, wallMat, new Vector3(2.05f,y,-3.08f), new Vector3(2.0f,0.68f,0.55f));
-        AddBlock(walls.transform, "SouthNeckWestRail", mesh, wallMat, new Vector3(-1.18f,y,-4.0f), new Vector3(0.48f,0.68f,1.8f));
-        AddBlock(walls.transform, "SouthNeckEastRail", mesh, wallMat, new Vector3(1.18f,y,-4.0f), new Vector3(0.48f,0.68f,1.8f));
-        AddBlock(walls.transform, "SouthExit", mesh, exitMat, new Vector3(0,y,-5.08f), new Vector3(2.08f,0.48f,0.42f));
+
+        void AddEdge(char side, int x, int z, float cx, float cz, float lengthX, float lengthZ)
+        {
+            Vector2Int neighbor = side == 'N' ? new Vector2Int(x, z + 1) :
+                                  side == 'S' ? new Vector2Int(x, z - 1) :
+                                  side == 'W' ? new Vector2Int(x - 1, z) : new Vector2Int(x + 1, z);
+            if (occupied.Contains(neighbor)) return;
+            string key = EdgeKey(side, x, z);
+            bool isDoor = doorEdges.Contains(key);
+            float sx = lengthX > 0 ? 1f : thickness;
+            float sz = lengthZ > 0 ? 1f : thickness;
+            // For each side, move the rail outward by half its thickness.
+            if (side == 'N') cz += thickness * 0.5f;
+            if (side == 'S') cz -= thickness * 0.5f;
+            if (side == 'W') cx -= thickness * 0.5f;
+            if (side == 'E') cx += thickness * 0.5f;
+            AddBlock(isDoor ? doors.transform : walls.transform,
+                (isDoor ? "Door_" : "Rail_") + key, mesh, isDoor ? doorMat : wallMat,
+                new Vector3(cx, wallY, cz),
+                new Vector3(sx, isDoor ? 0.52f : height, sz), isDoor);
+        }
 
         PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         Object.DestroyImmediate(root);
