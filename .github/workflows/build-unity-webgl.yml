@@ -2,7 +2,7 @@ name: Build Unity WebGL
 
 on:
   push:
-    branches: [unity-3d, unity-baseline-test]
+    branches: [unity-3d, unity-baseline-test, unity-step-camera-test, unity-step-twofinger-pan-test]
     paths:
       - "unity/**"
       - ".github/workflows/build-unity-webgl.yml"
