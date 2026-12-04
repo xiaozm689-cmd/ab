@@ -34,23 +34,24 @@ jobs:
           test -s "$GITHUB_WORKSPACE/Unity_lic.ulf"
           echo "Activated license copied into shared workspace."
 
-      - name: Exclude temporary license from Git status
+      - name: Prepare license content for GameCI
         run: |
-          echo "/Unity_lic.ulf" >> .git/info/exclude
-          git check-ignore -q Unity_lic.ulf
-          echo "Temporary license excluded from Git status."
+          LICENSE_BASE64="$(base64 -w0 "$GITHUB_WORKSPACE/Unity_lic.ulf")"
+          echo "UNITY_LICENSE=$LICENSE_BASE64" >> "$GITHUB_ENV"
+          echo "Unity license content prepared for GameCI."
 
       - name: Build Unity WebGL
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: /github/workspace/Unity_lic.ulf
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: unity
           unityVersion: 2022.3.62f1
           targetPlatform: WebGL
           buildsPath: build
           buildName: ColorBlock3D
-          skipActivation: true
 
       - name: Upload WebGL build
         uses: actions/upload-artifact@v4
