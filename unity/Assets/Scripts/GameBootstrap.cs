@@ -5,6 +5,7 @@ public class GameBootstrap : MonoBehaviour
     Camera cam;
     Vector2 lastPointer;
     Vector2 lastPanCenter;
+    float lastPinchDistance;
     bool wasPanning;
     Vector3 cameraTarget = Vector3.zero;
     float cameraYaw = 35f;
@@ -102,10 +103,16 @@ public class GameBootstrap : MonoBehaviour
             Vector2 center = (a.position + b.position) * 0.5f;
             if (!wasPanning || a.phase == TouchPhase.Began || b.phase == TouchPhase.Began) {
                 lastPanCenter = center;
+                lastPinchDistance = Vector2.Distance(a.position, b.position);
                 wasPanning = true;
             } else {
                 PanCamera(center - lastPanCenter);
+                float pinchDistance = Vector2.Distance(a.position, b.position);
+                float pinchDelta = pinchDistance - lastPinchDistance;
+                cameraDistance = Mathf.Clamp(cameraDistance - pinchDelta * 0.015f, 3f, 30f);
+                UpdateCamera();
                 lastPanCenter = center;
+                lastPinchDistance = pinchDistance;
             }
             return;
         }
@@ -116,6 +123,12 @@ public class GameBootstrap : MonoBehaviour
             HandleRotate(touch.position, touch.phase == TouchPhase.Began,
                 touch.phase == TouchPhase.Moved);
             return;
+        }
+
+        float scroll = Input.mouseScrollDelta.y;
+        if (Mathf.Abs(scroll) > 0.001f) {
+            cameraDistance = Mathf.Clamp(cameraDistance - scroll * 0.8f, 3f, 30f);
+            UpdateCamera();
         }
 
         if (Input.GetMouseButtonDown(1)) lastPointer = Input.mousePosition;
