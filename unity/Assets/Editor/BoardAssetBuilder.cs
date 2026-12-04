@@ -43,7 +43,7 @@ public static class BoardAssetBuilder
         const string path = Models + "/RoundedCube.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (mesh == null) mesh = new Mesh { name = "RoundedCube" }; else mesh.Clear();
-        const int steps = 6; const float radius = 0.085f;
+        const int steps = 8; const float radius = 0.12f;
         Vector3 half = Vector3.one * 0.5f;
         Vector3[] normals = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         Vector3[] us = { Vector3.back, Vector3.forward, Vector3.right, Vector3.right, Vector3.right, Vector3.left };
@@ -78,16 +78,16 @@ public static class BoardAssetBuilder
     public static GameObject BuildOrUpdatePrefab()
     {
         EnsureFolders(); var mesh=RoundedMesh();
-        var tile=Mat("Tile_Slate",new Color(.43f,.49f,.60f));
-        var baseMat=Mat("Base_DeepSlate",new Color(.12f,.16f,.25f));
-        var wall=Mat("Wall_DeepBlue",new Color(.075f,.105f,.19f));
+        var tile=Mat("Tile_Slate",new Color(.54f,.60f,.70f),.30f);
+        var baseMat=Mat("Base_DeepSlate",new Color(.16f,.20f,.29f),.20f);
+        var wall=Mat("Wall_DeepBlue",new Color(.15f,.19f,.28f),.26f);
         var red=Mat("Block_Red",new Color(.91f,.22f,.25f));
         var yellow=Mat("Block_Yellow",new Color(1f,.68f,.12f));
         var cyan=Mat("Block_Cyan",new Color(.12f,.68f,.82f));
         var root=new GameObject("PuzzleBoard");
         var baseRoot=new GameObject("BaseStructure"); baseRoot.transform.SetParent(root.transform,false);
-        Block(baseRoot.transform,"MainBase",mesh,baseMat,new Vector3(0,.05f,0),new Vector3(3.22f,.28f,3.22f));
-        Block(baseRoot.transform,"NorthNeckBase",mesh,baseMat,new Vector3(0,.05f,2),new Vector3(1.22f,.28f,1.22f));
+        Block(baseRoot.transform,"MainBase",mesh,baseMat,new Vector3(0,.05f,0),new Vector3(3.84f,.34f,3.84f));
+        Block(baseRoot.transform,"NorthNeckBase",mesh,baseMat,new Vector3(0,.05f,2),new Vector3(1.84f,.34f,1.84f));
         Block(baseRoot.transform,"SouthNeckBase",mesh,baseMat,new Vector3(0,.05f,-2),new Vector3(1.22f,.28f,1.22f));
 
         var cellRoot=new GameObject("FixedGridTiles"); cellRoot.transform.SetParent(root.transform,false);
@@ -102,7 +102,7 @@ public static class BoardAssetBuilder
         var walls=new GameObject("PerimeterWalls"); walls.transform.SetParent(root.transform,false);
         var horizontalEnds=new HashSet<Vector2Int>();
         var verticalEnds=new HashSet<Vector2Int>();
-        const float t=.18f,h=.66f,y=.49f;
+        const float t=.42f,h=.72f,y=.52f;
         foreach(var c in Cells) {
             AddEdge('N',c.x,c.y,c.x,c.y+.5f,1,0);
             AddEdge('S',c.x,c.y,c.x,c.y-.5f,1,0);
@@ -130,7 +130,7 @@ public static class BoardAssetBuilder
 
         var corners=new GameObject("RoundedOuterCorners"); corners.transform.SetParent(root.transform,false);
         foreach(var p in horizontalEnds) if(verticalEnds.Contains(p))
-            Block(corners.transform,"Corner_"+p.x+"_"+p.y,mesh,wall,new Vector3(p.x*.5f,.49f,p.y*.5f),new Vector3(.23f,.66f,.23f));
+            Block(corners.transform,"Corner_"+p.x+"_"+p.y,mesh,wall,new Vector3(p.x*.5f,.49f,p.y*.5f),new Vector3(.46f,.72f,.46f));
 
         var pieces=new GameObject("FixedColorBlocks"); pieces.transform.SetParent(root.transform,false);
         AddPiece("Red_Domino_Middle",red,"Red",-1,0,2,1);
