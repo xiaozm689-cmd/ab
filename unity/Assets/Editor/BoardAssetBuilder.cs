@@ -187,8 +187,8 @@ public static class BoardAssetBuilder
             foreach(var cell in around) if(occupied.Contains(cell)) { occupiedCell=cell; count++; }
             if(count!=1) continue;
             // Orient the quarter-round cap into the empty/outside quadrant.
-            float sx = v.x*.5f > occupiedCell.x ? -1f : 1f;
-            float sz = v.y*.5f > occupiedCell.y ? -1f : 1f;
+            float sx = v.x*.5f > occupiedCell.x ? 1f : -1f;
+            float sz = v.y*.5f > occupiedCell.y ? 1f : -1f;
             var cap=new GameObject("OuterCorner_"+v.x+"_"+v.y);
             cap.transform.SetParent(corners.transform,false);
             cap.transform.localPosition=new Vector3(v.x*.5f,.54f,v.y*.5f);
