@@ -61,8 +61,8 @@ public class GameBootstrap : MonoBehaviour
         Vector3 delta = ray.GetPoint(enter) - dragStartWorld;
         int dx = Mathf.RoundToInt(delta.x / CellSize);
         int dz = Mathf.RoundToInt(delta.z / CellSize);
-        if (selected.width > 1) dz = 0;
-        else if (selected.height > 1) dx = 0;
+        if (selected.width > 1 && selected.height == 1) dz = 0;
+        else if (selected.height > 1 && selected.width == 1) dx = 0;
         else if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.z)) dz = 0;
         else dx = 0;
         MoveBySteps(dx, dz);
@@ -107,11 +107,11 @@ public class GameBootstrap : MonoBehaviour
     }
 
     bool TryExit(PuzzleBlock p, int nx, int nz, int dx, int dz) {
-        if (p.colorId == "Red" && dx < 0 && p.width == 1 &&
+        if (p.colorId == "Red" && dx < 0 &&
             p.gridX == 0 && p.gridZ >= 2 && p.gridZ+p.height <= 4) return true;
-        if (p.colorId == "Yellow" && dx > 0 && p.width == 1 &&
+        if (p.colorId == "Yellow" && dx > 0 &&
             p.gridX+p.width == Columns && p.gridZ >= 2 && p.gridZ+p.height <= 4) return true;
-        if (p.colorId == "Blue" && dz > 0 && p.height == 1 &&
+        if (p.colorId == "Blue" && dz > 0 &&
             p.gridZ+p.height == Rows && p.gridX >= 2 && p.gridX+p.width <= 4) return true;
         return false;
     }
