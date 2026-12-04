@@ -1,18 +1,26 @@
 name: Build and deploy Color Block puzzle game
-# Rebuild after fixing the 3D prototype source
+
 on:
   push:
     branches: [main, cocos3d-prototype]
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build Unity WebGL"]
+    types: [completed]
+
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,9 +43,19 @@ jobs:
         run: |
           mkdir -p dist/3d
           cp -R project/cocos3d/web/dist/. dist/3d/
-      - uses: actions/upload-pages-artifact@v3
+      - name: Download Unity WebGL build artifact
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: unity-webgl
+          path: dist/unity
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
   deploy:
     needs: build
     environment:
