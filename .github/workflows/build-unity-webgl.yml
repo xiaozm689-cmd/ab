@@ -28,7 +28,7 @@ jobs:
           version-file: None
           unity-version: 2022.3.62f3
           build-targets: WebGL
-          cache-installation: false
+          cache-installation: true
 
       - name: Activate Unity Personal license on the same runner
         uses: RageAgainstThePixel/activate-unity-license@v3
