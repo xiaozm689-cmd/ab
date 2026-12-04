@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -50,6 +50,18 @@ jobs:
             -projectPath unity \
             -executeMethod ProjectSetup.BuildWebGL \
             -logFile -
+
+      - name: Save generated board assets into the project repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add unity/Assets/Art/Board unity/Assets/Prefabs/Board
+          if ! git diff --cached --quiet; then
+            git commit -m "Save generated reusable board assets [skip ci]"
+            git push
+          else
+            echo "Generated board assets are already up to date."
+          fi
 
       - name: Verify WebGL output
         run: |
