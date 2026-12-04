@@ -113,6 +113,7 @@ public static class BoardAssetBuilder
             Vector2Int n=side=='N'?new Vector2Int(x,z+1):side=='S'?new Vector2Int(x,z-1):side=='W'?new Vector2Int(x-1,z):new Vector2Int(x+1,z);
             if(occupied.Contains(n)) return;
             string k=Key(side,x,z);
+            float edgeCx=cx, edgeCz=cz;
             if(doorMap.ContainsKey(k)) {
                 Material dm=doorMap[k];
                 Block(doorRoot.transform,"Door_"+k,mesh,dm,new Vector3(cx+(side=='W'?-.09f:side=='E'?.09f:0),.43f,cz+(side=='N'?.09f:side=='S'?-.09f:0)),new Vector3(lx>0?1:t,.48f,lz>0?1:t));
@@ -121,7 +122,7 @@ public static class BoardAssetBuilder
                 Block(walls.transform,"Wall_"+k,mesh,wall,new Vector3(cx,y,cz),new Vector3(lx>0?1:t,h,lz>0?1:t));
             }
             // Track wall endpoints by orientation; only perpendicular junctions are outer corners.
-            int ex=Mathf.RoundToInt(cx*2), ez=Mathf.RoundToInt(cz*2);
+            int ex=Mathf.RoundToInt(edgeCx*2), ez=Mathf.RoundToInt(edgeCz*2);
             var ends = side=='N'||side=='S' ? horizontalEnds : verticalEnds;
             if(side=='N'||side=='S') { ends.Add(new Vector2Int(ex-1,ez)); ends.Add(new Vector2Int(ex+1,ez)); }
             else { ends.Add(new Vector2Int(ex,ez-1)); ends.Add(new Vector2Int(ex,ez+1)); }
