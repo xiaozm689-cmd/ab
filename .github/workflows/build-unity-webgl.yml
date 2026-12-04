@@ -62,3 +62,5 @@ jobs:
           name: unity-webgl
           path: build/WebGL/ColorBlock3D
           if-no-files-found: error
+
+# A successful build triggers the main-branch Pages workflow, which publishes this artifact under /unity/.
