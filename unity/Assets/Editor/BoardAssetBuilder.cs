@@ -15,6 +15,7 @@ public static class BoardAssetBuilder
     const float TileSize = 1.08f;
     const float BoardTop = 0.36f;
     const float WallHeight = 0.78f;
+    const float PieceHeight = 0.64f;
     const float WallWidth = CellSize * 0.48f;
 
     static void EnsureFolders()
@@ -98,9 +99,9 @@ public static class BoardAssetBuilder
         int x, int z, int width, int height, int colorIndex, int index)
     {
         var go = AddBlock(parent, "Block_" + index + "_" + ids[colorIndex], mesh, colors[colorIndex],
-            new Vector3((x + (width-1)*0.5f - 2.5f)*CellSize, 0.59f,
+            new Vector3((x + (width-1)*0.5f - 2.5f)*CellSize, 0.36f + PieceHeight*0.5f,
                 (z + (height-1)*0.5f - 3.5f)*CellSize),
-            new Vector3(width*TileSize, 0.46f, height*TileSize));
+            new Vector3(width*CellSize, PieceHeight, height*CellSize));
         var block = go.AddComponent<PuzzleBlock>();
         block.colorId = ids[colorIndex];
         block.gridX = x; block.gridZ = z;
@@ -138,7 +139,7 @@ public static class BoardAssetBuilder
         EnsureFolders();
         var tileMesh = RoundedBoxMesh("GridTile", Models + "/GridTile.asset", 0.045f);
         var baseMesh = RoundedBoxMesh("GridBacking", Models + "/GridBacking.asset", 0.035f);
-        var blockMesh = RoundedBoxMesh("PuzzleBlockMesh", Models + "/PuzzleBlockMesh.asset", 0.12f);
+        var blockMesh = RoundedBoxMesh("PuzzleBlockMesh", Models + "/PuzzleBlockMesh.asset", 0.045f);
         var tileMaterial = Mat("Grid_MidGray", new Color(0.48f, 0.50f, 0.53f), 0.16f);
         var gapMaterial = Mat("Grid_Gap_GrayWhite", new Color(0.82f, 0.83f, 0.84f), 0.12f);
         var wallMaterial = Mat("Wall_DarkGray", new Color(0.19f, 0.21f, 0.24f), 0.22f);
