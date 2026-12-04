@@ -23,11 +23,12 @@ jobs:
       - name: Install Unity Editor and WebGL module on runner
         id: unity-setup
         uses: buildalon/unity-setup@v3
+        timeout-minutes: 15
         with:
           version-file: None
           unity-version: 2022.3.62f3
           build-targets: WebGL
-          cache-installation: true
+          cache-installation: false
 
       - name: Activate Unity Personal license on the same runner
         uses: RageAgainstThePixel/activate-unity-license@v3
