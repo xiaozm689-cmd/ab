@@ -44,8 +44,9 @@ public static class BoardAssetBuilder
     static Mesh MakeRoundedCubeMesh()
     {
         const string path = Models + "/RoundedCube.asset";
-        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (existing != null) AssetDatabase.DeleteAsset(path);
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null) mesh = new Mesh { name = "RoundedCube" };
+        else mesh.Clear();
         const int steps = 5;
         const float radius = 0.13f;
         Vector3 half = Vector3.one * 0.5f;
@@ -78,9 +79,10 @@ public static class BoardAssetBuilder
                     tris.Add(i + 1); tris.Add(i + steps + 2); tris.Add(i + steps + 1);
                 }
         }
-        var mesh = new Mesh { name = "RoundedCube" };
+        mesh.name = "RoundedCube";
         mesh.SetVertices(verts); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
-        AssetDatabase.CreateAsset(mesh, path);
+        if (AssetDatabase.GetAssetPath(mesh) == "") AssetDatabase.CreateAsset(mesh, path);
+        else EditorUtility.SetDirty(mesh);
         return mesh;
     }
 
