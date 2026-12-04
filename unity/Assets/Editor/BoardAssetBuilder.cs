@@ -133,14 +133,14 @@ public static class BoardAssetBuilder
             Block(corners.transform,"Corner_"+p.x+"_"+p.y,mesh,wall,new Vector3(p.x*.5f,.49f,p.y*.5f),new Vector3(.23f,.66f,.23f));
 
         var pieces=new GameObject("FixedColorBlocks"); pieces.transform.SetParent(root.transform,false);
-        AddPiece("Red_Domino_Top",red,"Red", -1,1,2,1);
+        AddPiece("Red_Domino_Middle",red,"Red",-1,0,2,1);
         AddPiece("Yellow_Domino_Bottom",yellow,"Yellow",-1,-1,2,1);
-        AddPiece("Cyan_Domino_Right",cyan,"Cyan",1,0,1,2);
-        AddPiece("Red_Single",red,"Red",-1,0,1,1);
-        AddPiece("Yellow_Single",yellow,"Yellow",1,-1,1,1);
-        AddPiece("Cyan_Single",cyan,"Cyan",0,2,1,1);
+        AddPiece("Cyan_Domino_North",cyan,"Cyan",0,1,1,2);
+        AddPiece("Red_Single_Right",red,"Red",1,0,1,1);
+        AddPiece("Yellow_Single_East",yellow,"Yellow",1,-1,1,1);
+        AddPiece("Cyan_Single_Left",cyan,"Cyan",-1,1,1,1);
         AddPiece("Red_Single_South",red,"Red",0,-2,1,1);
-        // Center cell intentionally remains the one sliding space.
+        // The northeast corner cell (1,1) remains the one sliding space.
         void AddPiece(string name,Material mat,string color,int gx,int gz,int w,int d) {
             var go=Block(pieces.transform,name,mesh,mat,new Vector3(gx+(w-1)*.5f,.48f,gz+(d-1)*.5f),new Vector3(w==1?.82f:1.88f,.38f,d==1?.82f:1.88f),true);
             var data=go.AddComponent<PuzzleBlock>(); data.colorId=color; data.gridX=gx; data.gridZ=gz; data.width=w; data.height=d;
