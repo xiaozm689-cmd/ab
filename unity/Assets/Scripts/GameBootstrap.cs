@@ -113,7 +113,7 @@ public class GameBootstrap : MonoBehaviour
                 float pinchDistance = Vector2.Distance(a.position, b.position);
                 float pinchDelta = pinchDistance - lastPinchDistance;
                 // Pinch spread raises the camera; pinch inward lowers it.
-                cameraTarget.y = Mathf.Clamp(cameraTarget.y + pinchDelta * 0.006f, -8f, 12f);
+                cameraTarget.y = Mathf.Clamp(cameraTarget.y + pinchDelta * 0.025f, -8f, 30f);
                 UpdateCamera();
                 lastPanCenter = center;
                 lastPinchDistance = pinchDistance;
