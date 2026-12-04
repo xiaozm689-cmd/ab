@@ -31,8 +31,8 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install Unity license activation tool
-        run: npm install --global unity-license-activate
+      - name: Install updated Unity license activation tool
+        run: npm install --global --allow-scripts=puppeteer github:game-ci/unity-license-activate
 
       - name: Sign in and acquire Personal license (.ulf)
         env:
