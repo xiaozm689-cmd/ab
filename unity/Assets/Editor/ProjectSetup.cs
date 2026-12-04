@@ -39,7 +39,7 @@ public static class ProjectSetup
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100f;
         // Lower the camera to a shallow upward-facing view; keep the board itself level and the camera fixed.
-        camera.transform.position = new Vector3(0f, 9f, -20f);
+        camera.transform.position = new Vector3(0f, 5f, -20f);
         camera.transform.LookAt(new Vector3(0f, 0f, 0f));
 
         if (boardPrefab == null) throw new Exception("Board prefab was not generated.");
