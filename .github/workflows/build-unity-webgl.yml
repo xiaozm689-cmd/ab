@@ -5,7 +5,6 @@ on:
     branches: [unity-3d]
     paths:
       - "unity/**"
-      - ".github/workflows/build-unity-webgl.yml"
   workflow_dispatch:
 
 permissions:
