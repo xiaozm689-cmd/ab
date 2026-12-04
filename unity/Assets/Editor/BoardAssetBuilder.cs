@@ -15,7 +15,7 @@ public static class BoardAssetBuilder
     const float TileSize = 1.08f;
     const float BoardTop = 0.36f;
     const float WallHeight = 0.78f;
-    const float WallWidth = CellSize / 3f;
+    const float WallWidth = CellSize * 0.48f;
 
     static void EnsureFolders()
     {
@@ -102,13 +102,29 @@ public static class BoardAssetBuilder
         var rng = new System.Random(20261204);
         int index = 0;
         for (int z = 0; z < Rows; z++) for (int x = 0; x < Columns; x++) {
-            if (used[x,z]) continue;
-            if (rng.NextDouble() < 0.22) continue;
-            int w = 1, h = 1;
+            if (used[x,z] || rng.NextDouble() < 0.16) continue;
+
+            int w = 0, h = 0;
             double shape = rng.NextDouble();
-            if (shape < 0.18 && x + 1 < Columns && !used[x+1,z]) w = 2;
-            else if (shape < 0.34 && z + 1 < Rows && !used[x,z+1]) h = 2;
+            if (shape < 0.27 && x + 1 < Columns && !used[x+1,z] &&
+                z + 1 < Rows && !used[x,z+1] && !used[x+1,z+1]) {
+                w = 2; h = 2;
+            } else if (shape < 0.68 && x + 1 < Columns && !used[x+1,z]) {
+                w = 2; h = 1;
+            } else if (z + 1 < Rows && !used[x,z+1]) {
+                w = 1; h = 2;
+            } else if (x + 1 < Columns && !used[x+1,z]) {
+                w = 2; h = 1;
+            } else {
+                continue;
+            }
+
+            bool free = true;
+            for (int dz=0; dz<h; dz++) for (int dx=0; dx<w; dx++)
+                if (used[x+dx,z+dz]) free = false;
+            if (!free) continue;
             for (int dz=0; dz<h; dz++) for (int dx=0; dx<w; dx++) used[x+dx,z+dz]=true;
+
             int ci = rng.Next(0,3);
             var go = AddBlock(parent, "Block_" + (++index) + "_" + ids[ci], mesh, colors[ci],
                 new Vector3((x + (w-1)*0.5f - 2.5f)*CellSize, 0.59f, (z + (h-1)*0.5f - 3.5f)*CellSize),
@@ -123,7 +139,7 @@ public static class BoardAssetBuilder
         EnsureFolders();
         var tileMesh = RoundedBoxMesh("GridTile", Models + "/GridTile.asset", 0.045f);
         var baseMesh = RoundedBoxMesh("GridBacking", Models + "/GridBacking.asset", 0.035f);
-        var blockMesh = RoundedBoxMesh("PuzzleBlockMesh", Models + "/PuzzleBlockMesh.asset", 0.055f);
+        var blockMesh = RoundedBoxMesh("PuzzleBlockMesh", Models + "/PuzzleBlockMesh.asset", 0.12f);
         var tileMaterial = Mat("Grid_MidGray", new Color(0.48f, 0.50f, 0.53f), 0.16f);
         var gapMaterial = Mat("Grid_Gap_GrayWhite", new Color(0.82f, 0.83f, 0.84f), 0.12f);
         var wallMaterial = Mat("Wall_DarkGray", new Color(0.19f, 0.21f, 0.24f), 0.22f);
