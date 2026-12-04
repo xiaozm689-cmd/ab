@@ -48,9 +48,21 @@ public static class ProjectSetup
         lightObject.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
         var light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 1.12f;
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.62f, 0.68f, 0.78f, 1f);
+        light.intensity = 1.18f;
+        light.shadows = LightShadows.Soft;
+        light.shadowStrength = 0.78f;
+        light.shadowBias = 0.035f;
+        light.shadowNormalBias = 0.28f;
+        light.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
+        QualitySettings.shadowDistance = 35f;
+        QualitySettings.shadowCascades = 2;
+
+        // Soft three-point ambient fill: retain visible form while keeping shaded faces readable.
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.72f, 0.80f, 0.92f, 1f);
+        RenderSettings.ambientEquatorColor = new Color(0.48f, 0.55f, 0.68f, 1f);
+        RenderSettings.ambientGroundColor = new Color(0.25f, 0.30f, 0.40f, 1f);
+        RenderSettings.ambientIntensity = 1.05f;
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
