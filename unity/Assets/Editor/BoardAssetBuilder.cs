@@ -74,7 +74,7 @@ public static class BoardAssetBuilder
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (mesh == null) mesh = new Mesh { name = "RoundedOuterCorner" }; else mesh.Clear();
         const int steps=16;
-        const float radius=.34f;
+        const float radius=.42f;
         const float halfHeight=.32f;
         var vertices=new List<Vector3>();
         var triangles=new List<int>();
@@ -143,7 +143,7 @@ public static class BoardAssetBuilder
             {Key('W',-1,0),red},{Key('E',1,-1),yellow},{Key('N',0,2),cyan}
         };
         var walls=new GameObject("PerimeterWalls"); walls.transform.SetParent(root.transform,false);
-        const float t=.34f,h=.64f,y=.54f;
+        const float t=.42f,h=.64f,y=.54f;
         foreach(var c in Cells) {
             AddEdge('N',c.x,c.y,c.x,c.y+.5f,1,0);
             AddEdge('S',c.x,c.y,c.x,c.y-.5f,1,0);
