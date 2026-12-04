@@ -1,16 +1,10 @@
-# Puzzle Board Art Assets
+# Fixed Puzzle Board Assets
 
-This folder contains the reusable board art source and generated Unity assets.
+This folder contains the deterministic, reusable puzzle-board geometry and materials.
+- Board footprint: 3x3 center, with one centered cell protruding at the north and south ends (11 cells total).
+- One rounded perimeter frame with rounded corner caps; three color-coded exits (red west, yellow east, cyan north).
+- Seven fixed blocks: 1x1 and 1x2 only, in three colors. The center cell is the one empty sliding space.
+- Meshes, materials and the assembled prefab are saved in this project. The builder uses fixed coordinates and does not randomize layout.
+- Source: `Assets/Editor/BoardAssetBuilder.cs`; interaction: `Assets/Scripts/GameBootstrap.cs` and `Assets/Scripts/PuzzleBlock.cs`.
 
-## Generated assets
-- `Assets/Art/Board/Models/RoundedCube.asset`: shared rounded/beveled mesh used by board tiles, base pieces, and rails.
-- `Assets/Art/Board/Materials/Tile_Slate.mat`: cool slate tile surface.
-- `Assets/Art/Board/Materials/Base_DeepSlate.mat`: dark structural base.
-- `Assets/Art/Board/Materials/Wall_DeepBlue.mat`: deep blue perimeter rails.
-- `Assets/Art/Board/Materials/Exit_IceBlue.mat`: cyan exit markers.
-- `Assets/Prefabs/Board/PuzzleBoard.prefab`: assembled reusable empty board prefab.
-
-## Source
-`Assets/Editor/BoardAssetBuilder.cs` generates and saves the mesh, materials, and prefab. `Assets/Editor/ProjectSetup.cs` places the prefab in the scene and configures a fixed portrait camera.
-
-The board is based on the approved reference: a six-by-six central field, two-cell-wide upper and lower necks, rounded slate cells, dark rounded perimeter rails, and cyan exit segments. No movable colored blocks or ground plane are included.
+Camera placement and framing configuration in `ProjectSetup.cs` is intentionally unchanged.
