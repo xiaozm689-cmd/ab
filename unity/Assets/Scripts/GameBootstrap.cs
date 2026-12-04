@@ -6,7 +6,7 @@ public class GameBootstrap : MonoBehaviour
 {
     const float CellSize = 1.15f;
     const int Columns = 6, Rows = 8;
-    const float BlockY = 0.59f;
+    const float BlockY = 0.68f;
     Camera cam;
     bool draggingPiece;
     PuzzleBlock selected;
