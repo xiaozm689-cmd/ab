@@ -10,6 +10,8 @@ public class GameBootstrap : MonoBehaviour
     Camera cam;
     Vector3 cameraTarget = Vector3.zero;
     bool draggingCamera;
+    Vector2 previousTouchCenter;
+    bool twoFingerPanInitialized;
     bool draggingPiece;
     PuzzleBlock selected;
     Vector3 dragStartWorld;
@@ -29,7 +31,17 @@ public class GameBootstrap : MonoBehaviour
     }
 
     void Update() {
-        if (Input.touchCount >= 2) { CancelPieceDrag(); return; }
+        if (Input.touchCount >= 2) {
+            CancelPieceDrag();
+            Touch a = Input.GetTouch(0);
+            Touch b = Input.GetTouch(1);
+            Vector2 center = (a.position + b.position) * 0.5f;
+            if (twoFingerPanInitialized) PanCamera(center - previousTouchCenter);
+            previousTouchCenter = center;
+            twoFingerPanInitialized = true;
+            return;
+        }
+        twoFingerPanInitialized = false;
         if (Input.touchCount == 1) {
             Touch t = Input.GetTouch(0);
             if (t.phase == TouchPhase.Began) BeginPieceDrag(t.position);
@@ -59,6 +71,20 @@ public class GameBootstrap : MonoBehaviour
             Plane plane = new Plane(Vector3.up, new Vector3(0, selected.transform.position.y, 0));
             if (plane.Raycast(ray, out float enter)) dragStartWorld = ray.GetPoint(enter);
         }
+    }
+
+    void PanCamera(Vector2 delta) {
+        if (cam == null) return;
+        Vector3 right = cam.transform.right;
+        right.y = 0f;
+        right.Normalize();
+        Vector3 forward = cam.transform.forward;
+        forward.y = 0f;
+        forward.Normalize();
+        Vector3 movement = right * (-delta.x * 0.012f) +
+                           forward * (-delta.y * 0.012f);
+        cam.transform.position += movement;
+        cameraTarget += movement;
     }
 
     void RotateCamera(Vector2 delta) {
