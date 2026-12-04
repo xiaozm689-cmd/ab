@@ -130,7 +130,7 @@ public class GameBootstrap : MonoBehaviour
         Material material = sourceRenderer != null ? sourceRenderer.sharedMaterial : null;
         Bounds bounds = sourceRenderer != null ? sourceRenderer.bounds :
             new Bounds(p.transform.position, new Vector3(p.width*CellSize, 0.46f, p.height*CellSize));
-        // Split the exiting block into eight chunky pieces that scatter outward and fall.
+        // Split the exiting block into eight chunky pieces that burst away from the board.
         for (int y=0; y<2; y++) for (int z=0; z<2; z++) for (int x=0; x<2; x++) {
             var shard = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shard.name = "BlockShard";
@@ -140,15 +140,18 @@ public class GameBootstrap : MonoBehaviour
                 (z-0.5f)*bounds.size.z*0.25f);
             shard.transform.localScale = new Vector3(bounds.size.x*0.47f, bounds.size.y*0.47f, bounds.size.z*0.47f);
             if (material != null) shard.GetComponent<Renderer>().sharedMaterial = material;
+            var shardCollider = shard.GetComponent<Collider>();
+            if (shardCollider != null) shardCollider.enabled = false;
             var body = shard.AddComponent<Rigidbody>();
             body.mass = 0.12f;
-            body.drag = 0.04f;
+            body.useGravity = false;
+            body.drag = 0.15f;
             body.angularDrag = 0.08f;
-            Vector3 scatter = outward*2.0f + Vector3.up*Random.Range(0.6f,1.8f) +
-                new Vector3(Random.Range(-0.9f,0.9f),0f,Random.Range(-0.9f,0.9f));
+            Vector3 scatter = outward*4.8f + Vector3.up*Random.Range(2.2f,3.4f) +
+                new Vector3(Random.Range(-0.45f,0.45f),0f,Random.Range(-0.45f,0.45f));
             body.AddForce(scatter, ForceMode.Impulse);
-            body.AddTorque(Random.insideUnitSphere*2.8f, ForceMode.Impulse);
-            Destroy(shard, 1.5f);
+            body.AddTorque(Random.insideUnitSphere*3.2f, ForceMode.Impulse);
+            Destroy(shard, 0.8f);
         }
     }
 
