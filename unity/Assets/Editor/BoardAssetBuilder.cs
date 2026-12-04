@@ -67,6 +67,48 @@ public static class BoardAssetBuilder
         if (AssetDatabase.GetAssetPath(mesh)=="") AssetDatabase.CreateAsset(mesh,path); else EditorUtility.SetDirty(mesh);
         return mesh;
     }
+    static Mesh RoundedCornerMesh()
+    {
+        const string path = Models + "/RoundedOuterCorner.asset";
+        var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null) mesh = new Mesh { name = "RoundedOuterCorner" }; else mesh.Clear();
+        const int steps=16;
+        const float radius=.34f;
+        const float halfHeight=.32f;
+        var vertices=new List<Vector3>();
+        var triangles=new List<int>();
+        // Solid quarter-round cap: a filled top and bottom with a curved outside wall.
+        vertices.Add(new Vector3(0f,-halfHeight,0f));
+        vertices.Add(new Vector3(0f, halfHeight,0f));
+        int bottomStart=vertices.Count;
+        for(int i=0;i<=steps;i++) {
+            float a=(Mathf.PI*.5f)*i/steps;
+            vertices.Add(new Vector3(Mathf.Cos(a)*radius,-halfHeight,Mathf.Sin(a)*radius));
+        }
+        int topStart=vertices.Count;
+        for(int i=0;i<=steps;i++) {
+            float a=(Mathf.PI*.5f)*i/steps;
+            vertices.Add(new Vector3(Mathf.Cos(a)*radius,halfHeight,Mathf.Sin(a)*radius));
+        }
+        for(int i=0;i<steps;i++) {
+            triangles.Add(0); triangles.Add(bottomStart+i+1); triangles.Add(bottomStart+i);
+            triangles.Add(1); triangles.Add(topStart+i); triangles.Add(topStart+i+1);
+            triangles.Add(bottomStart+i); triangles.Add(bottomStart+i+1); triangles.Add(topStart+i);
+            triangles.Add(bottomStart+i+1); triangles.Add(topStart+i+1); triangles.Add(topStart+i);
+        }
+        // Two flat radial side faces close the solid cap.
+        int bottomA=bottomStart, bottomB=bottomStart+steps;
+        int topA=topStart, topB=topStart+steps;
+        triangles.Add(0); triangles.Add(1); triangles.Add(topA);
+        triangles.Add(0); triangles.Add(topA); triangles.Add(bottomA);
+        triangles.Add(0); triangles.Add(bottomB); triangles.Add(topB);
+        triangles.Add(0); triangles.Add(topB); triangles.Add(1);
+        mesh.name="RoundedOuterCorner";
+        mesh.SetVertices(vertices); mesh.SetTriangles(triangles,0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        if(AssetDatabase.GetAssetPath(mesh)=="") AssetDatabase.CreateAsset(mesh,path); else EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
     static GameObject Block(Transform parent,string name,Mesh mesh,Material mat,Vector3 pos,Vector3 scale,bool collider=false)
     {
         var go=new GameObject(name); go.transform.SetParent(parent,false); go.transform.localPosition=pos; go.transform.localScale=scale;
@@ -122,8 +164,9 @@ public static class BoardAssetBuilder
         }
 
         var corners=new GameObject("RoundedOuterCorners"); corners.transform.SetParent(root.transform,false);
-        // A vertex is convex only when exactly one of its four surrounding cells is occupied.
-        // Vertices with three occupied cells are concave inner corners and must remain open.
+        // The corner is a solid, quarter-round cap (not a flat fan or a cube).
+        // It is generated only at convex vertices; concave vertices stay completely open.
+        var cornerMesh=RoundedCornerMesh();
         var testedVertices=new HashSet<Vector2Int>();
         foreach(var c in Cells) {
             testedVertices.Add(new Vector2Int(c.x*2-1,c.y*2-1));
@@ -132,12 +175,26 @@ public static class BoardAssetBuilder
             testedVertices.Add(new Vector2Int(c.x*2+1,c.y*2+1));
         }
         foreach(var v in testedVertices) {
+            Vector2Int[] around = {
+                new Vector2Int((v.x-1)/2,(v.y-1)/2),
+                new Vector2Int((v.x+1)/2,(v.y-1)/2),
+                new Vector2Int((v.x-1)/2,(v.y+1)/2),
+                new Vector2Int((v.x+1)/2,(v.y+1)/2)
+            };
+            Vector2Int occupiedCell=new Vector2Int();
             int count=0;
-            if(occupied.Contains(new Vector2Int((v.x-1)/2,(v.y-1)/2))) count++;
-            if(occupied.Contains(new Vector2Int((v.x+1)/2,(v.y-1)/2))) count++;
-            if(occupied.Contains(new Vector2Int((v.x-1)/2,(v.y+1)/2))) count++;
-            if(occupied.Contains(new Vector2Int((v.x+1)/2,(v.y+1)/2))) count++;
-            if(count==1) Block(corners.transform,"OuterCorner_"+v.x+"_"+v.y,mesh,wall,new Vector3(v.x*.5f,.54f,v.y*.5f),new Vector3(.38f,.64f,.38f));
+            foreach(var cell in around) if(occupied.Contains(cell)) { occupiedCell=cell; count++; }
+            if(count!=1) continue;
+            // Orient the quarter-round cap into the empty/outside quadrant.
+            float sx = v.x*.5f > occupiedCell.x ? -1f : 1f;
+            float sz = v.y*.5f > occupiedCell.y ? -1f : 1f;
+            var cap=new GameObject("OuterCorner_"+v.x+"_"+v.y);
+            cap.transform.SetParent(corners.transform,false);
+            cap.transform.localPosition=new Vector3(v.x*.5f,.54f,v.y*.5f);
+            cap.transform.localRotation=Quaternion.identity;
+            cap.transform.localScale=new Vector3(sx,1f,sz);
+            cap.AddComponent<MeshFilter>().sharedMesh=cornerMesh;
+            cap.AddComponent<MeshRenderer>().sharedMaterial=wall;
         }
 
         var pieces=new GameObject("FixedColorBlocks"); pieces.transform.SetParent(root.transform,false);
