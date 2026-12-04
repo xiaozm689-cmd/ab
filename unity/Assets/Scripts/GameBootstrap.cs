@@ -207,7 +207,8 @@ public class GameBootstrap : MonoBehaviour
     void Paint(GameObject o,Color c)
     {
         var r=o.GetComponent<Renderer>();
-        var m=new Material(Shader.Find("Standard"));
-        m.color=c; m.SetFloat("_Glossiness",.22f); r.material=m;
+        var m=r.material;
+        m.color=c;
+        if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",.22f);
     }
 }
