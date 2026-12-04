@@ -8,6 +8,8 @@ public class GameBootstrap : MonoBehaviour
     const int Columns = 6, Rows = 8;
     const float BlockY = 0.68f;
     Camera cam;
+    Vector3 cameraTarget = Vector3.zero;
+    bool draggingCamera;
     bool draggingPiece;
     PuzzleBlock selected;
     Vector3 dragStartWorld;
@@ -31,12 +33,18 @@ public class GameBootstrap : MonoBehaviour
         if (Input.touchCount == 1) {
             Touch t = Input.GetTouch(0);
             if (t.phase == TouchPhase.Began) BeginPieceDrag(t.position);
-            else if (t.phase == TouchPhase.Moved && draggingPiece) DragPiece(t.position);
+            else if (t.phase == TouchPhase.Moved) {
+                if (draggingPiece) DragPiece(t.position);
+                else if (draggingCamera) RotateCamera(t.deltaPosition);
+            }
             else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) EndPieceDrag();
             return;
         }
         if (Input.GetMouseButtonDown(0)) BeginPieceDrag(Input.mousePosition);
-        if (Input.GetMouseButton(0) && draggingPiece) DragPiece(Input.mousePosition);
+        if (Input.GetMouseButton(0)) {
+            if (draggingPiece) DragPiece(Input.mousePosition);
+            else if (draggingCamera) RotateCamera(new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 12f);
+        }
         if (Input.GetMouseButtonUp(0)) EndPieceDrag();
     }
 
@@ -45,12 +53,19 @@ public class GameBootstrap : MonoBehaviour
         Ray ray = cam.ScreenPointToRay(screen);
         if (Physics.Raycast(ray, out RaycastHit hit, 100f)) {
             selected = hit.collider.GetComponent<PuzzleBlock>();
-            if (selected == null) return;
+            if (selected == null) { draggingCamera = true; return; }
             draggingPiece = true;
             startGridX = selected.gridX; startGridZ = selected.gridZ;
             Plane plane = new Plane(Vector3.up, new Vector3(0, selected.transform.position.y, 0));
             if (plane.Raycast(ray, out float enter)) dragStartWorld = ray.GetPoint(enter);
         }
+    }
+
+    void RotateCamera(Vector2 delta) {
+        if (cam == null) return;
+        const float sensitivity = 0.22f;
+        cam.transform.RotateAround(cameraTarget, Vector3.up, delta.x * sensitivity);
+        cam.transform.RotateAround(cameraTarget, cam.transform.right, -delta.y * sensitivity);
     }
 
     void DragPiece(Vector2 screen) {
@@ -185,8 +200,8 @@ public class GameBootstrap : MonoBehaviour
         }
     }
 
-    void EndPieceDrag() { selected = null; draggingPiece = false; }
-    void CancelPieceDrag() { selected = null; draggingPiece = false; }
+    void EndPieceDrag() { selected = null; draggingPiece = false; draggingCamera = false; }
+    void CancelPieceDrag() { selected = null; draggingPiece = false; draggingCamera = false; }
 
     void OnGUI() {
         if (cam == null) return;
