@@ -5,6 +5,7 @@ on:
     branches: [unity-3d]
     paths:
       - "unity/**"
+      - ".github/workflows/build-unity-webgl.yml"
   workflow_dispatch:
 
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   build:
     name: Build Unity WebGL on host runner
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -22,7 +23,7 @@ jobs:
       - name: Install Unity Editor and WebGL module on runner
         id: unity-setup
         uses: buildalon/unity-setup@v3
-        timeout-minutes: 15
+        timeout-minutes: 25
         with:
           version-file: None
           unity-version: 2022.3.62f3
@@ -42,12 +43,12 @@ jobs:
           UNITY_EDITOR_PATH: ${{ steps.unity-setup.outputs.unity-editor-path }}
         run: |
           test -x "$UNITY_EDITOR_PATH"
-          "$UNITY_EDITOR_PATH" \\
-            -batchmode \\
-            -nographics \\
-            -quit \\
-            -projectPath unity \\
-            -executeMethod ProjectSetup.BuildWebGL \\
+          "$UNITY_EDITOR_PATH" \
+            -batchmode \
+            -nographics \
+            -quit \
+            -projectPath unity \
+            -executeMethod ProjectSetup.BuildWebGL \
             -logFile -
 
       - name: Verify WebGL output
