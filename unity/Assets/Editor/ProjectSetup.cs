@@ -41,6 +41,10 @@ public static class ProjectSetup
 
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
         EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+        // GitHub Pages cannot set per-file Content-Encoding headers for Unity's .gz output.
+        // Disable compression so the browser receives directly playable WebGL files.
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+        PlayerSettings.WebGL.decompressionFallback = false;
 
         const string outputPath = "../build/WebGL/ColorBlock3D";
         Directory.CreateDirectory(outputPath);
