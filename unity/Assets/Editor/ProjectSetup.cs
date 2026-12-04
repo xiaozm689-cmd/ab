@@ -35,12 +35,12 @@ public static class ProjectSetup
         var camera = cameraObject.AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.76f, 0.88f, 1.0f, 1f);
-        camera.fieldOfView = 42f;
+        camera.fieldOfView = 50.4f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100f;
-        // Fixed portrait framing: board occupies about 85% of the phone screen width.
-        // Keep the same viewing angle while moving the camera slightly farther back and higher.
-        camera.transform.position = new Vector3(0f, 5.9f, -23.5f);
+        // Move the fixed camera forward toward the board and higher.
+        // A wider vertical FOV compensates so the board remains about 85% of a portrait phone's width.
+        camera.transform.position = new Vector3(0f, 6.5f, -18f);
         camera.transform.LookAt(new Vector3(0f, 0f, 0f));
 
         if (boardPrefab == null) throw new Exception("Board prefab was not generated.");
