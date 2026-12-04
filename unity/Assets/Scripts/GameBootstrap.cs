@@ -11,13 +11,21 @@ public class GameBootstrap : MonoBehaviour
     float cameraYaw = 35f;
     float cameraPitch = 48f;
     float cameraDistance = 11f;
+    const int BoardColumns = 6;
+    const int BoardRows = 4;
+    const float CellSize = 1f;
 
     void Start()
     {
         Application.targetFrameRate = 60;
         if (GameObject.Find("Ground") == null) BuildGround();
         if (GameObject.Find("Directional Light") == null) SetupLight();
+        FitGround();
+        BuildBoard();
+        cameraYaw = 35f;
+        cameraPitch = 45f;
         SetupCamera();
+        FrameBoard();
     }
 
     void BuildGround()
@@ -42,6 +50,59 @@ public class GameBootstrap : MonoBehaviour
         }
     }
 
+    void FitGround() {
+        var ground = GameObject.Find("Ground");
+        if (ground != null) ground.transform.localScale = new Vector3(0.4f, 1f, 0.3f);
+    }
+
+    Material MakeMaterial(string name, Color color) {
+        var shader = Shader.Find("Unlit/Color");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null) shader = Shader.Find("Standard");
+        var material = new Material(shader); material.name = name; material.color = color; return material;
+    }
+
+    GameObject MakeBlock(string name, Vector3 position, Vector3 scale, Material material) {
+        var block = GameObject.CreatePrimitive(PrimitiveType.Cube); block.name = name;
+        block.transform.position = position; block.transform.localScale = scale;
+        block.GetComponent<Renderer>().sharedMaterial = material; return block;
+    }
+
+    void BuildBoard() {
+        if (GameObject.Find("BoardRoot") != null) return;
+        var root = new GameObject("BoardRoot");
+        var lightTile = MakeMaterial("Tile Light", new Color(0.91f, 0.89f, 0.82f, 1f));
+        var darkTile = MakeMaterial("Tile Alternate", new Color(0.78f, 0.80f, 0.77f, 1f));
+        var wallMat = MakeMaterial("Board Wall", new Color(0.27f, 0.30f, 0.31f, 1f));
+        var baseMat = MakeMaterial("Board Base", new Color(0.43f, 0.45f, 0.43f, 1f));
+        MakeBlock("Board Base", new Vector3(0f, 0.045f, 0f), new Vector3(BoardColumns * CellSize + 0.18f, 0.09f, BoardRows * CellSize + 0.18f), baseMat).transform.SetParent(root.transform, true);
+        for (int row = 0; row < BoardRows; row++) for (int col = 0; col < BoardColumns; col++) {
+            float x = (col - (BoardColumns - 1) * 0.5f) * CellSize;
+            float z = ((BoardRows - 1) * 0.5f - row) * CellSize;
+            var tile = MakeBlock("Cell " + (row + 1) + "-" + (col + 1), new Vector3(x, 0.115f, z), new Vector3(CellSize * 0.96f, 0.05f, CellSize * 0.96f), ((row + col) % 2 == 0) ? lightTile : darkTile);
+            tile.transform.SetParent(root.transform, true);
+        }
+        float w = BoardColumns * CellSize + 0.24f, d = BoardRows * CellSize + 0.24f;
+        float h = 0.62f, t = 0.18f, y = 0.09f + h * 0.5f;
+        MakeBlock("North Wall", new Vector3(0f, y, d * 0.5f), new Vector3(w, h, t), wallMat).transform.SetParent(root.transform, true);
+        MakeBlock("South Wall", new Vector3(0f, y, -d * 0.5f), new Vector3(w, h, t), wallMat).transform.SetParent(root.transform, true);
+        MakeBlock("West Wall", new Vector3(-w * 0.5f, y, 0f), new Vector3(t, h, d), wallMat).transform.SetParent(root.transform, true);
+        MakeBlock("East Wall", new Vector3(w * 0.5f, y, 0f), new Vector3(t, h, d), wallMat).transform.SetParent(root.transform, true);
+    }
+
+    void FrameBoard() {
+        if (cam == null) return;
+        float aspect = Mathf.Max(0.35f, (float)Screen.width / Mathf.Max(1, Screen.height));
+        float halfV = cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
+        float halfH = Mathf.Atan(Mathf.Tan(halfV) * aspect);
+        float yaw = cameraYaw * Mathf.Deg2Rad, pitch = cameraPitch * Mathf.Deg2Rad;
+        float w = BoardColumns * CellSize + 0.45f, d = BoardRows * CellSize + 0.45f;
+        float sw = Mathf.Abs(Mathf.Cos(yaw)) * w + Mathf.Abs(Mathf.Sin(yaw)) * d;
+        float sh = Mathf.Sin(pitch) * (Mathf.Abs(Mathf.Sin(yaw)) * w + Mathf.Abs(Mathf.Cos(yaw)) * d) + Mathf.Cos(pitch) * 0.9f;
+        float byW = sw / (2f * Mathf.Tan(halfH)), byH = sh / (2f * Mathf.Tan(halfV));
+        cameraDistance = Mathf.Clamp(Mathf.Max(byW, byH) * 1.18f, 6f, 32f);
+        UpdateCamera();
+    }
     void SetupCamera()
     {
         cam = Camera.main;
