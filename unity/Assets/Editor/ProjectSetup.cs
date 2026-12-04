@@ -56,6 +56,9 @@ public static class ProjectSetup
         };
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
+        const string meshPath = "Assets/GroundMesh.asset";
+        if (File.Exists(meshPath)) AssetDatabase.DeleteAsset(meshPath);
+        AssetDatabase.CreateAsset(mesh, meshPath);
         ground.AddComponent<MeshFilter>().sharedMesh = mesh;
         var meshRenderer = ground.AddComponent<MeshRenderer>();
 
