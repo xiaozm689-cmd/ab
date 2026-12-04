@@ -31,10 +31,10 @@ public static class ProjectSetup
         var camera = cameraObject.AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.76f, 0.88f, 1.0f, 1f);
-        camera.fieldOfView = 40f;
+        camera.fieldOfView = 42f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100f;
-        camera.transform.position = new Vector3(0f, 16.0f, -5.0f);
+        camera.transform.position = new Vector3(0f, 22.0f, -7.5f);
         camera.transform.LookAt(new Vector3(0f, 0f, 0f));
 
         if (boardPrefab == null) throw new Exception("Board prefab was not generated.");
@@ -44,7 +44,7 @@ public static class ProjectSetup
         lightObject.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
         var light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 1.35f;
+        light.intensity = 1.12f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.62f, 0.68f, 0.78f, 1f);
 
