@@ -38,18 +38,17 @@ public static class ProjectSetup
         camera.fieldOfView = 50.4f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100f;
-        // Move the fixed camera forward toward the board and higher.
-        // A wider vertical FOV compensates so the board remains about 85% of a portrait phone's width.
-        camera.transform.position = new Vector3(0f, 6.5f, -18f);
+        // Fixed camera at the user-requested position, looking at the board center.
+        camera.transform.position = new Vector3(0f, 15f, -14f);
         camera.transform.LookAt(new Vector3(0f, 0f, 0f));
 
         if (boardPrefab == null) throw new Exception("Board prefab was not generated.");
         PrefabUtility.InstantiatePrefab(boardPrefab, scene);
 
         var lightObject = new GameObject("Directional Light");
-        // Keep the main light at the same height as the fixed camera.
-        lightObject.transform.position = new Vector3(0f, camera.transform.position.y, 0f);
-        lightObject.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+        // Directional light position and rotation are explicitly set as requested.
+        lightObject.transform.position = new Vector3(0f, 15f, 14f);
+        lightObject.transform.rotation = Quaternion.Euler(45f, 180f, 0f);
         var light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
         light.intensity = 1.18f;
@@ -71,7 +70,7 @@ public static class ProjectSetup
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
         AssetDatabase.SaveAssets();
-        Debug.Log("Generated fixed portrait board scene: no ground, fixed camera, saved board prefab.");
+        Debug.Log("Generated fixed portrait board scene with requested camera and directional light transforms.");
     }
 
     public static void BuildWebGL()
