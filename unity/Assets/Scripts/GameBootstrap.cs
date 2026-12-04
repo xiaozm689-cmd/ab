@@ -88,11 +88,9 @@ public class GameBootstrap : MonoBehaviour
         Vector3 right = cam.transform.right;
         right.y = 0f;
         right.Normalize();
-        Vector3 forward = cam.transform.forward;
-        forward.y = 0f;
-        forward.Normalize();
         float scale = cameraDistance * 0.0015f;
-        cameraTarget += (-right * delta.x - forward * delta.y) * scale;
+        // Horizontal drag pans left/right; vertical drag raises/lowers the view.
+        cameraTarget += (-right * delta.x + Vector3.up * delta.y) * scale;
         UpdateCamera();
     }
 
