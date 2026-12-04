@@ -4,6 +4,9 @@ public class GameBootstrap : MonoBehaviour
 {
     Camera cam;
     Vector2 lastPointer;
+    Vector2 lastPanCenter;
+    bool wasPanning;
+    Vector3 cameraTarget = Vector3.zero;
     float cameraYaw = 35f;
     float cameraPitch = 48f;
     float cameraDistance = 11f;
@@ -75,23 +78,60 @@ public class GameBootstrap : MonoBehaviour
             Mathf.Sin(pitch),
             Mathf.Cos(yaw) * Mathf.Cos(pitch)
         );
-        cam.transform.position = direction * cameraDistance;
-        cam.transform.LookAt(Vector3.zero);
+        cam.transform.position = cameraTarget + direction * cameraDistance;
+        cam.transform.LookAt(cameraTarget);
+    }
+
+    void PanCamera(Vector2 delta)
+    {
+        if (cam == null) return;
+        Vector3 right = cam.transform.right;
+        right.y = 0f;
+        right.Normalize();
+        Vector3 forward = cam.transform.forward;
+        forward.y = 0f;
+        forward.Normalize();
+        float scale = cameraDistance * 0.0015f;
+        cameraTarget += (-right * delta.x - forward * delta.y) * scale;
+        UpdateCamera();
     }
 
     void Update()
     {
-        if (Input.touchCount > 0) {
+        if (Input.touchCount >= 2) {
+            Touch a = Input.GetTouch(0);
+            Touch b = Input.GetTouch(1);
+            Vector2 center = (a.position + b.position) * 0.5f;
+            if (!wasPanning || a.phase == TouchPhase.Began || b.phase == TouchPhase.Began) {
+                lastPanCenter = center;
+                wasPanning = true;
+            } else {
+                PanCamera(center - lastPanCenter);
+                lastPanCenter = center;
+            }
+            return;
+        }
+
+        wasPanning = false;
+        if (Input.touchCount == 1) {
             Touch touch = Input.GetTouch(0);
-            HandlePointer(touch.position, touch.phase == TouchPhase.Began,
-                touch.phase == TouchPhase.Moved, touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled);
+            HandleRotate(touch.position, touch.phase == TouchPhase.Began,
+                touch.phase == TouchPhase.Moved);
+            return;
+        }
+
+        if (Input.GetMouseButtonDown(1)) lastPointer = Input.mousePosition;
+        if (Input.GetMouseButton(1)) {
+            Vector2 position = Input.mousePosition;
+            PanCamera(position - lastPointer);
+            lastPointer = position;
         } else {
-            HandlePointer(Input.mousePosition, Input.GetMouseButtonDown(0),
-                Input.GetMouseButton(0), Input.GetMouseButtonUp(0));
+            HandleRotate(Input.mousePosition, Input.GetMouseButtonDown(0),
+                Input.GetMouseButton(0));
         }
     }
 
-    void HandlePointer(Vector2 position, bool down, bool held, bool up)
+    void HandleRotate(Vector2 position, bool down, bool held)
     {
         if (down) lastPointer = position;
         if (held) {
