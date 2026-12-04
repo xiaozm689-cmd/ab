@@ -38,14 +38,17 @@ public static class ProjectSetup
         camera.fieldOfView = 42f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100f;
-        // Lower the camera to a shallow upward-facing view; keep the board itself level and the camera fixed.
-        camera.transform.position = new Vector3(0f, 5f, -20f);
+        // Fixed portrait framing: board occupies about 85% of the phone screen width.
+        // Keep the same viewing angle while moving the camera slightly farther back and higher.
+        camera.transform.position = new Vector3(0f, 5.9f, -23.5f);
         camera.transform.LookAt(new Vector3(0f, 0f, 0f));
 
         if (boardPrefab == null) throw new Exception("Board prefab was not generated.");
         PrefabUtility.InstantiatePrefab(boardPrefab, scene);
 
         var lightObject = new GameObject("Directional Light");
+        // Keep the main light at the same height as the fixed camera.
+        lightObject.transform.position = new Vector3(0f, camera.transform.position.y, 0f);
         lightObject.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
         var light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
