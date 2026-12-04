@@ -27,10 +27,17 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
           return-license: auto
 
+      - name: Copy activated license into workspace
+        run: |
+          test -s "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+          cp "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" "$GITHUB_WORKSPACE/Unity_lic.ulf"
+          test -s "$GITHUB_WORKSPACE/Unity_lic.ulf"
+          echo "Activated license copied into shared workspace."
+
       - name: Build Unity WebGL
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: /home/runner/.local/share/unity3d/Unity/Unity_lic.ulf
+          UNITY_LICENSE: /github/workspace/Unity_lic.ulf
         with:
           projectPath: unity
           unityVersion: 2022.3.62f1
