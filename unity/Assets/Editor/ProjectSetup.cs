@@ -1,7 +1,9 @@
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System;
 using System.IO;
 
 [InitializeOnLoad]
@@ -29,5 +31,29 @@ public static class ProjectSetup
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
         Debug.Log("Generated Assets/Scenes/Main.unity");
+    }
+
+    public static void BuildWebGL()
+    {
+        const string scenePath = "Assets/Scenes/Main.unity";
+        if (!File.Exists(scenePath))
+            GenerateScene();
+
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
+        EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+
+        const string outputPath = "../build/WebGL/ColorBlock3D";
+        Directory.CreateDirectory(outputPath);
+        var report = BuildPipeline.BuildPlayer(
+            new[] { scenePath },
+            outputPath,
+            BuildTarget.WebGL,
+            BuildOptions.None
+        );
+
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new Exception("WebGL build failed: " + report.summary.result + ", errors=" + report.summary.totalErrors);
+
+        Debug.Log("WEBGL_BUILD_SUCCEEDED: " + report.summary.totalSize + " bytes");
     }
 }
