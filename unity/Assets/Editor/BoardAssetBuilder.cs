@@ -48,7 +48,7 @@ public static class BoardAssetBuilder
         if (mesh == null) mesh = new Mesh { name = "RoundedCube" };
         else mesh.Clear();
         const int steps = 5;
-        const float radius = 0.13f;
+        const float radius = 0.085f;
         Vector3 half = Vector3.one * 0.5f;
         Vector3[] normals = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         Vector3[] us = { Vector3.back, Vector3.forward, Vector3.right, Vector3.right, Vector3.right, Vector3.left };
@@ -100,10 +100,10 @@ public static class BoardAssetBuilder
     {
         EnsureFolders();
         var mesh = MakeRoundedCubeMesh();
-        var tile = MakeMaterial("Tile_Slate", new Color(0.39f, 0.46f, 0.57f), 0.42f);
-        var baseMat = MakeMaterial("Base_DeepSlate", new Color(0.12f, 0.16f, 0.25f), 0.48f);
-        var wallMat = MakeMaterial("Wall_DeepBlue", new Color(0.075f, 0.105f, 0.19f), 0.58f);
-        var exitMat = MakeMaterial("Exit_IceBlue", new Color(0.10f, 0.82f, 1.0f), 0.34f, true);
+        var tile = MakeMaterial("Tile_Slate", new Color(0.43f, 0.49f, 0.60f), 0.14f);
+        var baseMat = MakeMaterial("Base_DeepSlate", new Color(0.12f, 0.16f, 0.25f), 0.30f);
+        var wallMat = MakeMaterial("Wall_DeepBlue", new Color(0.075f, 0.105f, 0.19f), 0.32f);
+        var exitMat = MakeMaterial("Exit_IceBlue", new Color(0.30f, 0.76f, 0.88f, 0.72f), 0.18f);
 
         var root = new GameObject("PuzzleBoard");
         var baseRoot = new GameObject("BaseStructure"); baseRoot.transform.SetParent(root.transform, false);
@@ -115,7 +115,7 @@ public static class BoardAssetBuilder
         for (int z = -3; z <= 2; z++)
             for (int x = -3; x <= 2; x++)
                 AddBlock(cells.transform, "Cell_" + (z + 3) + "_" + (x + 4), mesh, tile,
-                    new Vector3(x + 0.5f, 0.245f, z + 0.5f), new Vector3(0.96f, 0.16f, 0.96f));
+                    new Vector3(x + 0.5f, 0.245f, z + 0.5f), new Vector3(0.985f, 0.16f, 0.985f));
         for (int z = 3; z <= 4; z++)
             for (int x = -1; x <= 0; x++)
                 AddBlock(cells.transform, "NorthCell_" + z + "_" + x, mesh, tile,
