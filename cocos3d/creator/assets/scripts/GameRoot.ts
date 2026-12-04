@@ -52,7 +52,35 @@ export class GameRoot extends Component {
   private pitch = 0;
 
   start(): void {
-    this.createDemoScene();
+    try {
+      this.createEmergencyCamera();
+      this.createDemoScene();
+      const boot = (window as any).__setCocosBootStatus;
+      if (boot) boot('Cocos 3D 场景已创建', 'ready');
+    } catch (error) {
+      console.error('[Cocos3D] GameRoot startup failed:', error);
+      const boot = (window as any).__setCocosBootStatus;
+      if (boot) boot('GameRoot 启动失败：' + String(error), 'error');
+    }
+  }
+
+  private createEmergencyCamera(): void {
+    if (this.cameraPivot) return;
+    const pivot = new Node('CameraPivot');
+    this.node.addChild(pivot);
+    this.cameraPivot = pivot;
+    const cameraNode = new Node('MainCamera');
+    cameraNode.setPosition(0, 2.4, 9);
+    cameraNode.lookAt(new Vec3(0, 0, 0));
+    const camera = cameraNode.addComponent(Camera);
+    camera.projection = Camera.ProjectionType.PERSPECTIVE;
+    camera.fov = 50;
+    camera.near = 0.1;
+    camera.far = 100;
+    camera.priority = 0;
+    camera.visibility = Layers.Enum.ALL;
+    camera.clearColor = new Color(238, 241, 245, 255);
+    pivot.addChild(cameraNode);
   }
 
   onEnable(): void {
@@ -99,22 +127,6 @@ export class GameRoot extends Component {
     lightNode.setRotationFromEuler(-35, 25, 0);
     this.node.addChild(lightNode);
 
-    const pivot = new Node('CameraPivot');
-    this.node.addChild(pivot);
-    this.cameraPivot = pivot;
-
-    const cameraNode = new Node('MainCamera');
-    cameraNode.setPosition(0, 2.4, 9);
-    cameraNode.lookAt(new Vec3(0, 0, 0));
-    const camera = cameraNode.addComponent(Camera);
-    camera.projection = Camera.ProjectionType.PERSPECTIVE;
-    camera.fov = 50;
-    camera.near = 0.1;
-    camera.far = 100;
-    camera.priority = 0;
-    camera.visibility = Layers.Enum.ALL;
-    camera.clearColor = new Color(238, 241, 245, 255);
-    pivot.addChild(cameraNode);
 
     const scene = this.node.scene;
     if (scene) {
