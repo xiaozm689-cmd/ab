@@ -45,12 +45,41 @@ public class GameBootstrap : MonoBehaviour
 
     void BuildGround()
     {
-        var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        ground.name = "Ground";
+        // Build a simple visible plane without CreatePrimitive: CreatePrimitive
+        // implicitly adds MeshCollider, which is unavailable in this runtime.
+        var ground = new GameObject("Ground");
         ground.transform.position = Vector3.zero;
-        ground.transform.localScale = new Vector3(2f, 1f, 2f);
-        var renderer = ground.GetComponent<Renderer>();
-        renderer.material.color = new Color(0.72f, 0.72f, 0.72f);
+
+        var mesh = new Mesh();
+        mesh.name = "GroundMesh";
+        mesh.vertices = new Vector3[]
+        {
+            new Vector3(-10f, 0f, -10f),
+            new Vector3(-10f, 0f,  10f),
+            new Vector3( 10f, 0f,  10f),
+            new Vector3( 10f, 0f, -10f)
+        };
+        mesh.triangles = new int[] { 0, 1, 2, 0, 2, 3 };
+        mesh.uv = new Vector2[]
+        {
+            new Vector2(0f, 0f), new Vector2(0f, 1f),
+            new Vector2(1f, 1f), new Vector2(1f, 0f)
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        var filter = ground.AddComponent<MeshFilter>();
+        filter.sharedMesh = mesh;
+        var renderer = ground.AddComponent<MeshRenderer>();
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader != null)
+        {
+            var material = new Material(shader);
+            material.color = new Color(0.72f, 0.72f, 0.72f);
+            renderer.sharedMaterial = material;
+        }
     }
 
     void SetupCamera()
