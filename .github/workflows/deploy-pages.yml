@@ -44,12 +44,12 @@ jobs:
           mkdir -p dist/3d
           cp -R project/cocos3d/web/dist/. dist/3d/
       - name: Download Unity WebGL build artifact
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' || github.event_name == 'push'
         uses: actions/download-artifact@v4
         with:
           name: unity-webgl
           path: dist/unity
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || 47258636539 }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
