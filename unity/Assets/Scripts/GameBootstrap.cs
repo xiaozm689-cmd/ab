@@ -89,9 +89,12 @@ public class GameBootstrap : MonoBehaviour
         Vector3 right = cam.transform.right;
         right.y = 0f;
         right.Normalize();
+        Vector3 forward = cam.transform.forward;
+        forward.y = 0f;
+        forward.Normalize();
         float scale = cameraDistance * 0.0015f;
-        // Horizontal drag pans left/right; vertical drag raises/lowers the view.
-        cameraTarget += (-right * delta.x + Vector3.up * delta.y) * scale;
+        // Two-finger translation moves the view horizontally and forward/backward.
+        cameraTarget += (-right * delta.x - forward * delta.y) * scale;
         UpdateCamera();
     }
 
@@ -109,7 +112,8 @@ public class GameBootstrap : MonoBehaviour
                 PanCamera(center - lastPanCenter);
                 float pinchDistance = Vector2.Distance(a.position, b.position);
                 float pinchDelta = pinchDistance - lastPinchDistance;
-                cameraDistance = Mathf.Clamp(cameraDistance - pinchDelta * 0.015f, 3f, 30f);
+                // Pinch spread raises the camera; pinch inward lowers it.
+                cameraTarget.y = Mathf.Clamp(cameraTarget.y + pinchDelta * 0.006f, -8f, 12f);
                 UpdateCamera();
                 lastPanCenter = center;
                 lastPinchDistance = pinchDistance;
