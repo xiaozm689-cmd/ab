@@ -26,6 +26,10 @@ public static class ProjectSetup
         var boardPrefab = BoardAssetBuilder.BuildOrUpdatePrefab();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+        // Runtime controller is part of the generated scene, not an editor-only object.
+        var gameRoot = new GameObject("GameRoot");
+        gameRoot.AddComponent<GameBootstrap>();
+
         var cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
         var camera = cameraObject.AddComponent<Camera>();
