@@ -80,17 +80,22 @@ public class GameBootstrap : MonoBehaviour
         Plane plane=new Plane(Vector3.up,new Vector3(0,selected.transform.position.y,0));
         if(!plane.Raycast(ray,out float enter)) return;
         Vector3 point=ray.GetPoint(enter), delta=point-dragStartWorld;
-        bool horizontal=selected.width>selected.height;
-        bool vertical=selected.height>selected.width;
-        int dx=horizontal?Mathf.RoundToInt(delta.x):vertical?0:Mathf.RoundToInt(Mathf.Abs(delta.x)>Mathf.Abs(delta.z)?delta.x:0);
-        int dz=vertical?Mathf.RoundToInt(delta.z):horizontal?0:Mathf.RoundToInt(Mathf.Abs(delta.z)>=Mathf.Abs(delta.x)?delta.z:0);
+        int dx=Mathf.RoundToInt(delta.x);
+        int dz=Mathf.RoundToInt(delta.z);
+        // Keep the original axis for dominoes; 1x1 pieces may move in either direction.
+        if(selected.width>1) dz=0;
+        if(selected.height>1) dx=0;
+        if(selected.width==1 && selected.height==1) {
+            if(Mathf.Abs(delta.x)>=Mathf.Abs(delta.z)) dz=0; else dx=0;
+        }
         MoveBySteps(dx,dz);
     }
     void MoveBySteps(int dx,int dz) {
         if(selected==null) return;
-        int sx=selected.gridX, sz=selected.gridZ;
-        int count=Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz));
-        int stepx=Mathf.Clamp(dx,-1,1), stepz=Mathf.Clamp(dz,-1,1);
+        int targetX=startGridX+dx, targetZ=startGridZ+dz;
+        int count=Mathf.Max(Mathf.Abs(targetX-selected.gridX),Mathf.Abs(targetZ-selected.gridZ));
+        int stepx=targetX==selected.gridX?0:(targetX>selected.gridX?1:-1);
+        int stepz=targetZ==selected.gridZ?0:(targetZ>selected.gridZ?1:-1);
         for(int i=0;i<count;i++) {
             int nx=selected.gridX+stepx, nz=selected.gridZ+stepz;
             if(TryExit(selected,nx,nz,stepx,stepz)) { pieces.Remove(selected); Destroy(selected.gameObject); selected=null; draggingPiece=false; return; }
