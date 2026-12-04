@@ -8,6 +8,11 @@ public class GameBootstrap : MonoBehaviour
     const int Columns = 6, Rows = 8;
     const float BlockY = 0.68f;
     Camera cam;
+    Vector3 cameraTarget = Vector3.zero;
+    bool draggingCamera;
+    Vector2 previousTouchCenter;
+    float previousPinchDistance;
+    bool cameraGestureInitialized;
     bool draggingPiece;
     PuzzleBlock selected;
     Vector3 dragStartWorld;
@@ -27,16 +32,40 @@ public class GameBootstrap : MonoBehaviour
     }
 
     void Update() {
-        if (Input.touchCount >= 2) { CancelPieceDrag(); return; }
+        if (cam == null) return;
+
+        if (Input.touchCount >= 2) {
+            CancelPieceDrag();
+            Touch a = Input.GetTouch(0);
+            Touch b = Input.GetTouch(1);
+            Vector2 center = (a.position + b.position) * 0.5f;
+            float pinch = Vector2.Distance(a.position, b.position);
+            if (cameraGestureInitialized) {
+                ApplyTwoFingerCameraGesture(center - previousTouchCenter, pinch - previousPinchDistance);
+            }
+            previousTouchCenter = center;
+            previousPinchDistance = pinch;
+            cameraGestureInitialized = true;
+            return;
+        }
+        cameraGestureInitialized = false;
+
         if (Input.touchCount == 1) {
             Touch t = Input.GetTouch(0);
             if (t.phase == TouchPhase.Began) BeginPieceDrag(t.position);
-            else if (t.phase == TouchPhase.Moved && draggingPiece) DragPiece(t.position);
+            else if (t.phase == TouchPhase.Moved) {
+                if (draggingPiece) DragPiece(t.position);
+                else if (draggingCamera) RotateCamera(t.deltaPosition);
+            }
             else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) EndPieceDrag();
             return;
         }
+
         if (Input.GetMouseButtonDown(0)) BeginPieceDrag(Input.mousePosition);
-        if (Input.GetMouseButton(0) && draggingPiece) DragPiece(Input.mousePosition);
+        if (Input.GetMouseButton(0)) {
+            if (draggingPiece) DragPiece(Input.mousePosition);
+            else if (draggingCamera) RotateCamera(new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 12f);
+        }
         if (Input.GetMouseButtonUp(0)) EndPieceDrag();
     }
 
@@ -45,12 +74,33 @@ public class GameBootstrap : MonoBehaviour
         Ray ray = cam.ScreenPointToRay(screen);
         if (Physics.Raycast(ray, out RaycastHit hit, 100f)) {
             selected = hit.collider.GetComponent<PuzzleBlock>();
-            if (selected == null) return;
-            draggingPiece = true;
-            startGridX = selected.gridX; startGridZ = selected.gridZ;
-            Plane plane = new Plane(Vector3.up, new Vector3(0, selected.transform.position.y, 0));
-            if (plane.Raycast(ray, out float enter)) dragStartWorld = ray.GetPoint(enter);
+            if (selected != null) {
+                draggingPiece = true;
+                startGridX = selected.gridX; startGridZ = selected.gridZ;
+                Plane plane = new Plane(Vector3.up, new Vector3(0, selected.transform.position.y, 0));
+                if (plane.Raycast(ray, out float enter)) dragStartWorld = ray.GetPoint(enter);
+                return;
+            }
         }
+        draggingCamera = true;
+    }
+
+    void RotateCamera(Vector2 delta) {
+        if (cam == null) return;
+        float sensitivity = 0.22f;
+        cam.transform.RotateAround(cameraTarget, Vector3.up, delta.x * sensitivity);
+        cam.transform.RotateAround(cameraTarget, cam.transform.right, -delta.y * sensitivity);
+    }
+
+    void ApplyTwoFingerCameraGesture(Vector2 panDelta, float pinchDelta) {
+        if (cam == null) return;
+        Vector3 right = cam.transform.right;
+        Vector3 forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+        Vector3 movement = right * (-panDelta.x * 0.012f) +
+                          forward * (-panDelta.y * 0.012f) +
+                          Vector3.up * (pinchDelta * 0.018f);
+        cam.transform.position += movement;
+        cameraTarget += movement;
     }
 
     void DragPiece(Vector2 screen) {
@@ -185,15 +235,15 @@ public class GameBootstrap : MonoBehaviour
         }
     }
 
-    void EndPieceDrag() { selected = null; draggingPiece = false; }
-    void CancelPieceDrag() { selected = null; draggingPiece = false; }
+    void EndPieceDrag() { selected = null; draggingPiece = false; draggingCamera = false; }
+    void CancelPieceDrag() { selected = null; draggingPiece = false; draggingCamera = false; }
 
     void OnGUI() {
         if (cam == null) return;
-        const float panelWidth = 330f;
-        const float panelHeight = 38f;
+        const float panelWidth = 270f;
+        const float panelHeight = 36f;
         float width = Mathf.Min(panelWidth, Screen.width - 20f);
-        var rect = new Rect((Screen.width - width) * 0.5f, 10f, width, panelHeight);
+        var rect = new Rect(Screen.width - width - 12f, Screen.height - panelHeight - 12f, width, panelHeight);
         var style = new GUIStyle(GUI.skin.box) {
             fontSize = 14,
             alignment = TextAnchor.MiddleCenter,
@@ -201,6 +251,6 @@ public class GameBootstrap : MonoBehaviour
         };
         style.normal.textColor = Color.white;
         Vector3 p = cam.transform.position;
-        GUI.Box(rect, $"Camera Position  X: {p.x:F2}   Y: {p.y:F2}   Z: {p.z:F2}", style);
+        GUI.Box(rect, $"CAM  X:{p.x:F2}  Y:{p.y:F2}  Z:{p.z:F2}", style);
     }
 }
