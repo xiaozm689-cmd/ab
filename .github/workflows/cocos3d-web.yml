@@ -147,6 +147,47 @@ jobs:
             Write-Host "Splash screen settings removed from $changed file(s)."
           }
 
+      - name: Inject visible browser runtime diagnostics
+        shell: pwsh
+        run: |
+          $indexPath = Join-Path $env:BUILD_OUTPUT "index.html"
+          $html = Get-Content -Raw -Path $indexPath
+          $diagnostics = @'
+          <style>
+            #cocos-runtime-diagnostic{position:fixed;z-index:2147483647;left:8px;right:8px;top:8px;padding:10px 12px;border-radius:8px;background:rgba(20,24,30,.92);color:#fff;font:13px/1.45 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto;pointer-events:none}
+            #cocos-runtime-diagnostic.ok{background:rgba(20,90,55,.92)}
+            #cocos-runtime-diagnostic.error{background:rgba(145,35,35,.96)}
+          </style>
+          <div id="cocos-runtime-diagnostic">Cocos 页面已加载，正在启动 3D 引擎…</div>
+          <script>
+          (()=>{
+            const panel=document.getElementById('cocos-runtime-diagnostic');
+            let ready=false;
+            window.__setCocosBootStatus=(message,level)=>{
+              if(level==='ready') ready=true;
+              panel.textContent='运行状态：'+message;
+              panel.className=level==='error'?'error':(level==='ready'?'ok':'');
+            };
+            window.addEventListener('error',e=>{
+              const detail=e.message||((e.filename||'')+':'+(e.lineno||''));
+              window.__setCocosBootStatus('JavaScript 错误：'+detail,'error');
+            });
+            window.addEventListener('unhandledrejection',e=>{
+              const reason=e.reason;
+              window.__setCocosBootStatus('异步错误：'+(reason&&reason.stack||reason||'未知原因'),'error');
+            });
+            setTimeout(()=>{
+              if(!ready && !panel.classList.contains('error'))
+                window.__setCocosBootStatus('等待超时：网页已打开，但 Cocos 场景脚本尚未报告启动成功。请截屏给我。','error');
+            },12000);
+          })();
+          </script>
+          '@
+          if ($html -notmatch 'cocos-runtime-diagnostic') {
+            $html = $html.Replace('</head>', $diagnostics + [Environment]::NewLine + '</head>')
+            Set-Content -Path $indexPath -Value $html -Encoding utf8
+          }
+          Write-Host "Visible browser runtime diagnostics injected."
       - name: Add optimized offline cache
         shell: pwsh
         run: |
