@@ -92,8 +92,14 @@ public class GameBootstrap : MonoBehaviour
 
     void SetupCamera()
     {
-        var go=new GameObject("Main Camera");
-        cam=go.AddComponent<Camera>();
+        cam=Camera.main;
+        if(cam==null) cam=FindObjectOfType<Camera>();
+        if(cam==null)
+        {
+            var go=new GameObject("Main Camera");
+            go.tag="MainCamera";
+            cam=go.AddComponent<Camera>();
+        }
         cam.fieldOfView=42; cam.nearClipPlane=.1f; cam.farClipPlane=100;
         cam.backgroundColor=new Color(.96f,.95f,.91f);
         cam.clearFlags=CameraClearFlags.SolidColor;
