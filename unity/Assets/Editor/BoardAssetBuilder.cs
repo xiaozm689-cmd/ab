@@ -104,6 +104,26 @@ public static class BoardAssetBuilder
         var baseMat = MakeMaterial("Base_DeepSlate", new Color(0.12f, 0.16f, 0.25f), 0.30f);
         var wallMat = MakeMaterial("Wall_DeepBlue", new Color(0.075f, 0.105f, 0.19f), 0.32f);
         var exitMat = MakeMaterial("Exit_IceBlue", new Color(0.30f, 0.76f, 0.88f, 0.72f), 0.18f);
+        if (exitMat.HasProperty("_Surface"))
+        {
+            exitMat.SetFloat("_Surface", 1f);
+            exitMat.SetFloat("_Blend", 0f);
+            exitMat.SetFloat("_AlphaClip", 0f);
+            exitMat.SetFloat("_ZWrite", 0f);
+            exitMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            exitMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+        if (exitMat.shader.name == "Standard")
+        {
+            exitMat.SetFloat("_Mode", 3f);
+            exitMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            exitMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            exitMat.SetInt("_ZWrite", 0);
+            exitMat.DisableKeyword("_ALPHATEST_ON");
+            exitMat.EnableKeyword("_ALPHABLEND_ON");
+            exitMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            exitMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
 
         var root = new GameObject("PuzzleBoard");
         var baseRoot = new GameObject("BaseStructure"); baseRoot.transform.SetParent(root.transform, false);
