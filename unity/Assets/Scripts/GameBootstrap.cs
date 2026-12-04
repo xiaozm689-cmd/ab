@@ -119,7 +119,7 @@ public class GameBootstrap : MonoBehaviour
         float y=cameraYaw*Mathf.Deg2Rad, p=cameraPitch*Mathf.Deg2Rad;
         Vector3 target=new Vector3(2.5f,0,2.5f);
         Vector3 dir=new Vector3(Mathf.Sin(y)*Mathf.Cos(p),Mathf.Sin(p),Mathf.Cos(y)*Mathf.Cos(p));
-        cam.transform.position=target-dir*cameraDistance;
+        cam.transform.position=target+dir*cameraDistance;
         cam.transform.LookAt(target);
     }
 
