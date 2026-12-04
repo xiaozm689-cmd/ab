@@ -118,33 +118,67 @@ public class GameBootstrap : MonoBehaviour
 
     void ExitBlock(PuzzleBlock p, int dx, int dz) {
         pieces.Remove(p);
-        if (doors.TryGetValue(p.colorId, out Transform door)) StartCoroutine(ShrinkDoor(door));
-        var col = p.GetComponent<Collider>();
-        if (col != null) col.enabled = false;
-        p.transform.SetParent(null);
-        var body = p.gameObject.AddComponent<Rigidbody>();
-        body.mass = Mathf.Max(0.4f, p.width*p.height*0.35f);
-        body.drag = 0.12f;
-        body.angularDrag = 0.18f;
         Vector3 outward = new Vector3(dx, 0f, dz).normalized;
-        body.velocity = outward*2.2f + Vector3.down*0.15f + Vector3.up*0.25f;
-        body.angularVelocity = Random.insideUnitSphere*2.2f;
-        Destroy(p.gameObject, 2.0f);
+        if (doors.TryGetValue(p.colorId, out Transform door)) StartCoroutine(DoorCycle(door));
+        SpawnBlockFragments(p, outward);
+        Destroy(p.gameObject);
         selected = null; draggingPiece = false;
     }
 
-    IEnumerator ShrinkDoor(Transform door) {
+    void SpawnBlockFragments(PuzzleBlock p, Vector3 outward) {
+        var sourceRenderer = p.GetComponent<Renderer>();
+        Material material = sourceRenderer != null ? sourceRenderer.sharedMaterial : null;
+        Bounds bounds = sourceRenderer != null ? sourceRenderer.bounds :
+            new Bounds(p.transform.position, new Vector3(p.width*CellSize, 0.46f, p.height*CellSize));
+        // Split the exiting block into eight chunky pieces that scatter outward and fall.
+        for (int y=0; y<2; y++) for (int z=0; z<2; z++) for (int x=0; x<2; x++) {
+            var shard = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shard.name = "BlockShard";
+            shard.transform.position = bounds.center + new Vector3(
+                (x-0.5f)*bounds.size.x*0.25f,
+                (y-0.5f)*bounds.size.y*0.25f,
+                (z-0.5f)*bounds.size.z*0.25f);
+            shard.transform.localScale = new Vector3(bounds.size.x*0.47f, bounds.size.y*0.47f, bounds.size.z*0.47f);
+            if (material != null) shard.GetComponent<Renderer>().sharedMaterial = material;
+            var body = shard.AddComponent<Rigidbody>();
+            body.mass = 0.12f;
+            body.drag = 0.04f;
+            body.angularDrag = 0.08f;
+            Vector3 scatter = outward*2.0f + Vector3.up*Random.Range(0.6f,1.8f) +
+                new Vector3(Random.Range(-0.9f,0.9f),0f,Random.Range(-0.9f,0.9f));
+            body.AddForce(scatter, ForceMode.Impulse);
+            body.AddTorque(Random.insideUnitSphere*2.8f, ForceMode.Impulse);
+            Destroy(shard, 1.5f);
+        }
+    }
+
+    IEnumerator DoorCycle(Transform door) {
         if (door == null) yield break;
-        Vector3 startScale = door.localScale;
-        Vector3 startPos = door.position;
-        float duration = 0.24f, elapsed = 0f;
+        Vector3 fullScale = door.localScale;
+        Vector3 fullPosition = door.position;
+        float duration = 0.22f, elapsed = 0f;
         while (elapsed < duration && door != null) {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed/duration);
-            float h = Mathf.Lerp(startScale.y, 0.12f, t);
-            door.localScale = new Vector3(startScale.x, h, startScale.z);
-            door.position = new Vector3(startPos.x, 0.36f+h*0.5f, startPos.z);
+            float h = Mathf.Lerp(fullScale.y, 0.12f, t);
+            door.localScale = new Vector3(fullScale.x, h, fullScale.z);
+            door.position = new Vector3(fullPosition.x, 0.36f+h*0.5f, fullPosition.z);
             yield return null;
+        }
+        if (door == null) yield break;
+        yield return new WaitForSeconds(0.55f);
+        elapsed = 0f;
+        while (elapsed < duration && door != null) {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed/duration);
+            float h = Mathf.Lerp(0.12f, fullScale.y, t);
+            door.localScale = new Vector3(fullScale.x, h, fullScale.z);
+            door.position = new Vector3(fullPosition.x, 0.36f+h*0.5f, fullPosition.z);
+            yield return null;
+        }
+        if (door != null) {
+            door.localScale = fullScale;
+            door.position = fullPosition;
         }
     }
 
