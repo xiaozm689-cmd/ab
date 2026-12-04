@@ -100,7 +100,8 @@ public static class BoardAssetBuilder
             {Key('W',-1,0),red},{Key('E',1,-1),yellow},{Key('N',0,2),cyan}
         };
         var walls=new GameObject("PerimeterWalls"); walls.transform.SetParent(root.transform,false);
-        var cornerPoints=new HashSet<Vector2Int>();
+        var horizontalEnds=new HashSet<Vector2Int>();
+        var verticalEnds=new HashSet<Vector2Int>();
         const float t=.18f,h=.66f,y=.49f;
         foreach(var c in Cells) {
             AddEdge('N',c.x,c.y,c.x,c.y+.5f,1,0);
@@ -119,15 +120,16 @@ public static class BoardAssetBuilder
                 if(side=='N') cz+=t*.5f; if(side=='S') cz-=t*.5f; if(side=='W') cx-=t*.5f; if(side=='E') cx+=t*.5f;
                 Block(walls.transform,"Wall_"+k,mesh,wall,new Vector3(cx,y,cz),new Vector3(lx>0?1:t,h,lz>0?1:t));
             }
-            // Record both endpoints for rounded outside corner caps.
+            // Track wall endpoints by orientation; only perpendicular junctions are outer corners.
             int ex=Mathf.RoundToInt(cx*2), ez=Mathf.RoundToInt(cz*2);
-            cornerPoints.Add(new Vector2Int(ex,ez));
-            if(side=='N'||side=='S') { cornerPoints.Add(new Vector2Int(ex-1,ez)); cornerPoints.Add(new Vector2Int(ex+1,ez)); }
-            else { cornerPoints.Add(new Vector2Int(ex,ez-1)); cornerPoints.Add(new Vector2Int(ex,ez+1)); }
+            var ends = side=='N'||side=='S' ? horizontalEnds : verticalEnds;
+            if(side=='N'||side=='S') { ends.Add(new Vector2Int(ex-1,ez)); ends.Add(new Vector2Int(ex+1,ez)); }
+            else { ends.Add(new Vector2Int(ex,ez-1)); ends.Add(new Vector2Int(ex,ez+1)); }
         }
 
         var corners=new GameObject("RoundedOuterCorners"); corners.transform.SetParent(root.transform,false);
-        foreach(var p in cornerPoints) Block(corners.transform,"Corner_"+p.x+"_"+p.y,mesh,wall,new Vector3(p.x*.5f,.49f,p.y*.5f),new Vector3(.23f,.66f,.23f));
+        foreach(var p in horizontalEnds) if(verticalEnds.Contains(p))
+            Block(corners.transform,"Corner_"+p.x+"_"+p.y,mesh,wall,new Vector3(p.x*.5f,.49f,p.y*.5f),new Vector3(.23f,.66f,.23f));
 
         var pieces=new GameObject("FixedColorBlocks"); pieces.transform.SetParent(root.transform,false);
         AddPiece("Red_Domino_Top",red,"Red", -1,1,2,1);
