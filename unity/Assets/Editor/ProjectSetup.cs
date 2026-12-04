@@ -38,7 +38,7 @@ public static class ProjectSetup
         camera.fieldOfView = 42f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100f;
-        camera.transform.position = new Vector3(0f, 22.0f, -7.5f);
+        camera.transform.position = new Vector3(0f, 17.6f, -6.0f);
         camera.transform.LookAt(new Vector3(0f, 0f, 0f));
 
         if (boardPrefab == null) throw new Exception("Board prefab was not generated.");
