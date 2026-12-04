@@ -61,9 +61,9 @@ public class GameBootstrap : MonoBehaviour
         Vector3 delta = ray.GetPoint(enter) - dragStartWorld;
         int dx = Mathf.RoundToInt(delta.x / CellSize);
         int dz = Mathf.RoundToInt(delta.z / CellSize);
-        if (selected.width > 1 && selected.height == 1) dz = 0;
-        else if (selected.height > 1 && selected.width == 1) dx = 0;
-        else if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.z)) dz = 0;
+        // Every piece may slide horizontally or vertically, regardless of its shape.
+        // Choose the dominant drag axis so diagonal finger movement never causes diagonal motion.
+        if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.z)) dz = 0;
         else dx = 0;
         MoveBySteps(dx, dz);
     }
