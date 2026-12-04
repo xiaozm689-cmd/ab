@@ -92,10 +92,10 @@ public static class BoardAssetBuilder
             vertices.Add(new Vector3(Mathf.Cos(a)*radius,halfHeight,Mathf.Sin(a)*radius));
         }
         for(int i=0;i<steps;i++) {
-            triangles.Add(0); triangles.Add(bottomStart+i+1); triangles.Add(bottomStart+i);
-            triangles.Add(1); triangles.Add(topStart+i); triangles.Add(topStart+i+1);
-            triangles.Add(bottomStart+i); triangles.Add(bottomStart+i+1); triangles.Add(topStart+i);
-            triangles.Add(bottomStart+i+1); triangles.Add(topStart+i+1); triangles.Add(topStart+i);
+            triangles.Add(0); triangles.Add(bottomStart+i); triangles.Add(bottomStart+i+1);
+            triangles.Add(1); triangles.Add(topStart+i+1); triangles.Add(topStart+i);
+            triangles.Add(bottomStart+i); triangles.Add(topStart+i); triangles.Add(bottomStart+i+1);
+            triangles.Add(bottomStart+i+1); triangles.Add(topStart+i); triangles.Add(topStart+i+1);
         }
         // Two flat radial side faces close the solid cap.
         int bottomA=bottomStart, bottomB=bottomStart+steps;
