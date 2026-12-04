@@ -38,12 +38,13 @@ public static class BoardAssetBuilder
         if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.04f);
         EditorUtility.SetDirty(m); return m;
     }
-    static Mesh RoundedMesh()
+    static Mesh RoundedMesh() => RoundedBoxMesh("RoundedCube", Models + "/RoundedCube.asset", .12f);
+    static Mesh RoundedWallMesh() => RoundedBoxMesh("RoundedWall", Models + "/RoundedWall.asset", .20f);
+    static Mesh RoundedBoxMesh(string meshName,string path,float radius)
     {
-        const string path = Models + "/RoundedCube.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (mesh == null) mesh = new Mesh { name = "RoundedCube" }; else mesh.Clear();
-        const int steps = 8; const float radius = 0.12f;
+        if (mesh == null) mesh = new Mesh { name = meshName }; else mesh.Clear();
+        const int steps = 12;
         Vector3 half = Vector3.one * 0.5f;
         Vector3[] normals = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         Vector3[] us = { Vector3.back, Vector3.forward, Vector3.right, Vector3.right, Vector3.right, Vector3.left };
@@ -63,7 +64,7 @@ public static class BoardAssetBuilder
                 tris.Add(i+1);tris.Add(i+steps+2);tris.Add(i+steps+1);
             }
         }
-        mesh.name="RoundedCube"; mesh.SetVertices(verts); mesh.SetTriangles(tris,0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        mesh.name=meshName; mesh.SetVertices(verts); mesh.SetTriangles(tris,0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
         if (AssetDatabase.GetAssetPath(mesh)=="") AssetDatabase.CreateAsset(mesh,path); else EditorUtility.SetDirty(mesh);
         return mesh;
     }
@@ -119,7 +120,7 @@ public static class BoardAssetBuilder
 
     public static GameObject BuildOrUpdatePrefab()
     {
-        EnsureFolders(); var mesh=RoundedMesh();
+        EnsureFolders(); var mesh=RoundedMesh(); var wallMesh=RoundedWallMesh();
         var tile=Mat("Tile_Slate",new Color(.72f,.77f,.84f),.24f);
         var baseMat=Mat("Base_DeepSlate",new Color(.30f,.36f,.46f),.18f);
         var wall=Mat("Wall_DeepBlue",new Color(.27f,.33f,.43f),.22f);
@@ -159,7 +160,7 @@ public static class BoardAssetBuilder
                 Block(doorRoot.transform,"Door_"+k,mesh,dm,new Vector3(cx+(side=='W'?-.09f:side=='E'?.09f:0),.43f,cz+(side=='N'?.09f:side=='S'?-.09f:0)),new Vector3(lx>0?1:t,.48f,lz>0?1:t));
             } else {
                 if(side=='N') cz+=t*.5f; if(side=='S') cz-=t*.5f; if(side=='W') cx-=t*.5f; if(side=='E') cx+=t*.5f;
-                Block(walls.transform,"Wall_"+k,mesh,wall,new Vector3(cx,y,cz),new Vector3(lx>0?1:t,h,lz>0?1:t));
+                Block(walls.transform,"Wall_"+k,wallMesh,wall,new Vector3(cx,y,cz),new Vector3(lx>0?1:t,h,lz>0?1:t));
             }
         }
 
