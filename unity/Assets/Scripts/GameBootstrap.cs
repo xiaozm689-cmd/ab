@@ -187,4 +187,20 @@ public class GameBootstrap : MonoBehaviour
 
     void EndPieceDrag() { selected = null; draggingPiece = false; }
     void CancelPieceDrag() { selected = null; draggingPiece = false; }
+
+    void OnGUI() {
+        if (cam == null) return;
+        const float panelWidth = 330f;
+        const float panelHeight = 38f;
+        float width = Mathf.Min(panelWidth, Screen.width - 20f);
+        var rect = new Rect((Screen.width - width) * 0.5f, 10f, width, panelHeight);
+        var style = new GUIStyle(GUI.skin.box) {
+            fontSize = 14,
+            alignment = TextAnchor.MiddleCenter,
+            fontStyle = FontStyle.Bold
+        };
+        style.normal.textColor = Color.white;
+        Vector3 p = cam.transform.position;
+        GUI.Box(rect, $"Camera Position  X: {p.x:F2}   Y: {p.y:F2}   Z: {p.z:F2}", style);
+    }
 }
