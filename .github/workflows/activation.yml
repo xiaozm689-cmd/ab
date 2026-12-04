@@ -1,21 +1,64 @@
-name: Request Unity activation file
+name: Acquire Personal License
 
 on:
   workflow_dispatch:
 
 jobs:
-  activation:
-    name: Generate Unity activation request
+  activate:
+    name: Generate ALF and acquire ULF
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - name: Request activation file
-        id: activation
-        uses: game-ci/unity-request-activation-file@v2
+      - name: Generate Unity activation request (.alf)
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            unityci/editor:ubuntu-2022.3.62f1-base-3 \
+            /opt/unity/Editor/Unity -batchmode -nographics -quit \
+            -createManualActivationFile -logFile /dev/stdout || true
+
+          ALF_FILE="$(find . -maxdepth 1 -type f -name 'Unity_*.alf' -print -quit)"
+          if [ -z "$ALF_FILE" ]; then
+            echo "::error::Unity did not create an ALF file."
+            exit 1
+          fi
+          echo "ALF generated: $ALF_FILE"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
         with:
-          unityVersion: 2022.3.62f1
-      - name: Upload activation request
+          node-version: 24
+
+      - name: Install Unity license activation tool
+        run: npm install --global unity-license-activate
+
+      - name: Sign in and acquire Personal license (.ulf)
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_TOTP_SECRET: ${{ secrets.UNITY_TOTP_SECRET }}
+        run: |
+          ALF_FILE="$(find . -maxdepth 1 -type f -name 'Unity_*.alf' -print -quit)"
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ] || [ -z "$UNITY_TOTP_SECRET" ]; then
+            echo "::error::Add UNITY_EMAIL, UNITY_PASSWORD, and UNITY_TOTP_SECRET in GitHub Actions secrets."
+            exit 1
+          fi
+          unity-license-activate "$UNITY_EMAIL" "$UNITY_PASSWORD" "$ALF_FILE" \
+            --authenticator-key "$UNITY_TOTP_SECRET"
+
+          ULF_FILE="$(find . -maxdepth 1 -type f -name 'Unity_*.ulf' -print -quit)"
+          if [ -z "$ULF_FILE" ]; then
+            echo "::error::The activation tool finished but no Unity_*.ulf file was found."
+            exit 1
+          fi
+          echo "ULF generated successfully."
+
+      - name: Upload Unity license file
         uses: actions/upload-artifact@v4
         with:
-          name: Unity-Activation-Request
-          path: ${{ steps.activation.outputs.filePath }}
+          name: UnityLicenseFile
+          path: Unity_*.ulf
           if-no-files-found: error
+          retention-days: 1
