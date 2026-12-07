@@ -45,7 +45,6 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image('province-bg', new URL('../assets/image_98c7f845.jpg', import.meta.url).href);
   }
 
   create() {
@@ -61,7 +60,6 @@ export class LevelSelectScene extends Phaser.Scene {
       localStorage.setItem(STORAGE.wallet, String(this.wallet));
     }
 
-    this.bgImage = this.add.image(0, 0, 'province-bg').setOrigin(0.5).setDepth(-10);
     this.bg = this.add.graphics();
     this.startIconG = this.add.graphics().setDepth(20);
     this.inventoryG = this.add.graphics().setDepth(25);
@@ -205,11 +203,6 @@ export class LevelSelectScene extends Phaser.Scene {
     this.scrollOffset = Phaser.Math.Clamp(this.scrollOffset, 0, Math.max(0, this.totalListHeight - this.listHeight));
 
     this.bg.clear();
-    if (this.bgImage && this.textures.exists('province-bg')) {
-      const source = this.textures.get('province-bg').getSourceImage();
-      const scale = Math.max(w / source.width, h / source.height);
-      this.bgImage.setPosition(w / 2, h / 2).setDisplaySize(source.width * scale, source.height * scale);
-    }
 
     this.headerG.clear();
     this.footerG.clear();
