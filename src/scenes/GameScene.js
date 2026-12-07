@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { vibrateShort, playWoodBreak, setSoundEnabled, setMusicEnabled, isSoundEnabled, isMusicEnabled } from '../platform/runtime.js';
 import { VISUAL } from '../theme/visual.js';
-import { drawIcon, drawGameBackground, drawBoardBase, drawGates, drawObstacle, drawPiece, emitGateBurst, createFruitTextures } from '../assets/assets.js';
+import { drawIcon, drawGameBackground, drawBoardBase, drawGates, drawObstacle, drawPiece, emitGateBurst } from '../assets/assets.js';
 import LEVEL_DATA from '../data/levels.json';
 
 const LEVELS = LEVEL_DATA.levels;
@@ -38,15 +38,12 @@ export class GameScene extends Phaser.Scene {
     this.rocketTargeting = false;
   }
 
-  preload() {
-    this.load.image('fruit-sheet', new URL('../assets/image_fc92fc36.jpg', import.meta.url).href);
-  }
+  preload() {}
 
   create() {
     // Temporary browser-only test switch: append ?test=1 to the URL.
     this.powerUpTestMode = new URLSearchParams(window.location.search).get('test') === '1';
     this.g = this.add.graphics();
-    createFruitTextures(this);
     this.title = this.add.text(0, 0, 'COLOR BLOCK', {
       fontFamily: TYPE.family, fontSize: TYPE.titleSize, fontStyle: 'bold',
       color: COLORS.titleText, letterSpacing: 3
@@ -504,7 +501,7 @@ export class GameScene extends Phaser.Scene {
       this.isPaused = true;
       this.message.setText('关卡完成！');
       this.showPauseOverlay();
-      if (this.levelIndex === 1) {
+      if (this.levelIndex === TOTAL_LEVELS - 1) {
         this.time.delayedCall(2200, () => {
           if (this.completed && this.levelIndex === 1) this.returnToLevelSelect();
         });
@@ -514,7 +511,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   grantBanquetFruit() {
-    if (this.levelIndex !== 1 || this.rewardGranted) return null;
+    if (this.levelIndex !== TOTAL_LEVELS - 1 || this.rewardGranted) return null;
     this.rewardGranted = true;
     const fruits = LEVEL_DATA.fruits || [];
     if (!fruits.length) return null;
@@ -565,7 +562,7 @@ export class GameScene extends Phaser.Scene {
     const centerX = x + width / 2;
     const centerY = y + height / 2;
     if (this.timeExpired || this.completed) {
-      const finalReward = this.completed && this.levelIndex === 1;
+      const finalReward = this.completed && this.levelIndex === TOTAL_LEVELS - 1;
       const currentLevel = this.levelIndex + 1;
       // Failure means the current level still needs to be replayed; victory
       // counts only the levels after the one just completed.
@@ -595,7 +592,7 @@ export class GameScene extends Phaser.Scene {
           { type: 'restart', action: 'restart', x: centerX, y: centerY + 35, active: true }
         ]
       : this.completed
-        ? (this.levelIndex === 1 ? [] : [
+        ? (this.levelIndex === TOTAL_LEVELS - 1 ? [] : [
             { type: 'next', action: 'next', x: centerX, y: centerY + 35, active: true }
           ])
         : [
