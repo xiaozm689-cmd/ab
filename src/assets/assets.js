@@ -232,57 +232,46 @@ export function drawGameBackground(scene) {
   // Intentionally empty: keep the page and game canvas transparent.
 }
 export function drawBoardBase(scene) {
- const g=scene.g;
- g.fillStyle(COLORS.boardShadow,0.18); g.fillRoundedRect(scene.boardX-8,scene.boardY-8,scene.boardW+16,scene.boardH+16,SHAPE.boardOuterRadius);
- g.fillStyle(COLORS.boardFrame,1); g.fillRoundedRect(scene.boardX-6,scene.boardY-6,scene.boardW+12,scene.boardH+12,SHAPE.boardFrameRadius);
- g.fillStyle(COLORS.boardCell,1); g.fillRoundedRect(scene.boardX,scene.boardY,scene.boardW,scene.boardH,SHAPE.boardInnerRadius);
- g.lineStyle(1,COLORS.gridLine,0.85);
- for(let c=1;c<scene.level.cols;c++){const x=scene.boardX+c*scene.cell;g.lineBetween(x,scene.boardY+5,x,scene.boardY+scene.boardH-5);}
- for(let r=1;r<scene.level.rows;r++){const y=scene.boardY+r*scene.cell;g.lineBetween(scene.boardX+5,y,scene.boardX+scene.boardW-5,y);}
-}
-export function drawGates(scene) {
-    const g = scene.g;
-    const gates = scene.level.gates;
-    for (let gateIndex = 0; gateIndex < gates.length; gateIndex++) {
-      const gate = gates[gateIndex];
-      const isActive = !scene.level.sequentialGates || gateIndex === scene.gateStage;
-      // Locked gates remain visible as neutral grey outlines, without revealing their color.
-      const color = isActive
-        ? Phaser.Display.Color.HexStringToColor(gate.color).color
-        : 0xAEB8C6;
-      const glowAlpha = isActive ? 0.16 : 0;
-      const bodyAlpha = isActive ? 1 : 0.32;
-      const lineAlpha = isActive ? 0.95 : 0.45;
-      const span = 2 * scene.cell; // Render every gate at the fixed two-cell length.
-
-      if (gate.side === 'left' || gate.side === 'right') {
-        const x = gate.side === 'left' ? scene.boardX - 4 : scene.boardX + scene.boardW - 4;
-        const y = scene.boardY + gate.lane * scene.cell + scene.cell * 0.08;
-        if (isActive) {
-          g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x - 6, y, 12, span - scene.cell * 0.16, 6);
-        }
-        g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x - 3, y + 4, 6, span - scene.cell * 0.16 - 8, 3);
-        g.lineStyle(2, color, lineAlpha);
-        const midY = y + span / 2 - scene.cell * 0.08;
-        g.lineBetween(gate.side === 'left' ? x - 11 : x + 5, midY,
-          gate.side === 'left' ? x - 5 : x + 11, midY);
-      } else {
-        const x = scene.boardX + gate.lane * scene.cell + scene.cell * 0.08;
-        const y = gate.side === 'top' ? scene.boardY - 4 : scene.boardY + scene.boardH - 4;
-        if (isActive) {
-          g.fillStyle(color, glowAlpha);
-          g.fillRoundedRect(x, y - 6, span - scene.cell * 0.16, 12, 6);
-        }
-        g.fillStyle(color, bodyAlpha);
-        g.fillRoundedRect(x + 4, y - 3, span - scene.cell * 0.16 - 8, 6, 3);
-        g.lineStyle(2, color, lineAlpha);
-        const midX = x + span / 2 - scene.cell * 0.08;
-        g.lineBetween(midX, y - 11, midX, y - 5);
-      }
+  const g = scene.g;
+  const gap = 6;
+  const inset = gap / 2;
+  for (let row = 0; row < scene.level.rows; row++) {
+    for (let col = 0; col < scene.level.cols; col++) {
+      const x = scene.boardX + col * scene.cell + inset;
+      const y = scene.boardY + row * scene.cell + inset;
+      const size = scene.cell - gap;
+      g.fillStyle(0xFFFFFF, 0.055);
+      g.fillRoundedRect(x, y, size, size, 7);
+      g.lineStyle(2, 0xFFFFFF, 0.92);
+      g.strokeRoundedRect(x, y, size, size, 7);
     }
   }
+}
+export function drawGates(scene) {
+  const g = scene.g;
+  for (const gate of scene.level.gates) {
+    const color = Phaser.Display.Color.HexStringToColor(gate.color).color;
+    const inset = 3;
+    g.lineStyle(5, color, 1);
+    if (gate.side === 'left' || gate.side === 'right') {
+      const x = gate.side === 'left' ? scene.boardX + 1 : scene.boardX + scene.boardW - 1;
+      const y1 = scene.boardY + gate.lane * scene.cell + inset;
+      const y2 = scene.boardY + (gate.lane + 2) * scene.cell - inset;
+      g.lineBetween(x, y1 + 5, x, y2 - 5);
+      g.fillStyle(color, 1);
+      g.fillCircle(x, y1 + 5, 2.5);
+      g.fillCircle(x, y2 - 5, 2.5);
+    } else {
+      const y = gate.side === 'top' ? scene.boardY + 1 : scene.boardY + scene.boardH - 1;
+      const x1 = scene.boardX + gate.lane * scene.cell + inset;
+      const x2 = scene.boardX + (gate.lane + 2) * scene.cell - inset;
+      g.lineBetween(x1 + 5, y, x2 - 5, y);
+      g.fillStyle(color, 1);
+      g.fillCircle(x1 + 5, y, 2.5);
+      g.fillCircle(x2 - 5, y, 2.5);
+    }
+  }
+}
 
 export function drawObstacle(scene, obstacle) {
     const g = scene.g;
@@ -350,61 +339,38 @@ export function createFruitTextures(scene) {
 }
 
 export function drawPiece(scene, p, selected) {
-    const g = scene.g;
-    const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
-    const drawY = Number.isFinite(p.renderY) ? p.renderY : p.y;
-    const { w: pieceW, h: pieceH } = scene.pieceSize(p);
-    const x = scene.boardX + drawX * scene.cell + SHAPE.pieceInset;
-    const y = scene.boardY + drawY * scene.cell + SHAPE.pieceInset;
-    const pw = pieceW * scene.cell - SHAPE.pieceInset * 2;
-    const ph = pieceH * scene.cell - SHAPE.pieceInset * 2;
-    const squashX = p.squashX ?? 1;
-    const squashY = p.squashY ?? 1;
-    const color = Phaser.Display.Color.HexStringToColor(p.color).color;
-    const colorKey = String(p.color || '').toLowerCase();
-    const variant = (Math.abs((p.x || 0) + (p.y || 0)) % 2) === 0;
-    const key = colorKey === '#f05263' ? (variant ? 'fruit-watermelon' : 'fruit-apple')
-      : colorKey === '#f2b83f' ? (variant ? 'fruit-banana' : 'fruit-mango')
-      : colorKey === '#32b978' ? 'fruit-sugarcane'
-      : colorKey === '#9367d8' ? 'fruit-dragonfruit'
-      : null;
-
-    // Keep a colored tile visible as a safe fallback, then place the fruit
-    // image as a normal Phaser Image (Graphics.fillTexture alone does not draw).
-    const selectionScale = p.selectionScale ?? 1;
-    const shadowLift = p.shadowLift ?? 0;
-    // A lifted piece gets a slightly wider, darker, lower soft shadow.
-    g.fillStyle(COLORS.pieceShadow, selected ? 0.32 : 0.16);
-    g.fillRoundedRect(
-      x + 2 - shadowLift * 0.18,
-      y + 4 + shadowLift,
-      pw + shadowLift * 0.36,
-      ph + shadowLift * 0.36,
-      SHAPE.pieceRadius + shadowLift * 0.25
+  const g = scene.g;
+  const drawX = Number.isFinite(p.renderX) ? p.renderX : p.x;
+  const drawY = Number.isFinite(p.renderY) ? p.renderY : p.y;
+  const { w: pieceW, h: pieceH } = scene.pieceSize(p);
+  const x = scene.boardX + drawX * scene.cell + SHAPE.pieceInset;
+  const y = scene.boardY + drawY * scene.cell + SHAPE.pieceInset;
+  const pw = pieceW * scene.cell - SHAPE.pieceInset * 2;
+  const ph = pieceH * scene.cell - SHAPE.pieceInset * 2;
+  const color = Phaser.Display.Color.HexStringToColor(p.color).color;
+  const selectionScale = p.selectionScale ?? 1;
+  const shadowLift = p.shadowLift ?? 0;
+  g.fillStyle(0x172033, selected ? 0.30 : 0.18);
+  g.fillRoundedRect(x + 2, y + 4 + shadowLift, pw, ph, SHAPE.pieceRadius + 1);
+  g.fillStyle(color, 1);
+  g.fillRoundedRect(
+    x - (selectionScale - 1) * pw / 2,
+    y - (selectionScale - 1) * ph / 2 - shadowLift,
+    pw * selectionScale,
+    ph * selectionScale,
+    Math.min(SHAPE.pieceRadius + 2, ph * 0.22)
+  );
+  if (selected) {
+    g.lineStyle(2, 0xFFFFFF, 0.95);
+    g.strokeRoundedRect(
+      x - (selectionScale - 1) * pw / 2,
+      y - (selectionScale - 1) * ph / 2 - shadowLift,
+      pw * selectionScale,
+      ph * selectionScale,
+      Math.min(SHAPE.pieceRadius + 2, ph * 0.22)
     );
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
-
-    if (key && scene.textures.exists(key)) {
-      if (!p.fruitSprite || !p.fruitSprite.active) {
-        p.fruitSprite = scene.add.image(0, 0, key).setOrigin(0.5);
-      }
-      p.fruitSprite.setTexture(key);
-      p.fruitSprite
-        .setPosition(x + pw / 2, y + ph / 2)
-        .setDisplaySize(
-          Math.min(pw, ph) * (p.fruitScale || 0.9) * selectionScale * squashX,
-          Math.min(pw, ph) * (p.fruitScale || 0.9) * selectionScale * squashY
-        )
-        .setDepth(selected ? 12 : 2)
-        .setVisible(true);
-    }
-
-    if (selected) {
-      g.lineStyle(3, 0xFFFFFF, 1);
-      g.strokeRoundedRect(x, y, pw, ph, SHAPE.pieceRadius);
-    }
   }
+}
 
 // Particle asset used when a matching piece exits through a gate.
 export function emitGateBurst(scene, x, y, color, side) {
