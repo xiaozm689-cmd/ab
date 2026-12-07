@@ -29,13 +29,9 @@ export const VISUAL = Object.freeze({
     buttonDisabledTextHex: '#A3AFBD'
   }),
   piecePalette: Object.freeze({
-    red: '#F05263',
-    blue: '#3289E8',
-    green: '#32B978',
-    yellow: '#F2B83F',
-    purple: '#9367D8',
-    orange: '#F28A3B',
-    cyan: '#35C1CF'
+    red: '#C09B9F',
+    green: '#D1EDBA',
+    blue: '#9EDEFF'
   }),
   geometry: Object.freeze({
     boardOuterRadius: 19,
