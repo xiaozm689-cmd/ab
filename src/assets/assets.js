@@ -229,10 +229,7 @@ export function drawLevelSelectBackground(scene) {
 }
 
 export function drawGameBackground(scene) {
- const g=scene.g, w=scene.scale.width, h=scene.scale.height;
- if (scene.gameBgImage) return;
- g.fillStyle(COLORS.background,1); g.fillRect(0,0,w,h);
- g.fillStyle(COLORS.backdrop,0.35); g.fillCircle(w*0.08,h*0.37,34); g.fillCircle(w*0.91,h*0.68,48);
+  // Intentionally empty: keep the page and game canvas transparent.
 }
 export function drawBoardBase(scene) {
  const g=scene.g;
