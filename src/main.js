@@ -13,7 +13,8 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: '#F3F6FB',
+  transparent: true,
+  backgroundColor: 'rgba(0,0,0,0)',
   scale: {
     mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
