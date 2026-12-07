@@ -1,13 +1,13 @@
 :root {
   /* Keep in sync with src/theme/visual.js. */
-  --game-background: #F3F6FB;
+  --game-background: transparent;
   --game-ink: #26364A;
   --game-muted: #7D8CA0;
   --game-board: #F7F9FC;
   --game-grid: #D8E1EC;
 }
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--game-background)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overscroll-behavior:none;touch-action:none}
 #game{width:100%;height:100%;overflow:hidden;touch-action:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
